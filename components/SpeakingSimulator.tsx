@@ -450,7 +450,7 @@ export function SpeakingSimulator({
               </div>
               <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
                 <Volume2 className="h-3 w-3" strokeWidth={2} />
-                {question.taskTypeKo}
+                {question.taskTypeKo} · Situation &amp; Opinion
               </span>
             </div>
 
@@ -537,7 +537,7 @@ export function SpeakingSimulator({
                     onClick={handleSkipToSpeak}
                     className="shrink-0 cursor-pointer text-[11.5px] font-semibold text-[#1D4ED8] hover:underline"
                   >
-                    Skip to Speak
+                    Skip Prep
                   </button>
                 )}
               </div>
@@ -615,16 +615,6 @@ export function SpeakingSimulator({
                 Your Spoken Response
               </h2>
             </div>
-
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              disabled={isGrading}
-              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 text-[11.5px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Headphones className="h-3.5 w-3.5" strokeWidth={2} />
-              Try Sample Speaking
-            </button>
           </div>
 
           {/* Studio Body */}
@@ -775,7 +765,7 @@ export function SpeakingSimulator({
                     </p>
                     <p className="text-[13px] leading-[1.55] text-[#6B7280]">
                       Speak naturally in Korean for up to 60 seconds. Your audio
-                      is sent to Gemini when you request grading.
+                      is sent to our AI grading engine when you request grading.
                     </p>
                   </div>
 
