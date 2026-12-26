@@ -113,7 +113,7 @@ export function SpeakingResultsSection({
             Voice Evaluation Report
           </p>
           <h2 className="mt-0.5 text-[20px] font-bold tracking-[-0.02em] text-[#111827] sm:text-[22px]">
-            Your Task 4 Speaking Breakdown
+            Your Task 6 Speaking Breakdown
           </h2>
         </div>
 

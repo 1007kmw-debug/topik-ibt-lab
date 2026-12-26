@@ -5,20 +5,20 @@ import type {
 
 export const SPEAKING_TASK4_QUESTION: SpeakingQuestionData = {
   id: "topik-speaking-t4-kiosk-expansion",
-  taskNumber: 4,
-  taskTypeKo: "상황 설명 및 의견 제시",
-  taskTypeEn: "Describe Situation & Present Opinion",
-  formatLabel: "Task 4 · Prep 40s / Speak 60s",
-  prepSeconds: 40,
-  speakSeconds: 60,
+  taskNumber: 6,
+  taskTypeKo: "의견 제시하기",
+  taskTypeEn: "Give an Opinion",
+  formatLabel: "Task 6 · Prep 70s / Speak 80s",
+  prepSeconds: 70,
+  speakSeconds: 80,
   titleKo: "무인 매장(키오스크) 확대에 대한 생각",
   titleEn: "Opinions on the Expansion of Unmanned Stores & Kiosks",
   scenarioKo:
     "요즘 카페나 식당, 편의점 등에서 직원 대신 키오스크를 이용하는 무인 매장이 빠르게 늘어나고 있습니다.",
   instructionKo:
-    "이러한 변화의 장점과 문제점은 무엇이며, 앞으로 어떤 방향으로 발전해야 하는지 자신의 의견을 1분 동안 말하십시오.",
+    "이러한 변화의 장점과 문제점은 무엇이며, 앞으로 어떤 방향으로 발전해야 하는지 자신의 의견을 80초 동안 말하십시오.",
   instructionEn:
-    "Explain the advantages and drawbacks of expanding unmanned stores/kiosks, and share your opinion on how they should develop in the future. Speak for about 60 seconds.",
+    "Explain the advantages and drawbacks of expanding unmanned stores/kiosks, and share your opinion on how they should develop in the future. Speak for about 80 seconds.",
   checkpoints: [
     {
       labelKo: "장점 1가지 이상 언급",
@@ -47,7 +47,7 @@ export const MOCK_SPEAKING_RESULT: SpeakingGradeResult = {
   maxScore: 200,
   estimatedLevel: "Estimated TOPIK Speaking Level 4",
   summary:
-    "Your response covers both sides of the issue and offers a clear suggestion within the 60-second window. Tightening liaison clarity, reducing filler pauses at transitions, and keeping formal speech endings consistent will lift this toward Level 5.",
+    "Your response covers both sides of the issue and offers a clear suggestion within the 80-second window. Tightening liaison clarity, reducing filler pauses at transitions, and keeping formal speech endings consistent will lift this toward Level 5.",
   criteria: {
     pronunciationClarity: {
       id: "pronunciation_clarity",
@@ -98,7 +98,7 @@ export const MOCK_SPEAKING_RESULT: SpeakingGradeResult = {
       area: "Grammar",
       original: "쉬운 안내를 추가하면 좋겠어요.",
       improved: "음성 안내 기능을 추가해야 합니다.",
-      tip: "Maintain formal '-ㅂ니다/습니다' register throughout Task 4 opinions; avoid mixing in casual '-어요' endings near the conclusion.",
+      tip: "Maintain formal '-ㅂ니다/습니다' register throughout Task 6 opinions; avoid mixing in casual '-어요' endings near the conclusion.",
     },
   ],
   modelAnswer: {

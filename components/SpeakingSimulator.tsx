@@ -100,7 +100,7 @@ export function SpeakingSimulator({
 }: SpeakingSimulatorProps) {
   const question = SPEAKING_TASK4_QUESTION;
 
-  // Stage timer (Prep 40s -> Speak 60s)
+  // Stage timer (Prep 70s -> Speak 80s)
   const [stage, setStage] = useState<Stage>("prep");
   const [stageSecondsLeft, setStageSecondsLeft] = useState(
     question.prepSeconds
@@ -428,7 +428,7 @@ export function SpeakingSimulator({
     <div className="space-y-6">
       {/* 50:50 Desktop Split */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
-        {/* LEFT PANEL: Task 4 Prompt + 2-Stage Timer + Scratchpad */}
+        {/* LEFT PANEL: Task 6 Prompt + 2-Stage Timer + Scratchpad */}
         <section
           aria-label="Speaking question prompt"
           className={
@@ -450,11 +450,11 @@ export function SpeakingSimulator({
               </div>
               <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
                 <Volume2 className="h-3 w-3" strokeWidth={2} />
-                {question.taskTypeKo} · Situation &amp; Opinion
+                {question.taskTypeKo} · {question.taskTypeEn}
               </span>
             </div>
 
-            {/* 2-Stage Timer Bar (Prep 00:40 -> Speak 01:00) */}
+            {/* 2-Stage Timer Bar (Prep 01:10 -> Speak 01:20) */}
             <div className="border-b border-[#E5E7EB] bg-[#F8F9FB] px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5 text-[12px] font-semibold">
@@ -465,7 +465,7 @@ export function SpeakingSimulator({
                         : "bg-white text-[#6B7280] ring-1 ring-[#E5E7EB]"
                     }`}
                   >
-                    1. Prep 00:{String(question.prepSeconds).padStart(2, "0")}
+                    1. Prep {formatTimer(question.prepSeconds)}
                   </span>
                   <ArrowRight className="h-3 w-3 text-[#9CA3AF]" strokeWidth={2} />
                   <span
@@ -475,7 +475,7 @@ export function SpeakingSimulator({
                         : "bg-white text-[#6B7280] ring-1 ring-[#E5E7EB]"
                     }`}
                   >
-                    2. Speak 01:00
+                    2. Speak {formatTimer(question.speakSeconds)}
                   </span>
                 </div>
 
@@ -514,7 +514,7 @@ export function SpeakingSimulator({
                     type="button"
                     onClick={handleResetStageTimer}
                     aria-label="Reset prep timer"
-                    title="Reset to 00:40 Prep"
+                    title="Reset to 01:10 Prep"
                     className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F3F4F6]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
@@ -675,7 +675,7 @@ export function SpeakingSimulator({
                     {formatTimer(recordedSeconds)}
                     <span className="text-[18px] font-medium text-[#9CA3AF]">
                       {" "}
-                      / 01:00
+                      / {formatTimer(question.speakSeconds)}
                     </span>
                   </div>
 
@@ -764,7 +764,7 @@ export function SpeakingSimulator({
                       Ready to record your answer
                     </p>
                     <p className="text-[13px] leading-[1.55] text-[#6B7280]">
-                      Speak naturally in Korean for up to 60 seconds. Your audio
+                      Speak naturally in Korean for up to 80 seconds. Your audio
                       is sent to our AI grading engine when you request grading.
                     </p>
                   </div>
@@ -800,8 +800,10 @@ export function SpeakingSimulator({
 
             {/* Footer tips */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#6B7280]">
-              <span>Recommended: 45–60s response · Formal -ㅂ니다/습니다</span>
-              <span className="tabular-nums">Max recording: 01:00</span>
+              <span>Recommended: 60–80s response · Formal -ㅂ니다/습니다</span>
+              <span className="tabular-nums">
+                Max recording: {formatTimer(question.speakSeconds)}
+              </span>
             </div>
           </div>
 
