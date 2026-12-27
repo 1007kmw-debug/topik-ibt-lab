@@ -302,7 +302,7 @@ export default function HomePage() {
                 id="section-live-feedback"
                 className="mt-3 font-display text-[32px] leading-[1.1] font-normal tracking-[-0.025em] text-[#141413] sm:text-[42px] lg:text-[48px]"
               >
-                See exactly why you lost points—in 5 seconds.
+                See exactly why you lost points—in seconds.
               </h2>
               <p className="mt-3.5 max-w-[660px] text-[15px] leading-[1.65] text-[#575550] sm:text-[16px]">
                 Every response is broken down into pronunciation rules, rubric

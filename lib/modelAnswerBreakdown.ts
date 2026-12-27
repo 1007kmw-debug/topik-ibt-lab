@@ -1,9 +1,74 @@
+import type { FeedbackLanguage } from "@/lib/grading";
+
+export const breakdownLabels = {
+  en: {
+    heading: "Why this scores Level 6", analysis: "Level 6 Analysis",
+    structure: "Discourse Structure", expressions: "Level 5–6 Expressions",
+    recommended: "Recommended Topic Expressions (Level 5–6)",
+    note: "Practise these expressions for this topic alongside the AI model answer above.",
+    register: "Formal Register", strategy: "Exam Strategy Tip",
+    recording: "Target: 55–75s · Formal -ㅂ니다/-습니다",
+    count: (n: number, total: number, badge: string) =>
+      (n === total ? "All " + total : n + " of " + total) + " sentences use formal " + badge + " endings.",
+  },
+  ja: {
+    heading: "この解答が6級レベルの理由", analysis: "6級の解答分析",
+    structure: "文章・発話の構成", expressions: "5〜6級の表現",
+    recommended: "このテーマで使える表現（5〜6級）",
+    note: "上のAI模範解答とあわせて、このテーマで使える表現を練習しましょう。",
+    register: "フォーマルな文体", strategy: "試験対策のコツ",
+    recording: "目標は55–75秒 · フォーマルな語尾 -ㅂ니다/-습니다",
+    count: (n: number, total: number, badge: string) =>
+      "全" + total + "文のうち" + n + "文で、フォーマルな語尾「" + badge + "」を使っています。",
+  },
+  zh: {
+    heading: "为什么这篇回答能达到6级水平", analysis: "6级范例解析",
+    structure: "篇章结构", expressions: "5–6级常用表达",
+    recommended: "本话题推荐表达（5–6级）",
+    note: "结合上面的 AI 参考答案，练习适合本话题的表达。",
+    register: "正式语体", strategy: "应试技巧",
+    recording: "建议作答55–75秒 · 正式句尾 -ㅂ니다/-습니다",
+    count: (n: number, total: number, badge: string) =>
+      "共" + total + "句，其中" + n + "句使用了正式句尾“" + badge + "”。",
+  },
+  vi: {
+    heading: "Vì sao bài này đạt cấp 6?", analysis: "Phân tích bài cấp 6",
+    structure: "Bố cục bài làm", expressions: "Cách diễn đạt cấp 5–6",
+    recommended: "Gợi ý diễn đạt theo chủ đề (cấp 5–6)",
+    note: "Hãy luyện các cách diễn đạt theo chủ đề này cùng với bài mẫu do AI tạo ở trên.",
+    register: "Văn phong trang trọng", strategy: "Mẹo làm bài",
+    recording: "Mục tiêu 55–75 giây · Đuôi câu trang trọng -ㅂ니다/-습니다",
+    count: (n: number, total: number, badge: string) =>
+      n + " trong số " + total + " câu dùng đuôi câu trang trọng " + badge + ".",
+  },
+  id: {
+    heading: "Mengapa jawaban ini mencapai level 6?", analysis: "Analisis level 6",
+    structure: "Struktur jawaban", expressions: "Ungkapan level 5–6",
+    recommended: "Rekomendasi ungkapan sesuai topik (level 5–6)",
+    note: "Latih ungkapan untuk topik ini bersama contoh jawaban AI di atas.",
+    register: "Ragam bahasa formal", strategy: "Tip menghadapi ujian",
+    recording: "Target 55–75 detik · Akhiran formal -ㅂ니다/-습니다",
+    count: (n: number, total: number, badge: string) =>
+      n + " dari " + total + " kalimat menggunakan akhiran formal " + badge + ".",
+  },
+} satisfies Record<FeedbackLanguage, object>;
+
+interface BreakdownTranslation {
+  flow: string[];
+  summary: string;
+  meanings: string[];
+  register: string;
+  title: string;
+  tip: string;
+}
+
 export interface ModelAnswerExpression {
   phraseKo: string;
   meaningEn: string;
 }
 
 export interface ModelAnswerBreakdown {
+  translations: Record<Exclude<FeedbackLanguage, "en">, BreakdownTranslation>;
   structure: {
     flow: string[];
     summary: string;
@@ -23,7 +88,7 @@ export interface ModelAnswerBreakdown {
 
 export interface ResolvedModelAnswerBreakdown {
   structure: ModelAnswerBreakdown["structure"];
-  expressions: ModelAnswerExpression[];
+  expressions: { phraseKo: string; meaning: string }[];
   register: ModelAnswerBreakdown["register"];
   strategyTip: ModelAnswerBreakdown["strategyTip"];
   isDynamic: boolean;
@@ -157,51 +222,34 @@ export function resolveModelAnswerBreakdown(
   breakdown: ModelAnswerBreakdown,
   actualText: string,
   mode: "speaking" | "writing",
-  referenceText?: string
+  referenceText?: string,
+  language: FeedbackLanguage = "en"
 ): ResolvedModelAnswerBreakdown {
-  const trimmedActual = actualText.trim();
-  const isDynamic = Boolean(
-    referenceText && trimmedActual !== referenceText.trim()
-  );
-
-  if (!isDynamic) {
-    return {
-      ...breakdown,
-      isDynamic: false,
-    };
-  }
-
-  const matchedConnectors = extractConnectors(
-    trimmedActual,
-    breakdown.structure.connectors,
-    mode
-  );
-  const { endings, formalCount, totalCount } = extractSentenceEndings(
-    trimmedActual,
-    mode
-  );
-
-  const registerSummary =
-    totalCount > 0 && formalCount === totalCount
-      ? `All ${totalCount} sentences consistently maintain formal ${breakdown.register.badge} endings.`
-      : breakdown.register.summary;
+  const actual = actualText.trim();
+  const isDynamic = Boolean(referenceText && actual !== referenceText.trim());
+  const copy = language === "en" ? undefined : breakdown.translations[language];
+  const { structure, register, strategyTip } = breakdown;
+  const connectors = isDynamic ? extractConnectors(actual, structure.connectors, mode) : structure.connectors;
+  const counts = isDynamic ? extractSentenceEndings(actual, mode) : undefined;
 
   return {
+    isDynamic,
     structure: {
-      ...breakdown.structure,
-      connectors:
-        matchedConnectors.length >= 2
-          ? matchedConnectors
-          : breakdown.structure.connectors,
+      flow: copy?.flow ?? structure.flow,
+      summary: copy?.summary ?? structure.summary,
+      connectors,
     },
-    expressions: breakdown.expressions,
+    expressions: breakdown.expressions.map(({ phraseKo, meaningEn }, i) => ({
+      phraseKo, meaning: copy?.meanings[i] ?? meaningEn,
+    })),
     register: {
-      ...breakdown.register,
-      summary: registerSummary,
-      endings: endings.length > 0 ? endings : breakdown.register.endings,
+      badge: register.badge,
+      summary: counts?.totalCount
+        ? breakdownLabels[language].count(counts.formalCount, counts.totalCount, register.badge)
+        : copy?.register ?? register.summary,
+      endings: counts?.endings ?? register.endings,
     },
-    strategyTip: breakdown.strategyTip,
-    isDynamic: true,
+    strategyTip: copy ? { title: copy.title, summary: copy.tip } : strategyTip,
   };
 }
 

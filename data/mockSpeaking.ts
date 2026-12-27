@@ -424,6 +424,60 @@ export const SPEAKING_QUESTIONS = [
     { ...SPEAKING_TASK4_QUESTION, id: "task6-kiosk" },
     MOCK_SPEAKING_RESULT,
     {
+      translations: {
+        ja: {
+          flow: ["導入", "利点", "課題", "解決策", "結論"],
+          summary: "普及の傾向から利点と課題に話を進め、具体的な支援策を示して、どの世代にも配慮した結論で締めくくっています。",
+          meanings: [
+            "「利用できる点で評価できる」と、評価の根拠を示します。",
+            "「大きな壁になり得る」と、課題を客観的に述べます。",
+            "「最低限の支援体制も整える必要がある」と具体策を示します。",
+            "「どの世代も便利に利用できる環境」と、幅広い人に目を向けて締めくくります。"
+          ],
+          register: "全6文で、会話調の -아요/-어요 を避け、発表に適した -ㅂ니다/-습니다 に統一しています。",
+          title: "話す速さと接続表現の前の間",
+          tip: "55–75秒を目安に落ち着いて話しましょう。「반면에」と「따라서」の直前に約0.5秒の間を置くと、話の転換が伝わります。"
+        },
+        zh: {
+          flow: ["引入", "优点", "缺点", "解决方案", "结论"],
+          summary: "从普及趋势谈起，分析利弊，再提出具体的配套措施，最后点明如何兼顾各年龄段的需求。",
+          meanings: [
+            "“好处在于可以使用……”给出评价依据。",
+            "“可能成为一大障碍”客观说明弊端。",
+            "“还应建立基本的支持体系”提出可行的措施。",
+            "以“各年龄段都能方便使用的环境”收尾，体现对不同人群的关照。"
+          ],
+          register: "六句话都使用适合正式发言的 -ㅂ니다/-습니다 结尾，避免混入日常口语的 -아요/-어요。",
+          title: "控制语速，在连接词前停顿",
+          tip: "建议用55–75秒从容作答。在“반면에”和“따라서”前各停顿约0.5秒，让听者听清思路的变化。"
+        },
+        vi: {
+          flow: ["Mở bài", "Ưu điểm", "Hạn chế", "Giải pháp", "Kết luận"],
+          summary: "Bài nói đi từ xu hướng phổ biến đến hai mặt của vấn đề, đề xuất biện pháp hỗ trợ cụ thể rồi kết lại bằng lợi ích cho mọi thế hệ.",
+          meanings: [
+            "“Điểm tích cực là có thể sử dụng…” nêu cơ sở cho nhận định.",
+            "“Có thể trở thành rào cản lớn” trình bày hạn chế một cách khách quan.",
+            "“Cần đồng thời xây dựng hệ thống hỗ trợ tối thiểu” đưa ra giải pháp thiết thực.",
+            "“Môi trường thuận tiện cho mọi thế hệ” khép lại bài nói với sự quan tâm đến nhiều nhóm tuổi."
+          ],
+          register: "Cả sáu câu đều dùng đuôi câu trang trọng -ㅂ니다/-습니다 phù hợp với bài trình bày, tránh xen lẫn -아요/-어요 thường dùng khi trò chuyện.",
+          title: "Giữ nhịp và ngắt trước từ nối",
+          tip: "Hãy nói thong thả trong 55–75 giây. Ngừng khoảng 0,5 giây trước “반면에” và “따라서” để người nghe nhận ra chỗ chuyển ý."
+        },
+        id: {
+          flow: ["Pembuka", "Manfaat", "Kendala", "Solusi", "Kesimpulan"],
+          summary: "Jawaban dimulai dengan tren penggunaan, membahas kedua sisi persoalan, lalu mengusulkan dukungan konkret dan menutup dengan manfaat bagi semua generasi.",
+          meanings: [
+            "“Sisi positifnya adalah kemudahan menggunakan…” memberi dasar penilaian.",
+            "“Dapat menjadi hambatan besar” menyampaikan kendala secara objektif.",
+            "“Perlu juga menyediakan sistem bantuan dasar” menawarkan solusi praktis.",
+            "“Lingkungan yang nyaman digunakan semua generasi” menjadi penutup yang merangkul semua usia."
+          ],
+          register: "Keenam kalimat konsisten memakai akhiran formal -ㅂ니다/-습니다 yang sesuai untuk presentasi, tanpa beralih ke bentuk percakapan -아요/-어요.",
+          title: "Atur tempo dan jeda sebelum kata penghubung",
+          tip: "Bicaralah dengan tenang selama 55–75 detik. Beri jeda sekitar 0,5 detik sebelum “반면에” dan “따라서” agar peralihan gagasan terdengar jelas."
+        }
+      },
       structure: {
         flow: ["Intro", "Benefit", "Drawback", "Solution", "Conclusion"],
         summary:
@@ -460,9 +514,9 @@ export const SPEAKING_QUESTIONS = [
         ],
       },
       strategyTip: {
-        title: "50–60s Pacing & Connector Pauses",
+        title: "Pacing & Connector Pauses",
         summary:
-          "Aim for a calm ~52s rhythm and take a clear 0.5-second breath pause right before “반면에” and “따라서” so examiners hear each logical pivot cleanly.",
+          "Aim for a calm 55–75s response and take a clear 0.5-second breath pause right before “반면에” and “따라서” so examiners hear each logical pivot cleanly.",
       },
     },
     KIOSK_DEMO_TRANSLATIONS,
@@ -482,6 +536,60 @@ export const SPEAKING_QUESTIONS = [
       { labelKo: "해결 방안과 본인 의견", labelEn: "Suggest a practical solution and give your opinion" },
     ],
   }, remoteDemo, {
+    translations: {
+      ja: {
+        flow: ["立場", "利点", "課題", "解決策", "結論"],
+        summary: "冒頭で立場を明確にし、個人の働きやすさとチーム内の連携の難しさを対比して、職場での具体的なルールを提案しています。",
+        meanings: [
+          "「拡大に賛成です」と立場を明言します。",
+          "「仕事の予定を柔軟に調整できるからです」と理由を丁寧に述べます。",
+          "「緊急時を除いて連絡を控えるべきです」と具体的なルールを示します。",
+          "「共同作業に支障をきたさずに」と両立の条件を示します。"
+        ],
+        register: "冒頭の主張から課題、提案、結論まで、語尾を -ㅂ니다/-습니다 に統一しています。",
+        title: "立場を明確にし、具体的なルールを示す",
+        tip: "最初の文で「찬성합니다」と述べましょう。「다만」と「이런 문제를 줄이려면」の前に約0.5秒の間を置き、55–75秒を目安にまとめます。"
+      },
+      zh: {
+        flow: ["立场", "优点", "缺点", "解决方案", "结论"],
+        summary: "开头表明立场，对比个人安排的灵活性与团队沟通的困难，最后提出具体的工作规范。",
+        meanings: [
+          "“我赞成扩大……”直接表明立场。",
+          "“因为可以灵活调整工作安排”用正式表达说明理由。",
+          "“除紧急情况外，应尽量避免联系”提出明确的规则。",
+          "“在不妨碍协作的前提下”说明兼顾双方的条件。"
+        ],
+        register: "从开头表态到分析弊端、提出建议和总结，始终使用正式句尾 -ㅂ니다/-습니다。",
+        title: "先表明立场，再提出具体规则",
+        tip: "第一句用“찬성합니다”表态。在“다만”和“이런 문제를 줄이려면”前各停顿约0.5秒，建议用55–75秒完成回答。"
+      },
+      vi: {
+        flow: ["Lập trường", "Lợi ích", "Hạn chế", "Giải pháp", "Kết luận"],
+        summary: "Bài nói nêu rõ quan điểm ngay từ đầu, đối chiếu sự linh hoạt của cá nhân với khó khăn khi làm việc nhóm rồi đề xuất quy tắc cụ thể tại nơi làm việc.",
+        meanings: [
+          "“Tôi ủng hộ việc mở rộng…” nêu rõ lập trường.",
+          "“Vì có thể linh hoạt điều chỉnh lịch làm việc” giải thích lý do bằng lối nói trang trọng.",
+          "“Nên hạn chế liên lạc trừ trường hợp khẩn cấp” đưa ra quy tắc cụ thể.",
+          "“Mà không cản trở việc phối hợp” nêu điều kiện để cân bằng hai mặt."
+        ],
+        register: "Đuôi câu trang trọng -ㅂ니다/-습니다 được dùng nhất quán từ lúc nêu quan điểm, phân tích hạn chế đến khi đề xuất và kết luận.",
+        title: "Nêu rõ lập trường và quy tắc cụ thể",
+        tip: "Dùng “찬성합니다” ngay câu đầu. Ngừng khoảng 0,5 giây trước “다만” và “이런 문제를 줄이려면” để trình bày gọn trong 55–75 giây."
+      },
+      id: {
+        flow: ["Sikap", "Manfaat", "Kendala", "Solusi", "Kesimpulan"],
+        summary: "Pembicara menyatakan sikap di awal, menimbang keluwesan bagi individu dan kendala komunikasi tim, lalu mengusulkan aturan kerja yang konkret.",
+        meanings: [
+          "“Saya mendukung perluasan…” menegaskan sikap sejak awal.",
+          "“Karena jadwal kerja bisa disesuaikan secara fleksibel” menyampaikan alasan secara formal.",
+          "“Sebaiknya batasi kontak kecuali dalam keadaan darurat” memberi aturan yang jelas.",
+          "“Tanpa menghambat kerja sama” menunjukkan cara menyeimbangkan kedua kepentingan."
+        ],
+        register: "Akhiran formal -ㅂ니다/-습니다 digunakan secara konsisten saat menyatakan sikap, membahas kendala, memberi usulan, dan menarik kesimpulan.",
+        title: "Tegaskan sikap dan berikan aturan konkret",
+        tip: "Gunakan “찬성합니다” pada kalimat pertama. Beri jeda sekitar 0,5 detik sebelum “다만” dan “이런 문제를 줄이려면” agar jawaban tetap ringkas dalam 55–75 detik."
+      }
+    },
     structure: {
       flow: ["Stance", "Benefits", "Drawbacks", "Solution", "Conclusion"],
       summary:
@@ -520,7 +628,7 @@ export const SPEAKING_QUESTIONS = [
     strategyTip: {
       title: "Lead with a Clear Thesis & Concrete Rules",
       summary:
-        "State “찬성합니다” in the first sentence, then pause ~0.5 seconds before “다만” and “이런 문제를 줄이려면” to pace a crisp 60–65s response.",
+        "State “찬성합니다” in the first sentence, then pause ~0.5 seconds before “다만” and “이런 문제를 줄이려면” to pace a crisp 55–75s response.",
     },
   }, REMOTE_DEMO_TRANSLATIONS),
   speakingSet({
@@ -538,6 +646,60 @@ export const SPEAKING_QUESTIONS = [
       { labelKo: "적절한 균형점과 본인 의견", labelEn: "Propose a balanced approach and explain your position" },
     ],
   }, educationDemo, {
+    translations: {
+      ja: {
+        flow: ["主張", "利点", "課題", "方法", "結論"],
+        summary: "早期教育の是非から教え方に焦点を移し、絵本を使った日常の取り組みで二つの懸念を解消する方法を示しています。",
+        meanings: [
+          "「いつ始めるかよりも、どのように取り組むか」と視点を変えます。",
+          "「多様な文化を理解する感覚も養える」と自然な語の組み合わせで述べます。",
+          "「能力が十分に発達しない可能性もある」と断定を避けて指摘します。",
+          "「自由に話し合うよう勧めたい」と丁寧に提案します。"
+        ],
+        register: "全7文でフォーマルな丁寧体を使い、6級の発表にふさわしい口調を保っています。",
+        title: "視点を変え、具体例を一つ挙げる",
+        tip: "55–75秒を目安に、開始時期と教え方を対比しましょう。「그러나」と「그래서」の前に約0.5秒の間を置くと、具体的な提案が際立ちます。"
+      },
+      zh: {
+        flow: ["观点", "优点", "缺点", "方法", "结论"],
+        summary: "把讨论重点从是否应该早学转向如何教学，再用日常亲子绘本阅读回应两方面的顾虑。",
+        meanings: [
+          "“比起何时开始，更重要的是如何进行”巧妙转换视角。",
+          "“也能培养理解多元文化的能力”用词搭配自然。",
+          "“能力也可能得不到充分发展”委婉指出潜在问题。",
+          "“建议鼓励孩子自由交谈”以礼貌的方式提出建议。"
+        ],
+        register: "七句话都采用正式、礼貌的陈述句尾，符合6级口头陈述的语体要求。",
+        title: "转换视角，举一个具体例子",
+        tip: "建议用55–75秒作答。对比开始时间与教学方式，在“그러나”和“그래서”前各停顿约0.5秒，突出具体建议。"
+      },
+      vi: {
+        flow: ["Luận điểm", "Lợi ích", "Hạn chế", "Phương pháp", "Kết luận"],
+        summary: "Bài nói chuyển trọng tâm từ việc có nên học sớm sang cách dạy, rồi dùng thói quen đọc sách tranh hằng ngày để giải quyết cả hai mối lo.",
+        meanings: [
+          "“Cách thực hiện quan trọng hơn thời điểm bắt đầu” mở ra góc nhìn mới.",
+          "“Còn có thể bồi dưỡng khả năng cảm nhận các nền văn hóa khác nhau” kết hợp từ tự nhiên.",
+          "“Năng lực có thể không phát triển đầy đủ” nêu hạn chế một cách thận trọng.",
+          "“Tôi muốn khuyến khích các em trò chuyện tự do” đề xuất một cách lịch sự."
+        ],
+        register: "Cả bảy câu đều dùng đuôi câu trần thuật trang trọng, lịch sự, phù hợp với bài nói cấp 6.",
+        title: "Đổi góc nhìn và đưa ra một ví dụ cụ thể",
+        tip: "Hãy dành 55–75 giây để đối chiếu thời điểm bắt đầu với phương pháp dạy. Ngừng khoảng 0,5 giây trước “그러나” và “그래서” để làm nổi bật đề xuất."
+      },
+      id: {
+        flow: ["Gagasan utama", "Manfaat", "Kendala", "Metode", "Kesimpulan"],
+        summary: "Pembicara mengalihkan fokus dari pro dan kontra belajar sejak dini ke cara mengajar, lalu menjawab kedua kekhawatiran dengan rutinitas membaca buku bergambar.",
+        meanings: [
+          "“Cara melakukannya lebih penting daripada kapan memulainya” memberi sudut pandang baru.",
+          "“Juga dapat menumbuhkan kepekaan untuk memahami beragam budaya” memakai perpaduan kata yang alami.",
+          "“Kemampuan itu mungkin tidak berkembang sepenuhnya” menyampaikan kritik secara hati-hati.",
+          "“Saya menyarankan agar anak diberi kesempatan berbicara dengan bebas” menyampaikan usulan dengan sopan."
+        ],
+        register: "Ketujuh kalimat memakai akhiran pernyataan formal dan santun yang sesuai untuk presentasi level 6.",
+        title: "Ubah sudut pandang dan berikan satu contoh konkret",
+        tip: "Usahakan menjawab dalam 55–75 detik. Bandingkan waktu mulai belajar dengan metode mengajar, lalu beri jeda sekitar 0,5 detik sebelum “그러나” dan “그래서” untuk menonjolkan usulan Anda."
+      }
+    },
     structure: {
       flow: ["Thesis", "Benefits", "Drawbacks", "Method", "Conclusion"],
       summary:
@@ -576,7 +738,7 @@ export const SPEAKING_QUESTIONS = [
     strategyTip: {
       title: "Reframe the Debate & Give One Concrete Example",
       summary:
-        "Avoid simple yes/no answers by contrasting timing vs. method, and pause ~0.5 seconds before “그러나” and “그래서” to highlight your concrete recommendation.",
+        "Aim for a 55–75s response. Contrast timing with teaching method, then pause ~0.5 seconds before “그러나” and “그래서” to highlight your concrete recommendation.",
     },
   }, EARLY_EDU_DEMO_TRANSLATIONS),
 ];

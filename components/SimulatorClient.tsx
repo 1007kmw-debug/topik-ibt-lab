@@ -692,6 +692,7 @@ export function SimulatorClient({
                 previousScore={previousWritingScore}
                 isEssayEdited={isEssayEditedSinceGrade}
                 onSelectNextSet={handleSelectNextWritingSet}
+                feedbackLanguage={feedbackLanguage}
                 modelAnswerBreakdown={activeWritingQuestion.modelAnswerBreakdown}
                 referenceModelAnswer={activeWritingQuestion.modelAnswer}
               />

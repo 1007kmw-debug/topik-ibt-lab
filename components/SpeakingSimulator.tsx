@@ -1,5 +1,6 @@
 "use client";
 
+import { breakdownLabels } from "@/lib/modelAnswerBreakdown";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -1342,7 +1343,7 @@ export function SpeakingSimulator({
 
             {/* Footer tips */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#575550]">
-              <span>Recommended: 60–80s response · Formal -ㅂ니다/습니다</span>
+              <span>{breakdownLabels[feedbackLanguage].recording}</span>
               <span className="tabular-nums">
                 Max recording: {formatTimer(question.speakSeconds)}
               </span>
@@ -1425,6 +1426,7 @@ export function SpeakingSimulator({
           previousScore={previousScore}
           isTranslating={isRetranslating}
           translationError={retranslateError}
+          feedbackLanguage={feedbackLanguage}
           modelAnswerBreakdown={question.modelAnswerBreakdown}
           referenceModelAnswer={question.modelAnswer}
         />

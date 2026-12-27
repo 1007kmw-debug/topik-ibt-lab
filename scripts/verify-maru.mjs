@@ -14,7 +14,7 @@ const { WRITING_QUESTIONS: writing, Q53_QUESTION } = await import("@/data/mockQu
 const { SPEAKING_QUESTIONS: speaking, SPEAKING_TASK4_QUESTION, getLocalizedSpeakingDemo } = await import("@/data/mockSpeaking");
 const { translationMask } = await import("@/lib/grading");
 const { cleanTtsText, MAX_TTS_TEXT_LENGTH } = await import("@/lib/ttsText");
-const { resolveModelAnswerBreakdown, resolveWritingModelAnswer } = await import("@/lib/modelAnswerBreakdown");
+const { breakdownLabels, resolveModelAnswerBreakdown, resolveWritingModelAnswer } = await import("@/lib/modelAnswerBreakdown");
 const {
   TOPIK_SCHEDULE_2027,
   getKstDateString,
@@ -68,7 +68,37 @@ for (const q of [...writing, ...speaking]) {
     nonempty(expr.phraseKo, expr.meaningEn);
     assert.ok(q.modelAnswer.includes(expr.phraseKo), `${q.id} missing expr: ${expr.phraseKo}`);
   }
+  const mode = speaking.includes(q) ? "speaking" : "writing";
+  for (const lang of ["en", "ja", "zh", "vi", "id"]) {
+    const labels = breakdownLabels[lang];
+    const view = resolveModelAnswerBreakdown(b, q.modelAnswer, mode, q.modelAnswer, lang);
+    const actual = mode === "speaking" ? "우선 편리합니다. 반면 어려워요." : "우선 증가했다. 반면 줄었어요.";
+    const dynamic = resolveModelAnswerBreakdown(b, actual, mode, q.modelAnswer, lang);
+    assert.equal(dynamic.register.summary, labels.count(1, 2, b.register.badge));
+    assert.deepEqual(view.expressions.map(e => e.phraseKo), b.expressions.map(e => e.phraseKo));
+    assert.deepEqual(view.structure.connectors, b.structure.connectors);
+    assert.deepEqual(view.register.endings, b.register.endings);
+    assert.equal(view.structure.flow.length, b.structure.flow.length);
+    nonempty(...view.structure.flow, view.structure.summary, view.register.summary, view.strategyTip.title,
+      view.strategyTip.summary, ...view.expressions.map(e => e.meaning));
+    if (lang !== "en") {
+      for (const key of ["heading", "analysis", "structure", "expressions", "recommended", "note", "register", "strategy"]) {
+        nonempty(labels[key]);
+        assert.notEqual(labels[key], breakdownLabels.en[key]);
+      }
+      assert.notEqual(view.structure.summary, b.structure.summary);
+      assert.notEqual(view.register.summary, b.register.summary);
+      assert.notEqual(view.strategyTip.summary, b.strategyTip.summary);
+      view.expressions.forEach((e, i) => assert.notEqual(e.meaning, b.expressions[i].meaningEn));
+    }
+    if (lang === "ja") assert.doesNotMatch(JSON.stringify([labels, view, dynamic]), /登録/);
+    if (mode === "speaking") {
+      assert.match(labels.recording, /55–75/);
+      assert.match(view.strategyTip.summary, /55–75/);
+    }
+  }
 }
+console.log("PASS  Six model answers in five languages, dynamic counts, Korean examples and pacing");
 const dynamicSpeaking = resolveModelAnswerBreakdown(
   speaking[0].modelAnswerBreakdown,
   "우선 무인 매장은 편리합니다. 반면에 어르신들은 어려워합니다. 따라서 안내 인력이 필요합니다.",
@@ -155,6 +185,7 @@ const audioFailures = [];
 const gradeFailures = [];
 const gradeModels = [];
 const speech = "키오스크가 많아졌습니다. 음... 그런데 주문은 간편합니다. 그리고 안내가 필요해요.";
+const formalSpeech = speech.replace("필요해요", "필요합니다");
 const speechCards = [
   { area: "Pronunciation", original: "많아졌습니다", improved: "많아졌습니다 [마나젇씀니다]",
     tip: "Practise the tense consonant and nasal sound in [마나젇씀니다]." },
@@ -413,7 +444,7 @@ for (const [score, level] of [
     return { met: [], deductions: points ? [{ reason: "Test loss", points }] : [] };
   }
   const result = await withEvidence(record, audio("task6-kiosk", "en", "boundary-" + score), {
-    recognizedTranscript: speech + " 연습 " + score,
+    recognizedTranscript: formalSpeech + " 연습 " + score,
     criteria: { pronunciationClarity: domain(65), fluencyPauses: domain(65), contentGrammar: domain(70) },
   });
   assert.equal(result.totalScore, score);
@@ -499,6 +530,33 @@ for (const [i, selected] of speaking.entries()) {
 }
 // Even 65 + 65 in delivery must not yield Level 5 for a different question.
 const perfectDelivery = { met: ["Clear and fluent"], deductions: [] };
+const perfectCriteria = { pronunciationClarity: perfectDelivery, fluencyPauses: perfectDelivery, contentGrammar: perfectDelivery };
+const misplaced = { area: "Fluency", original: "편해.", improved: "편합니다.", tip: "Use this ending." };
+for (const [name, sentence, cards, expected] of [
+  ["casual", "주문하기 편해.", [misplaced, { ...misplaced, area: "Pronunciation" }], "편해."],
+  ["transcript", "메뉴를 고르기 편해요.", [], "편해요"],
+  ["tip", "근데 대안도 필요합니다.", [
+    { area: "Fluency", heard: "근데", corrected: "그러나", explanation: "Avoid this informal register." },
+  ], "근데"],
+  ["quoted", "친구는 “편해.”라고 말했습니다.", [misplaced], null],
+]) {
+  const result = await withEvidence(record, audio("task6-kiosk", "en", "register-" + name), {
+    recognizedTranscript: formalSpeech + " " + sentence,
+    criteria: perfectCriteria, coachingItems: cards,
+  });
+  checkScore(result, 200);
+  if (expected) {
+    const matches = result.coachingItems.filter(item => item.original === expected);
+    assert.deepEqual(matches.map(item => item.area), ["Grammar"]);
+    assert.equal(result.criteria.contentGrammar.score, 69);
+    assert.match(result.criteria.contentGrammar.feedback, /Inconsistent register.*\(-1 pt\)/);
+    assert.equal(result.totalScore, 199);
+    assert.equal(result.estimatedLevel, "Level 6");
+  } else {
+    assert.equal(result.totalScore, 200, "Quoted dialogue is not the speaker's register");
+  }
+}
+console.log("PASS  Speaking register corrections belong to Grammar and prevent perfect scores");
 const wrongPrompt = await withEvidence(record, audio("task6-remote", "en", "perfect-delivery"), {
   recognizedTranscript: speech, offTopic: false,
   criteria: { pronunciationClarity: perfectDelivery, fluencyPauses: perfectDelivery, contentGrammar: perfectDelivery },
@@ -524,7 +582,7 @@ const changedDelivery = await withEvidence(record, audio("task6-kiosk", "en", "s
 assert.deepEqual(changedDelivery.criteria.contentGrammar, mixed.criteria.contentGrammar);
 assert.equal(changedDelivery.totalScore, mixed.totalScore + 10);
 const hallucination = await withEvidence(record, audio("task6-kiosk", "en", "unsupported"), {
-  recognizedTranscript: speech + " 직원이 있으면 좋겠습니다.",
+  recognizedTranscript: formalSpeech + " 직원이 있으면 좋겠습니다.",
   criteria: {
     pronunciationClarity: { met: ["Clear speech"], deductions: [
       { reason: "Lapse on '않아서'", points: 8 }, { reason: "Pause at “음”", points: 2 },

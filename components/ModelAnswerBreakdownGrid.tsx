@@ -8,11 +8,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  breakdownLabels,
   resolveModelAnswerBreakdown,
   type ModelAnswerBreakdown,
 } from "@/lib/modelAnswerBreakdown";
+import type { FeedbackLanguage } from "@/lib/grading";
 
 interface ModelAnswerBreakdownGridProps {
+  feedbackLanguage: FeedbackLanguage;
   breakdown: ModelAnswerBreakdown;
   actualModelText: string;
   referenceModelText?: string;
@@ -20,16 +23,19 @@ interface ModelAnswerBreakdownGridProps {
 }
 
 export function ModelAnswerBreakdownGrid({
+  feedbackLanguage,
   breakdown,
   actualModelText,
   referenceModelText,
   mode,
 }: ModelAnswerBreakdownGridProps) {
+  const labels = breakdownLabels[feedbackLanguage];
   const resolved = resolveModelAnswerBreakdown(
     breakdown,
     actualModelText,
     mode,
-    referenceModelText
+    referenceModelText,
+    feedbackLanguage
   );
 
   return (
@@ -40,11 +46,11 @@ export function ModelAnswerBreakdownGrid({
             <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
           </span>
           <h4 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#141413]">
-            Why this scores Level 6
+            {labels.heading}
           </h4>
         </div>
         <span className="font-mono text-[10.5px] font-semibold tracking-[0.06em] text-emerald-800 uppercase">
-          Level 6 Analysis
+          {labels.analysis}
         </span>
       </div>
 
@@ -57,7 +63,7 @@ export function ModelAnswerBreakdownGrid({
               strokeWidth={2.2}
             />
             <p className="text-[12.5px] font-semibold text-[#141413]">
-              Discourse Structure{" "}
+              {labels.structure}{" "}
               <span className="font-kr font-medium text-[#575550]">
                 논리 구조
               </span>
@@ -104,17 +110,14 @@ export function ModelAnswerBreakdownGrid({
             />
             <div className="min-w-0">
               <p className="text-[12.5px] font-semibold text-[#141413]">
-                {resolved.isDynamic
-                  ? "Recommended Topic Expressions (Level 5–6) "
-                  : "Level 5–6 Expressions "}
+                {resolved.isDynamic ? labels.recommended : labels.expressions}{" "}
                 <span className="font-kr font-medium text-[#575550]">
                   {resolved.isDynamic ? "주제별 추천 표현" : "고급 표현"}
                 </span>
               </p>
               {resolved.isDynamic && (
                 <p className="mt-1 text-[11.5px] leading-[1.45] text-[#575550]">
-                  High-scoring expressions for this topic to practice alongside
-                  the AI model answer above.
+                  {labels.note}
                 </p>
               )}
             </div>
@@ -130,7 +133,7 @@ export function ModelAnswerBreakdownGrid({
                   {expr.phraseKo}
                 </p>
                 <p className="mt-0.5 text-[11.5px] leading-[1.45] text-[#575550]">
-                  {expr.meaningEn}
+                  {expr.meaning}
                 </p>
               </li>
             ))}
@@ -146,7 +149,7 @@ export function ModelAnswerBreakdownGrid({
                 strokeWidth={2.2}
               />
               <p className="text-[12.5px] font-semibold text-[#141413]">
-                Formal Register{" "}
+                {labels.register}{" "}
                 <span className="font-kr font-medium text-[#575550]">
                   격식체 일관성
                 </span>
@@ -181,7 +184,7 @@ export function ModelAnswerBreakdownGrid({
               strokeWidth={2.2}
             />
             <p className="text-[12.5px] font-semibold text-[#141413]">
-              Exam Strategy Tip{" "}
+              {labels.strategy}{" "}
               <span className="font-kr font-medium text-[#575550]">
                 실전 팁
               </span>

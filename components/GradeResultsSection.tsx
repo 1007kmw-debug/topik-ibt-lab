@@ -17,6 +17,7 @@ import {
   resolveWritingModelAnswer,
   type ModelAnswerBreakdown,
 } from "@/lib/modelAnswerBreakdown";
+import type { FeedbackLanguage } from "@/lib/grading";
 import { ModelAnswerBreakdownGrid } from "@/components/ModelAnswerBreakdownGrid";
 
 interface GradeResultsSectionProps {
@@ -25,6 +26,7 @@ interface GradeResultsSectionProps {
   previousScore?: number | null;
   isEssayEdited?: boolean;
   onSelectNextSet?: () => void;
+  feedbackLanguage?: FeedbackLanguage;
   modelAnswerBreakdown?: ModelAnswerBreakdown;
   referenceModelAnswer?: string;
 }
@@ -219,6 +221,7 @@ export function GradeResultsSection({
   previousScore = null,
   isEssayEdited = false,
   onSelectNextSet,
+  feedbackLanguage = "en",
   modelAnswerBreakdown,
   referenceModelAnswer,
 }: GradeResultsSectionProps) {
@@ -565,6 +568,7 @@ export function GradeResultsSection({
 
             {modelAnswerBreakdown && (
               <ModelAnswerBreakdownGrid
+                feedbackLanguage={feedbackLanguage}
                 breakdown={modelAnswerBreakdown}
                 actualModelText={resolvedModelAnswer.text}
                 referenceModelText={referenceModelAnswer}

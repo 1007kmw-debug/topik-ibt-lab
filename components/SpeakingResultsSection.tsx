@@ -23,6 +23,7 @@ import {
   stopKoreanTts,
 } from "@/lib/koreanTts";
 import type { ModelAnswerBreakdown } from "@/lib/modelAnswerBreakdown";
+import type { FeedbackLanguage } from "@/lib/grading";
 import { ModelAnswerBreakdownGrid } from "@/components/ModelAnswerBreakdownGrid";
 
 interface SpeakingResultsSectionProps {
@@ -30,6 +31,7 @@ interface SpeakingResultsSectionProps {
   previousScore?: number | null;
   isTranslating?: boolean;
   translationError?: string | null;
+  feedbackLanguage?: FeedbackLanguage;
   modelAnswerBreakdown?: ModelAnswerBreakdown;
   referenceModelAnswer?: string;
 }
@@ -238,6 +240,7 @@ export function SpeakingResultsSection({
   previousScore = null,
   isTranslating = false,
   translationError = null,
+  feedbackLanguage = "en",
   modelAnswerBreakdown,
   referenceModelAnswer,
 }: SpeakingResultsSectionProps) {
@@ -740,6 +743,7 @@ export function SpeakingResultsSection({
 
             {modelAnswerBreakdown && (
               <ModelAnswerBreakdownGrid
+                feedbackLanguage={feedbackLanguage}
                 breakdown={modelAnswerBreakdown}
                 actualModelText={result.modelAnswer.text}
                 referenceModelText={referenceModelAnswer}

@@ -73,8 +73,12 @@ Evaluate the whole response using audible evidence in three domains:
   what, how and why. Credit a brief suggestion as present but undeveloped, not missing.
 - Language use (언어 사용): assess the range, richness and precision of vocabulary and expressions,
   grammatical accuracy including particles, and register appropriate to a formal presentation.
-  Deduct for inappropriate shifts into 반말 or inconsistent formality in the speaker's own voice.
-  Distinguish quoted dialogue, polite endings and connective forms from actual register errors.
+  For Task 6, a casual or conversational ending in the speaker's own presentation (반말 or 해요체)
+  requires a positive Language deduction in contentGrammar and a Grammar coaching card.
+  Classify a change like “편해.” to “편합니다.” as Grammar, never Fluency or Pronunciation.
+  Quote only the heard form in the deduction. Never award full language credit or praise
+  consistent formality while correcting the speaker's register.
+  Exclude quoted dialogue, formal polite endings and non-final connectives from register errors.
 Weigh each issue by frequency, severity and impact on communication. Justify deductions with
 specific evidence, without counting the same issue twice or assigning a fixed penalty for a word.
 Map these judgments to MARU's practice scores: pronunciationClarity /65 and fluencyPauses /65
@@ -259,8 +263,23 @@ function pronunciationGuide(original: string) {
   };
 }
 
+function informalEnding(value: string) {
+  const word = value.trim().match(/[가-힣]+(?=[.!?。！？…]*$)/u)?.[0];
+  if (!word || /^(?:올해|새해|위해|대해|통해|비해|이해|피해|분야|시야|필요|중요|주요)$/u.test(word)) return;
+  if (/(?:해|돼|거야|이야|좋아|같아|있어|없어|많아|쉬워|어려워|했어|됐어|겠어|잖아|거든|아요|어요|여요|해요|돼요|예요|에요|네요|데요|세요|워요|죠)$/u.test(word)) return word;
+}
+
+function formalEnding(word: string) {
+  return word.replace(/같아요?$/, "같습니다").replace(/해요?$/, "합니다")
+    .replace(/있어요?$/, "있습니다").replace(/없어요?$/, "없습니다")
+    .replace(/돼요?$/, "됩니다").replace(/겠어요?$/, "겠습니다").replace(/좋아요?$/, "좋습니다");
+}
+
 function coachingItems(raw: unknown, transcript: string) {
   const speech = excerptKey(transcript);
+  const ownWords = transcript.replace(/“[^”]*”|‘[^’]*’|"[^"]*"|'[^']*'|「[^」]*」|『[^』]*』/gu, " ");
+  const ending = ownWords.split(/[.!?。！？\n]+/u).map(informalEnding).find(Boolean);
+  let registerEvidence = ending;
   const seen = new Set<string>();
   const first = new Map<SpeakingCoachingItem["area"], SpeakingCoachingItem>();
   const extra: SpeakingCoachingItem[] = [];
@@ -286,15 +305,36 @@ function coachingItems(raw: unknown, transcript: string) {
     else extra.push({ ...card, id: id + "-" + (extra.length + 2) });
   }
 
-  const values = Array.isArray(raw) ? raw : [];
+  // Reclassify before grouping, assigning IDs or repairing missing areas. Only count
+  // verbatim speech, never a hypothetical rewrite or a quoted character's dialogue.
+  const ownSpeech = excerptKey(ownWords);
+  const values = (Array.isArray(raw) ? raw : []).flatMap(value => {
+    const source = value?.original ?? value?.heard;
+    if (typeof source !== "string") return [];
+    const original = source.replace(/\s*\[[가-힣 ·ː-]+\]/gu, "").trim();
+    const rewrite = value.improved ?? value.corrected;
+    const improved = typeof rewrite === "string" ? rewrite.trim() : "";
+    const tip = value.tip ?? value.explanation;
+    if (!/[가-힣]/.test(original) || !speech.includes(excerptKey(original))) return [];
+    const formalRewrite = informalEnding(original) && /니다[.!?。！？…]*$/u.test(improved);
+    const registerTip = typeof tip === "string" &&
+      /\b(?:register|informal|casual|formality|formal (?:style|endings?|tone|speech)|honorifics?)\b|격식체|반말|해요체|비격식|구어체/iu.test(tip);
+    const correction = (formalRewrite || registerTip) && ownSpeech.includes(excerptKey(original))
+      && improved !== original && /[가-힣]/.test(improved) && !/[\[\]]/.test(improved);
+    if (correction) registerEvidence ??= original;
+    return [{ area: value.area, original, improved,
+      tip: typeof tip === "string" ? tip.trim() : "", correction }];
+  });
+  // Reserve the excerpt for Grammar even when another card repeats it.
+  for (const value of values) {
+    if (value.correction) add("Grammar", value.original, value.improved, value.tip);
+  }
+  if (ending && !first.has("Grammar")) {
+    add("Grammar", ending, formalEnding(ending), "Use a formal ending consistently throughout the presentation.");
+  }
   for (const area of ["Pronunciation", "Grammar", "Fluency"] as const) {
     for (const value of values) {
-      if (!value || value.area !== area) continue;
-      const source = value.original ?? value.heard;
-      if (typeof source !== "string") continue;
-      const original = source.replace(/\s*\[[가-힣 ·ː-]+\]/gu, "").trim();
-      add(area, original, typeof value.improved === "string" ? value.improved.trim() : "",
-        typeof value.tip === "string" ? value.tip.trim() : "");
+      if (!value.correction && value.area === area) add(area, value.original, value.improved, value.tip);
     }
   }
 
@@ -318,15 +358,13 @@ function coachingItems(raw: unknown, transcript: string) {
   }
   if (!first.has("Grammar")) {
     for (const phrase of [...sentences.reverse(), ...words]) {
-      const formal = phrase.replace(/(?:같아요|같아)$/, "같습니다").replace(/편해요?$/, "편합니다")
-        .replace(/있어요?$/, "있습니다").replace(/돼요?$/, "됩니다").replace(/좋겠어요$/, "좋겠습니다");
-      if (formal !== phrase) add("Grammar", phrase, formal, "Practise ending the statement in a formal register.");
-      else add("Grammar", phrase, "제 의견을 뒷받침하는 근거는 다음과 같습니다.",
+      add("Grammar", phrase, "제 의견을 뒷받침하는 근거는 다음과 같습니다.",
         "Try introducing a supporting reason with this formal transition.");
       if (first.has("Grammar")) break;
     }
   }
-  return [...areas.flatMap(area => first.get(area) ?? []), ...extra].slice(0, 5);
+  const cards = [...areas.flatMap(area => first.get(area) ?? []), ...extra].slice(0, 5);
+  return { cards, registerEvidence };
 }
 
 async function gradeAudio(question: SpeakingSet, bytes: ArrayBuffer, mime: string, seconds: number, info: { route: string }) {
@@ -402,6 +440,7 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
   const contentKey = question.id + ":" + transcript.replace(/\s+/gu, " ");
   const prior = contentGrades.get(contentKey);
   const offTopic = prior?.offTopic ?? isOffTopic(question.id, transcript, data.offTopic);
+  const { cards, registerEvidence } = coachingItems(data.coachingItems, transcript);
   // MARU treats a clearly unrelated response as a non-attempt, while still coaching the speech.
   // Do not report delivery errors or require numeric evidence for an unscored attempt.
   const c = (offTopic || insufficientSpeech) ? {} : object(data.criteria, "criteria");
@@ -414,7 +453,13 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
     "content_grammar", t.grammar, "내용 및 문법", 70,
   );
   const nonAttempt = !offTopic && (insufficientSpeech || rawContentGrammar.score === 0);
-  const contentGrammar = nonAttempt
+  // Use the minimum integer loss only when the rubric missed the violation entirely.
+  // This also applies if a later recording supplies evidence missing from a cached perfect grade.
+  const missedRegister = registerEvidence && rawContentGrammar.score === rawContentGrammar.maxScore;
+  const contentGrammar = missedRegister
+    ? { ...rawContentGrammar, score: rawContentGrammar.maxScore - 1,
+        feedback: "✗ Deductions: Language: Inconsistent register in “" + registerEvidence + "” (-1 pt)" }
+    : nonAttempt
     ? criterion({ score: 0, feedback: "✗ " + insufficientReason + " (-70 pt)" },
         "content_grammar", t.grammar, "내용 및 문법", 70)
     : rawContentGrammar;
@@ -429,7 +474,7 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
       : nonAttempt ? { score: 0, feedback: "✗ " + insufficientReason + " (-65 pt)" }
         : speakingCheck(c.fluencyPauses, t.fluency, 65, speech),
     "fluency_pauses", t.pauses, "유창성 및 휴지", 65);
-  if (!prior) {
+  if (!prior || missedRegister) {
     contentGrades.set(contentKey, { offTopic, contentGrammar });
     if (contentGrades.size > 128) contentGrades.delete(contentGrades.keys().next().value!);
   }
@@ -444,6 +489,8 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
     ? offTopicReason + ". No task credit was awarded. Use the delivery tips and try “" + question.titleKo + "” again."
     : nonAttempt
       ? insufficientReason + " No task credit was awarded. Try “" + question.titleKo + "” again."
+      : missedRegister
+        ? "Use a consistent formal register throughout your presentation. Review “" + registerEvidence + "”."
       : !prior && typeof data.summary === "string" && data.summary.trim() && supported(data.summary, speech)
         ? data.summary.trim() : "Review your delivery and the task checklist below, then practise the highlighted phrases.";
   const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);
@@ -454,7 +501,7 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
     maxScore: 200,
     estimatedLevel: level ? `Level ${level}` : "Below Level 1",
     summary, criteria, recognizedTranscript: transcript,
-    coachingItems: coachingItems(data.coachingItems, transcript),
+    coachingItems: cards,
     modelAnswer,
     recordedDurationSeconds: seconds,
     usedSampleAudio: false,
