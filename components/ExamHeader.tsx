@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import {
-  ChevronDown,
   Clock,
   FileText,
   Globe,
@@ -150,12 +149,7 @@ export function ExamHeader({
               onChange={(event) =>
                 onChangeFeedbackLanguage(event.target.value as FeedbackLanguage)
               }
-              style={{
-                appearance: "none",
-                WebkitAppearance: "none",
-                MozAppearance: "none",
-              }}
-              className="h-8 cursor-pointer appearance-none rounded-lg border border-[#E4E2DC] bg-white bg-none pr-7 pl-2.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] sm:pl-7 sm:text-[12.5px]"
+              className="h-8 cursor-pointer rounded-lg border border-[#E4E2DC] bg-white pr-2 pl-2.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] sm:pr-2.5 sm:pl-7 sm:text-[12.5px]"
             >
               {FEEDBACK_LANGUAGE_OPTIONS.map((option) => (
                 <option
@@ -167,11 +161,6 @@ export function ExamHeader({
                 </option>
               ))}
             </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-[#575550]"
-              strokeWidth={2}
-            />
           </div>
 
           {activeMode === "writing" && (

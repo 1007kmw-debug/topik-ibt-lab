@@ -172,9 +172,9 @@ export function EbookUsageChart({
 
           {/* Y-axis unit tag */}
           <text
-            x={chartLeft - 8}
+            x={4}
             y={chartTop - 13}
-            textAnchor="end"
+            textAnchor="start"
             fill="#8C8982"
             fontSize="9.5"
             fontWeight="500"
@@ -448,9 +448,9 @@ export function EbookUsageChart({
 
         {/* Y-axis unit tag */}
         <text
-          x={chartLeft - 10}
+          x={4}
           y={chartTop - 16}
-          textAnchor="end"
+          textAnchor="start"
           fill="#8C8982"
           fontSize="10"
           fontWeight="500"

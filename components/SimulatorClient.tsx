@@ -23,7 +23,8 @@ import { SpeakingSimulator } from "@/components/SpeakingSimulator";
 
 const INITIAL_SECONDS = 20 * 60;
 const MIN_WRITING_SUBMIT_CHARS = 50;
-const WRITING_LAST_SCORE_KEY = "maru_last_writing_score";
+const writingLastScoreKey = (questionId: string) =>
+  `maru_last_writing_score_${questionId}`;
 
 const WRITING_SET_LABELS: Record<string, string> = {
   "q53-ebook": "Set 1 · E-book Trend",
@@ -166,6 +167,8 @@ export function SimulatorClient({
     setGradeError("");
     setPreviousWritingScore(null);
     setNotes("");
+    setSecondsLeft(INITIAL_SECONDS);
+    setIsRunning(true);
     lastSubmittedEssayRef.current = null;
     lastSubmittedQuestionIdRef.current = null;
     lastGradedLanguageRef.current = null;
@@ -301,20 +304,19 @@ export function SimulatorClient({
       lastSubmittedElapsedRef.current = submittedElapsed;
       lastGradedLanguageRef.current = submittedLang;
       try {
-        const stored = window.localStorage.getItem(WRITING_LAST_SCORE_KEY);
+        const scoreKey = writingLastScoreKey(submittedQuestionId);
+        const stored = window.localStorage.getItem(scoreKey);
         const parsed = stored !== null ? Number(stored) : NaN;
         if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 30) {
           setPreviousWritingScore(parsed);
         } else {
           setPreviousWritingScore(null);
         }
-        window.localStorage.setItem(
-          WRITING_LAST_SCORE_KEY,
-          String(graded.totalScore)
-        );
+        window.localStorage.setItem(scoreKey, String(graded.totalScore));
       } catch {
         setPreviousWritingScore(null);
       }
+      setIsRunning(false);
       setLastGradedEssay(submittedEssay);
       setGradeResult(graded);
 
@@ -338,6 +340,7 @@ export function SimulatorClient({
     }
   };
 
+  const trimmedEssayLength = essay.trim().length;
   const currentWritingIndex = WRITING_QUESTIONS.findIndex(
     (q) => q.id === activeWritingQuestion.id
   );
@@ -461,18 +464,18 @@ export function SimulatorClient({
               <>
                 <PenLine className="h-3.5 w-3.5" strokeWidth={2} />
                 Write
-                {essay.length > 0 && (
+                {trimmedEssayLength > 0 && (
                   <span
                     className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${
-                      essay.length >= activeWritingQuestion.minChars &&
-                      essay.length <= activeWritingQuestion.maxChars
+                      trimmedEssayLength >= activeWritingQuestion.minChars &&
+                      trimmedEssayLength <= activeWritingQuestion.maxChars
                         ? "bg-[#ECFDF5] text-[#059669]"
-                        : essay.length > activeWritingQuestion.maxChars
+                        : trimmedEssayLength > activeWritingQuestion.maxChars
                           ? "bg-[#FEF2F2] text-[#DC2626]"
                           : "bg-[#EFF6FF] text-[#1D4ED8]"
                     }`}
                   >
-                    {essay.length}
+                    {trimmedEssayLength}
                   </span>
                 )}
               </>

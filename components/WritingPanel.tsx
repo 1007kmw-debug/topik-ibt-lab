@@ -38,12 +38,11 @@ export function WritingPanel({
   maxTarget,
 }: WritingPanelProps) {
   const [showGuide, setShowGuide] = useState(false);
-  const charCount = essay.length;
-  const trimmedCount = essay.trim().length;
-  const canSubmit = trimmedCount >= MIN_SUBMIT_CHARS && !isGrading;
+  const hasRawText = essay.length > 0;
+  const charCount = essay.trim().length;
+  const canSubmit = charCount >= MIN_SUBMIT_CHARS && !isGrading;
 
-  // Progress bar state
-  const isEmpty = charCount === 0;
+  // Progress bar state (matches server scoring: leading/trailing whitespace trimmed)
   const isUnder = charCount > 0 && charCount < minTarget;
   const isOptimal = charCount >= minTarget && charCount <= maxTarget;
   const isOver = charCount > maxTarget;
@@ -95,7 +94,7 @@ export function WritingPanel({
           <span className="text-[12px] text-[#575550]">
             Include spaces (공백 포함)
           </span>
-          {!isEmpty && !isGrading && (
+          {hasRawText && !isGrading && (
             <button
               type="button"
               onClick={() => onChangeEssay("")}
@@ -320,10 +319,10 @@ export function WritingPanel({
             </button>
 
             <div className="flex items-center justify-between text-[11.5px] text-[#575550]">
-              {trimmedCount < MIN_SUBMIT_CHARS ? (
+              {charCount < MIN_SUBMIT_CHARS ? (
                 <span className="tabular-nums">
                   Write at least {MIN_SUBMIT_CHARS} characters to unlock grading (
-                  {MIN_SUBMIT_CHARS - trimmedCount} left)
+                  {MIN_SUBMIT_CHARS - charCount} left)
                 </span>
               ) : (
                 <span className="text-[#059669]">

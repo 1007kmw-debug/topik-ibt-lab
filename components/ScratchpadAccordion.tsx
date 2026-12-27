@@ -39,7 +39,7 @@ export function ScratchpadAccordion({
             </span>
             {hasNotes && (
               <span className="inline-flex shrink-0 items-center rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2 py-0.5 text-[10.5px] font-medium text-[#141413]">
-                Saved
+                Notes
               </span>
             )}
           </div>

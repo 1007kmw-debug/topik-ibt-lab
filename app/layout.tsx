@@ -42,13 +42,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ["/hero-stage.png"],
+    images: ["/hero-stage.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ["/hero-stage.png"],
+    images: ["/hero-stage.jpg"],
   },
 };
 

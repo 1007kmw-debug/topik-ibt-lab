@@ -32,8 +32,12 @@ export default function HomePage() {
       <section className="relative flex min-h-[92svh] w-full flex-col justify-between overflow-hidden bg-[#141413] text-[#F5F3EE]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/hero-stage.png"
+          src="/hero-stage.webp"
           alt=""
+          width={1600}
+          height={900}
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 h-full w-full scale-[1.04] object-cover object-bottom"
         />
         <div

@@ -101,6 +101,18 @@ function isEmptyDeductionPart(part: string): boolean {
   return false;
 }
 
+function formatDeductionPart(part: string): string {
+  const colonMatch = part.match(/[:：]/);
+  if (colonMatch?.index === undefined) return part;
+  const prefix = part.slice(0, colonMatch.index + 1);
+  const rest = part.slice(colonMatch.index + 1).trim();
+  if (rest.startsWith("[") && rest.endsWith("]")) {
+    const inner = rest.slice(1, -1).trim();
+    if (inner) return `${prefix} ${inner}`;
+  }
+  return part;
+}
+
 function renderChecklistFeedback(feedback: string) {
   const trimmed = feedback.trim();
   if (!trimmed.includes("|") && !trimmed.startsWith("✓") && !trimmed.startsWith("✗")) {
@@ -137,7 +149,7 @@ function renderChecklistFeedback(feedback: string) {
               key={idx}
               className="rounded-md border border-[#FECACA]/80 bg-[#FEF2F2]/80 px-2.5 py-1.5 text-[12px] leading-[1.5] text-[#991B1B]"
             >
-              {part}
+              {formatDeductionPart(part)}
             </p>
           );
         }
@@ -231,7 +243,7 @@ export function GradeResultsSection({
     <section
       id="grade-results"
       aria-label="Grading results"
-      className="animate-fade-in-up mt-8 scroll-mt-20 space-y-6 border-t border-[#E4E2DC] pt-8"
+      className="animate-fade-in-up mt-8 scroll-mt-32 space-y-6 border-t border-[#E4E2DC] pt-8 md:scroll-mt-20"
     >
       {/* Section Heading */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -265,6 +277,11 @@ export function GradeResultsSection({
       </div>
 
       {/* 1. Score Hero Card */}
+      <div
+        className={`space-y-6 transition-opacity duration-200 ${
+          isTranslating ? "opacity-60" : ""
+        }`}
+      >
       <div className="space-y-3">
         {isEssayEdited && (
           <div
@@ -378,6 +395,7 @@ export function GradeResultsSection({
       </div>
 
       {/* 2. Key Corrections (3 Diff Cards) */}
+      {result.corrections.length > 0 && (
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-[16px] font-bold tracking-[-0.01em] text-[#141413]">
@@ -443,6 +461,7 @@ export function GradeResultsSection({
           ))}
         </div>
       </div>
+      )}
 
       {/* 3. Model Answer Accordion */}
       <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
@@ -513,6 +532,7 @@ export function GradeResultsSection({
             </div>
           </div>
         )}
+      </div>
       </div>
 
       {/* 4. Dark Ink Early-Bird Card (#141413) + Disclaimer */}

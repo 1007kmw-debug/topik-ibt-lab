@@ -26,8 +26,33 @@ interface SpeakingResultsSectionProps {
   feedbackLanguage?: FeedbackLanguage;
 }
 
-const ZERO_DEDUCTION_PATTERN =
-  /\(-0\s*(?:pt|pts)\)|:\s*(?:\[\s*)?(?:none|なし|无|không có|tidak ada)(?:\s*\])?(?:\s*\(-0[^)]*\))?$/i;
+const EMPTY_DEDUCTION_VALUE =
+  /^(?:\[\s*\]|\(?\s*-?0\s*(?:pt|pts)\s*\)?|(?:\[\s*)?(?:none|なし|無し|无|無|없음|không có|tidak ada)(?:\s*\])?(?:\s*\(?\s*-?0\s*(?:pt|pts)\s*\)?)?)$/i;
+
+function isEmptyDeductionPart(part: string): boolean {
+  const body = part.replace(/^✗\s*/, "").trim();
+  if (!body) return true;
+  if (/\(\s*-0\s*(?:pt|pts)\s*\)\s*$/i.test(body)) return true;
+  if (EMPTY_DEDUCTION_VALUE.test(body)) return true;
+  const colonMatch = body.match(/[:：]/);
+  if (colonMatch?.index !== undefined) {
+    const value = body.slice(colonMatch.index + 1).trim();
+    if (!value || EMPTY_DEDUCTION_VALUE.test(value)) return true;
+  }
+  return false;
+}
+
+function formatDeductionPart(part: string): string {
+  const colonMatch = part.match(/[:：]/);
+  if (colonMatch?.index === undefined) return part;
+  const prefix = part.slice(0, colonMatch.index + 1);
+  const rest = part.slice(colonMatch.index + 1).trim();
+  if (rest.startsWith("[") && rest.endsWith("]")) {
+    const inner = rest.slice(1, -1).trim();
+    if (inner) return `${prefix} ${inner}`;
+  }
+  return part;
+}
 
 function renderChecklistFeedback(feedback: string) {
   const trimmed = feedback.trim();
@@ -44,7 +69,11 @@ function renderChecklistFeedback(feedback: string) {
   const parts = trimmed
     .split("|")
     .map((part) => part.trim())
-    .filter(Boolean);
+    .filter(
+      (part) => Boolean(part) && !(part.startsWith("✗") && isEmptyDeductionPart(part))
+    );
+
+  if (parts.length === 0) return null;
 
   return (
     <div className="space-y-1.5 pt-0.5">
@@ -60,17 +89,12 @@ function renderChecklistFeedback(feedback: string) {
           );
         }
         if (part.startsWith("✗")) {
-          const isZero = ZERO_DEDUCTION_PATTERN.test(part);
           return (
             <p
               key={idx}
-              className={`rounded-md border px-2.5 py-1.5 text-[12px] leading-[1.5] ${
-                isZero
-                  ? "border-[#E4E2DC] bg-[#F5F3EE]/80 text-[#575550]"
-                  : "border-[#FECACA]/80 bg-[#FEF2F2]/80 text-[#991B1B]"
-              }`}
+              className="rounded-md border border-[#FECACA]/80 bg-[#FEF2F2]/80 px-2.5 py-1.5 text-[12px] leading-[1.5] text-[#991B1B]"
             >
-              {part}
+              {formatDeductionPart(part)}
             </p>
           );
         }
@@ -330,7 +354,7 @@ export function SpeakingResultsSection({
     <section
       id="speaking-results"
       aria-label="Speaking grading results"
-      className="animate-fade-in-up mt-8 scroll-mt-24 space-y-6 border-t border-[#E4E2DC] pt-8"
+      className="animate-fade-in-up mt-8 scroll-mt-32 space-y-6 border-t border-[#E4E2DC] pt-8 md:scroll-mt-20"
     >
       {/* Section Heading */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -376,6 +400,11 @@ export function SpeakingResultsSection({
       )}
 
       {/* 1. Score Hero Card */}
+      <div
+        className={`space-y-6 transition-opacity duration-200 ${
+          isTranslating ? "opacity-60" : ""
+        }`}
+      >
       <div className="grid grid-cols-1 gap-6 rounded-xl border border-[#E4E2DC] bg-white p-5 sm:p-6 lg:grid-cols-[minmax(0,360px)_1fr] lg:gap-8">
         <div className="flex flex-col justify-between gap-4 border-b border-[#E4E2DC] pb-5 lg:border-r lg:border-b-0 lg:pr-8 lg:pb-0">
           <div>
@@ -701,6 +730,7 @@ export function SpeakingResultsSection({
             </div>
           </div>
         )}
+      </div>
       </div>
 
       {/* 5. Shared Early-Bird Card (#141413) + Disclaimer */}

@@ -33,7 +33,8 @@ interface SpeakingSimulatorProps {
 
 type Stage = "prep" | "speak";
 
-const SPEAKING_LAST_SCORE_KEY = "maru_last_speaking_score";
+const speakingLastScoreKey = (questionId: string) =>
+  `maru_last_speaking_score_${questionId}`;
 
 const SPEAKING_SET_LABELS: Record<string, string> = {
   "task6-kiosk": "Set 1 · Kiosks",
@@ -616,17 +617,15 @@ export function SpeakingSimulator({
       };
       lastGradedLanguageRef.current = submittedLang;
       try {
-        const stored = window.localStorage.getItem(SPEAKING_LAST_SCORE_KEY);
+        const scoreKey = speakingLastScoreKey(submittedQuestionId);
+        const stored = window.localStorage.getItem(scoreKey);
         const parsed = stored !== null ? Number(stored) : NaN;
         if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 200) {
           setPreviousScore(parsed);
         } else {
           setPreviousScore(null);
         }
-        window.localStorage.setItem(
-          SPEAKING_LAST_SCORE_KEY,
-          String(grade.totalScore)
-        );
+        window.localStorage.setItem(scoreKey, String(grade.totalScore));
       } catch {
         setPreviousScore(null);
       }
