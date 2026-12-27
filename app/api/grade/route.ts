@@ -306,6 +306,7 @@ async function gradeEssay(essay: string, info: { route: string }) {
   const facts = groundTruth(essay);
   const lengthVerdict = charCount < question.minChars ? "below"
     : charCount > question.maxChars ? "above" : "within";
+  const lengthPenalty = charCount < 150 ? 3 : charCount > 350 ? 2 : lengthVerdict === "within" ? 0 : 1;
   const prompt = `GROUND TRUTH\nSubmitted character count (including spaces): ${charCount} chars. Official TOPIK II Q53 target range: 200–300 chars.
 Server length verdict: ${lengthVerdict} range.
 ${Object.entries(facts).map(([key, found]) => key + ": " + (found ? "PRESENT" : "MISSING")).join("\n")}
@@ -323,6 +324,14 @@ Before returning JSON, check every card and rewrite any noncompliant explanation
 in English. Preserve JSON keys and level codes.`;
   const data = await generate(instructions, { text: prompt }, info, writingSchema);
   const c = checklist(data, essay, facts, t);
+  if (lengthPenalty) {
+    const task = c.taskCompletion;
+    const applied = Math.min(task.score, lengthPenalty);
+    task.score -= applied;
+    const deduction = applied === lengthPenalty ? `-${applied}${t.pt}`
+      : `-${applied}${t.pt} of ${lengthPenalty}${t.pt}, ${t.cap}`;
+    task.feedback += ` | ✗ ${t.length}: ${charCount}${t.unit}, target ${question.minChars}–${question.maxChars} (${deduction})`;
+  }
   const criteria = {
     taskCompletion: criterion(c.taskCompletion, "task_completion", t.task, "과제 수행", 7),
     structure: criterion(c.structure, "structure", t.structure, "글의 구성", 7),

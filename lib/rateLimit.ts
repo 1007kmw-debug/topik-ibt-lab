@@ -16,7 +16,7 @@ export function rateLimit(request: Request) {
   }
 
   const recent = (requests.get(ip) ?? []).filter(time => time > cutoff);
-  if (recent.length >= 12) {
+  if (recent.length >= 30) {
     return Response.json({ error: "Too many requests. Please try again later." }, {
       status: 429,
       headers: { "Retry-After": String(Math.ceil((recent[0] - cutoff) / 1000)) },
