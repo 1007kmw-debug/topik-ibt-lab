@@ -29,6 +29,15 @@ function checkScore(result, max) {
   for (const c of criteria) {
     assert.ok(Number.isInteger(c.score) && c.score >= 0 && c.score <= c.maxScore);
     nonempty(c.feedback);
+    if (max === 30 && c.score === c.maxScore) {
+      assert.match(c.feedback, /^✓ Met: /);
+      assert.doesNotMatch(c.feedback, /✗|Missing:|Issue:|Deductions:|\(-0 pt\)|\bnone\b/i);
+    }
+  }
+  if (max === 30) {
+    const task = result.criteria.taskCompletion;
+    const displayed = [...task.feedback.matchAll(/\(-(\d+) pt\b/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+    assert.equal(displayed, task.maxScore - task.score, task.feedback);
   }
 }
 
@@ -113,6 +122,10 @@ process.env.WAITLIST_WEBHOOK_URL = "https://formspree.io/f/offline";
 const webhooks = [], prompts = [], translations = [];
 let failTranslation = false;
 let gradeFixture = {};
+const categoryTranslations = {
+  Register: "文体", Grammar: "文法", Spacing: "分かち書き", Syntax: "構文",
+  "Task Completion": "課題遂行", "Data Accuracy": "データの正確性",
+};
 globalThis.fetch = async (url, options) => {
   const body = JSON.parse(options.body);
   if (url === process.env.WAITLIST_WEBHOOK_URL) {
@@ -130,6 +143,9 @@ globalThis.fetch = async (url, options) => {
       (value.match(/\{\{\d+\}\}/g) ?? []).join(" ").replaceAll("{{", "{{ ").replaceAll("}}", " }}");
     output = Object.fromEntries(Object.entries(input).map(([key, value]) =>
       [key, Array.isArray(value) ? value.map(localize) : localize(value)]));
+    if (input.categories) {
+      output.categories = input.categories.map(category => categoryTranslations[category] ?? localize(category));
+    }
     // A translated checklist must round-trip through the production token mask.
     if (input.rubricFeedbacks[0].includes("Incorrect figure:")) {
       output.rubricFeedbacks[0] = input.rubricFeedbacks[0]
@@ -397,6 +413,51 @@ assert.equal(combined.estimatedLevel, "Level 6");
 assertRegister(combined);
 assert.match(combined.criteria.taskCompletion.feedback, /Incorrect figure: 편의점·도시락 2025 is 36% \(check your figure\) \(-1 pt\)/);
 console.log("PASS  Incorrect vs missing figures on all sets, combined deductions and translated tokens");
+
+const categoryEssay = "한국직장인생활연구소의 조사 결과 식당을 식사하는 비율이 2020년 68%에서 2025년 45%로 줄었어요. 편의점이나 도시락을 이용하는 비율은 20%에서 35%로 증가했다. 운동·자기계발은 12%에서 19%로늘었다. 외식 물가와 혼자 식사, 간편식.";
+const categoryBody = { questionId: lunch.id, essay: categoryEssay };
+const cards = [
+  ["Register", "줄었어요.", "줄었다."],
+  ["Grammar", "식당을", "식당에서"],
+  ["Spacing", "19%로늘었다", "19%로 늘었다"],
+  ["Syntax", "비율이 2020년", "비율은 2020년"],
+  ["Task Completion", "간편식", "간편식 중심의 문화가 확산될 전망이다"],
+  ["Syntax", "편의점이나 도시락을 이용하는 비율은 20%에서 35%로", "편의점이나 도시락을 이용하는 비율은 20%에서 36%로"],
+].map(([category, original, corrected]) => ({ category, original, corrected, impact: "high", explanation: "Check the wording." }));
+const categorized = await withEvidence(grade, categoryBody, { corrections: cards, trend2: "" });
+const allowed = prompts.at(-1).config.responseSchema.properties.corrections.items.properties.category.enum;
+const labels = Object.keys(categoryTranslations);
+assert.ok(labels.every(category => allowed.includes(category)));
+assert.deepEqual(categorized.corrections.map(card => card.category), labels);
+const japanese = await post(grade, { ...categoryBody, feedbackLanguage: "ja" });
+assert.deepEqual(translations.at(-1).input.categories, labels);
+assert.deepEqual(japanese.corrections.map(card => card.category), Object.values(categoryTranslations));
+assert.equal(japanese.totalScore, categorized.totalScore);
+assert.equal(japanese.corrections.at(-1).corrected, cards.at(-1).corrected);
+const numeric = await withEvidence(grade, {
+  questionId: lunch.id, essay: lunch.sampleEssay.replace("36%", "35퍼센트"),
+}, { corrections: [{ ...cards[1], original: "35퍼센트", corrected: "36%" }] });
+assert.equal(numeric.corrections[0].category, "Data Accuracy");
+console.log("PASS  Numeric correction overrides, six schema categories and Japanese translation round trip");
+
+const multi = await withEvidence(grade, {
+  questionId: lunch.id,
+  essay: lunch.sampleEssay.replace("36%", "35%").replace(", 운동이나 자기계발을 하는 비율은 12%에서 19%로", "")
+    .replace("간편식과 자기계발", "간편식과 개인 활동"),
+}, { trend2: "", trend3: "" });
+const taskLines = multi.criteria.taskCompletion.feedback.split(" | ").slice(1);
+assert.equal(multi.criteria.taskCompletion.score, 5);
+assert.equal(taskLines.length, 2);
+assert.match(taskLines[0], /^✗ Incorrect figure: .*\(-1 pt\)$/);
+assert.match(taskLines[1], /^✗ Missing: 운동·자기계발 .*\(-1 pt\)$/);
+const capped = await withEvidence(grade, { essay: "개인 의견입니다. ".repeat(8) }, { opinionOrTitle: "개인 의견입니다." });
+assert.equal(capped.criteria.taskCompletion.score, 0);
+assert.equal(capped.criteria.taskCompletion.feedback.match(/\(-1 pt\)/g).length, 7);
+assert.doesNotMatch(capped.criteria.taskCompletion.feedback, /-0 pt/);
+const perfect = await post(grade, { questionId: lunch.id, essay: lunch.modelAnswer });
+assert.equal(perfect.totalScore, 30);
+checkScore(perfect, 30);
+console.log("PASS  Itemized task losses, seven-point cap and clean full-score checklists");
 
 const entry = { email: " test@example.org ", sourceMode: "writing", notifySpeaking: false };
 const ip = "198.51.100.1";

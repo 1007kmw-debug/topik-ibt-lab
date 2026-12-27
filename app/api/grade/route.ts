@@ -21,6 +21,9 @@ function requiredObject(properties: Record<string, object>) {
 
 const stringField = { type: "STRING" };
 const spans = { type: "ARRAY", items: stringField };
+const correctionCategories = [
+  "Register", "Grammar", "Spacing", "Syntax", "Task Completion", "Data Accuracy", "Style suggestion",
+];
 type WritingSet = NonNullable<ReturnType<typeof getWritingQuestionById>>;
 const ebookFields = ["mobile", "subscription"] as const;
 const comparisonFields = ["firstCause", "secondCause"] as const;
@@ -40,7 +43,7 @@ function writingSchema(question: WritingSet) {
     corrections: {
       type: "ARRAY",
       items: requiredObject({
-        category: stringField,
+        category: { type: "STRING", enum: correctionCategories },
         impact: { type: "STRING", enum: ["high", "low"] },
         original: stringField,
         corrected: stringField,
@@ -81,6 +84,10 @@ register includes -요, -습니다 and colloquial 고작 ...밖에 (-2 each); sp
 (-1 each). Count each language error once. Quote enough context to distinguish repeated errors.
 Use these same findings for corrections. Never invent missing facts in edits.
 Set impact to "high" only for a scored error supported by matching evidence.
+Use "Data Accuracy" for incorrect chart years and percentages (e.g. 35% → 36%).
+Keep numeric fixes separate from wording edits. Do not list a wrong figure as a language error.
+Use "Task Completion" for other task issues, "Syntax" for sentence structure,
+"Grammar" for grammatical forms and "Spacing" for word boundaries.
 For conversational endings or other formal style violations use category "Register",
 impact "high", and include the offending quote once in register.
 Optional stylistic refinements without a deduction must use category "Style suggestion",
@@ -212,27 +219,38 @@ function figureIssue(category: string, points: WritingSet["groundTruth"]["figure
 // Only match sentence endings. A bare 요 would also match report nouns such as 수요.
 const conversationalEnding = /(?:것\s+)?[가-힣]*?(?:아요|어요|여요|해요|예요|이에요|에요|네요|죠|지요|거든요|는데요|잖아요|돼요|봐요|나요|까요)(?=[ \t]*(?:[.!?。！？…]|\r?\n|$))/u;
 
+function isFigureCorrection(original: string, corrected: string) {
+  // Compare the entire quote so edits to grammar around unchanged figures keep their category.
+  const parts = (value: string) => value.normalize("NFKC")
+    .replace(/(\d)\s*(?:퍼센트|프로|퍼|%)/g, "$1%")
+    .split(/(\d+(?:\.\d+)?)/);
+  const before = parts(original);
+  const after = parts(corrected);
+  return before.length === after.length &&
+    before.every((part, i) => i % 2 === 1 || part === after[i]) &&
+    before.some((part, i) => i % 2 === 1 && Number(part) !== Number(after[i]));
+}
+
 function readCorrections(data: Record<string, unknown>, essay: string) {
   if (!Array.isArray(data.corrections)) throw new Error("Invalid corrections");
   return data.corrections.map((value, index) => {
     const path = `corrections[${index}]`;
     const item = object(value, path);
-    const category = text(item.category, path + ".category");
     const original = text(item.original, path + ".original");
+    const corrected = text(item.corrected, path + ".corrected");
+    const category = isFigureCorrection(original, corrected)
+      ? "Data Accuracy" : text(item.category, path + ".category");
     const explanation = text(item.explanation, path + ".explanation");
     const optional = item.impact === "low" || /suggestion|optional|refinement/i.test(category) ||
       /\b(?:optional|no deduction|not an error)\b/i.test(explanation);
     const violation = /register|informal|formal style|colloquial|conversational|구어체/i;
-    const register = !optional && (violation.test(category) ||
+    const register = !optional && category !== "Data Accuracy" && (violation.test(category) ||
       (item.impact === "high" && violation.test(explanation)));
     const styleOnly = !register && /style|stylistic/i.test(category);
     return {
       impact: optional || styleOnly ? "low" : "high",
       register,
-      card: {
-        id: `corr-${index}`, category, original, explanation,
-        corrected: text(item.corrected, path + ".corrected"),
-      },
+      card: { id: `corr-${index}`, category, original, corrected, explanation },
     };
   }).filter(item => essay.includes(item.card.original));
 }
@@ -264,19 +282,18 @@ function checklist(
   ) {
     const met = Object.keys(checks).filter(label => checks[label]);
     const missing = Object.keys(checks).filter(label => !checks[label]);
-    const lost = Math.min(7, missing.length + issues.length + figureIssues.length);
-    const problems = [...figureIssues];
-    if (heading === "issue") {
-      issues = [...missing.map(label => t.missing + ": " + label), ...issues];
-    } else if (missing.length) {
-      problems.push(t.missing + ": " + missing.join(", "));
+    const missingItems = missing.map(label => t.missing + ": " + label);
+    const lost = Math.min(7, missingItems.length + issues.length + figureIssues.length);
+    const feedback = [`✓ ${t.met}: ${met.join(", ") || t.none}`];
+    if (heading === "missing") {
+      const problems = [...figureIssues, ...missingItems, ...issues.map(label => t.issue + ": " + label)];
+      problems.forEach((problem, i) => {
+        feedback.push(`✗ ${problem} (${i < lost ? "-1" + t.pt : t.cap})`);
+      });
+    } else if (lost) {
+      feedback.push(`✗ ${t.issue}: ${[...missingItems, ...issues].join(", ")} (-${lost}${t.pt})`);
     }
-    if (issues.length) problems.push(t.issue + ": " + issues.join(", "));
-    if (!problems.length) problems.push(t[heading] + ": " + t.none);
-    return {
-      score: 7 - lost,
-      feedback: `✓ ${t.met}: ${met.join(", ") || t.none} | ✗ ${problems.join(" | ✗ ")} (-${lost}${t.pt})`,
-    };
+    return { score: 7 - lost, feedback: feedback.join(" | ") };
   }
 
   const outlook = present("outlook");
@@ -358,7 +375,8 @@ function checklist(
   }
   const language = {
     score: remaining,
-    feedback: `✓ ${t.met}: ${met.join(", ") || t.none} | ✗ ${t.deductions}: [${deductions.join(", ") || t.none}]`,
+    feedback: `✓ ${t.met}: ${met.join(", ") || t.none}` +
+      (deductions.length ? ` | ✗ ${t.deductions}: [${deductions.join(", ")}]` : ""),
   };
   return { taskCompletion: task, structure, naturalnessGrammar: language };
 }
@@ -413,7 +431,7 @@ in English. Preserve JSON keys.`;
     const task = c.taskCompletion;
     const applied = Math.min(task.score, lengthPenalty);
     task.score -= applied;
-    const deduction = applied === lengthPenalty ? `-${applied}${t.pt}`
+    const deduction = !applied ? t.cap : applied === lengthPenalty ? `-${applied}${t.pt}`
       : `-${applied}${t.pt} of ${lengthPenalty}${t.pt}, ${t.cap}`;
     task.feedback += ` | ✗ ${t.length}: ${charCount}${t.unit}, target ${question.minChars}–${question.maxChars} (${deduction})`;
   }
