@@ -89,12 +89,49 @@ export default function HomePage() {
 
         {/* Centered Hero Content */}
         <div className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8 sm:py-16">
-          <div className="mb-7 inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-[#F5F3EE]/25 bg-[#141413]/35 px-4 py-1.5 text-[12px] font-medium text-[#F5F3EE]/95 backdrop-blur-md sm:text-[12.5px]">
+          <div className="mb-7 inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-[#F5F3EE]/25 bg-[#141413]/35 px-3.5 py-1.5 text-[12px] font-medium text-[#F5F3EE]/95 backdrop-blur-md sm:px-4 sm:text-[12.5px]">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0"
+            >
+              <g transform="rotate(33.7 12 12)">
+                <path
+                  d="M12 12a4.75 4.75 0 0 1-9.5 0 9.5 9.5 0 0 1 19 0 4.75 4.75 0 0 0-9.5 0Z"
+                  fill="#FF7A7A"
+                />
+                <path
+                  d="M12 12a4.75 4.75 0 0 1 9.5 0 9.5 9.5 0 0 1-19 0 4.75 4.75 0 0 0 9.5 0Z"
+                  fill="#6CB8FF"
+                />
+                <path
+                  d="M2.5 12a4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 1 9.5 0"
+                  fill="none"
+                  stroke="#FFF7F7"
+                  strokeOpacity="0.35"
+                  strokeWidth="0.6"
+                />
+              </g>
+              <circle
+                cx="12"
+                cy="12"
+                r="9.75"
+                fill="none"
+                stroke="#FFF7F7"
+                strokeOpacity="0.38"
+                strokeWidth="0.85"
+              />
+            </svg>
             <span>TOPIK Speaking · IBT Writing Q53 · Free AI Rubric</span>
           </div>
 
           <h1 className="font-display text-[36px] leading-[1.03] font-normal tracking-[-0.03em] text-[#F5F3EE]/90 sm:text-[60px] md:text-[74px] lg:text-[88px]">
-            <span className="block">Master TOPIK</span>
+            <span className="block">
+              Master{" "}
+              <span className="inline-block bg-[linear-gradient(125deg,#FF7A7A_0%,#FFF7F7_48%,#6CB8FF_100%)] bg-clip-text pr-[0.02em] text-transparent drop-shadow-[0_2px_18px_rgba(255,255,255,0.12)]">
+                TOPIK
+              </span>
+            </span>
             <span className="block">
               <span className="pr-[0.03em] text-[#FFFFFF] italic">
                 Speaking
@@ -107,14 +144,17 @@ export default function HomePage() {
             </span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.65] text-[#E4E2DC]/90 sm:mt-6 sm:text-[17.5px]">
+          <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.65] text-white/75 sm:mt-6 sm:text-[17.5px]">
             Practice real 2027 TOPIK Speaking &amp; IBT Writing graded on{" "}
-            <span className="font-medium text-white">
+            <span className="font-medium text-amber-200 underline decoration-amber-300/40 underline-offset-4">
               official NIIED rubrics
             </span>
             , with feedback in{" "}
-            <span className="font-medium text-white">5 languages</span> and{" "}
-            <span className="font-medium text-white">
+            <span className="font-medium text-amber-200 underline decoration-amber-300/40 underline-offset-4">
+              5 languages
+            </span>{" "}
+            and{" "}
+            <span className="font-medium text-amber-200 underline decoration-amber-300/40 underline-offset-4">
               instant native corrections
             </span>
             .
@@ -136,6 +176,18 @@ export default function HomePage() {
               <span aria-hidden="true">→</span>
             </Link>
           </div>
+
+          <p className="mt-4 text-xs tracking-wide text-white/75 sm:mt-5 sm:text-sm">
+            6 Free Practice Sets{" "}
+            <span aria-hidden="true" className="mx-0.5 text-amber-300/80">
+              ·
+            </span>{" "}
+            No Sign-up{" "}
+            <span aria-hidden="true" className="mx-0.5 text-amber-300/80">
+              ·
+            </span>{" "}
+            5 Languages
+          </p>
         </div>
 
         {/* Bottom Scroll Cue */}
