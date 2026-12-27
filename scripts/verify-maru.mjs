@@ -152,6 +152,8 @@ process.env.GEMINI_API_KEY = "offline-test";
 process.env.WAITLIST_WEBHOOK_URL = "https://formspree.io/f/offline";
 const webhooks = [], prompts = [], translations = [];
 const audioFailures = [];
+const gradeFailures = [];
+const gradeModels = [];
 const speech = "키오스크가 많아졌습니다. 음... 그런데 주문은 간편합니다. 그리고 안내가 필요해요.";
 const speechCards = [
   { area: "Pronunciation", original: "많아졌습니다", improved: "많아졌습니다 [마나젇씀니다]",
@@ -215,6 +217,15 @@ globalThis.fetch = async (url, options) => {
   } else {
     prompts.push({ prompt, part, config: body.generationConfig });
     if (part.text) {
+      const requestedModel = String(url).match(/models\/([^:]+):/)?.[1];
+      gradeModels.push(requestedModel);
+      const failure = gradeFailures.shift();
+      if (typeof failure === "number") return new Response(null, { status: failure });
+      if (failure === "network") throw new TypeError("Simulated network failure");
+      if (failure === "bad-json") {
+        return Response.json({ candidates: [{ finishReason: "STOP",
+          content: { parts: [{ text: '{"outlook":' }] } }] });
+      }
       // Supply only verbatim evidence. The production route owns all arithmetic and fact checks.
       const essay = part.text.split("\nEssay:\n")[1];
       output = Object.fromEntries(body.generationConfig.responseSchema.required.map(key => [key, essay]));
@@ -999,3 +1010,86 @@ for (const [idx, len] of [200, 300].entries()) {
   assert.equal(result.modelAnswer.charCount, len);
 }
 console.log("PASS  Writing Q53 modelAnswer 200–300 char fallback, trim boundaries and breakdown alignment");
+
+const hangulError = "Please write your response in Korean (Hangul) to receive a TOPIK Q53 evaluation.";
+const promptsBeforeReject = prompts.length;
+const englishOnlyEssay =
+  "According to the Korea Reading Research Institute, e-book usage among Koreans in their 20s rose from 28% in 2021 to 44% in 2023 and 63% in 2025 due to mobile device convenience and monthly subscriptions, and it will continue to rise.";
+assert.equal(englishOnlyEssay.length, 233);
+const gibberishEssay = "asdfghjkl ㅋㅋㅋㅋ ".repeat(4).trim();
+assert.equal(gibberishEssay.length, 59);
+const lowHangulEssay = "한국독서연구소 2021년 28% " + "english ".repeat(8);
+for (const badEssay of [englishOnlyEssay, gibberishEssay, lowHangulEssay]) {
+  const rejected = await post(grade, { questionId: ebook.id, essay: badEssay }, 400);
+  assert.equal(rejected.error, hangulError);
+}
+assert.equal(prompts.length, promptsBeforeReject);
+
+for (const target of [writing[1], writing[2]]) {
+  const offTopic = await post(grade, { questionId: target.id, essay: ebook.modelAnswer });
+  checkScore(offTopic, 30);
+  assert.equal(offTopic.totalScore, 0);
+  assert.equal(offTopic.criteria.taskCompletion.score, 0);
+  assert.equal(offTopic.criteria.structure.score, 0);
+  assert.equal(offTopic.criteria.naturalnessGrammar.score, 0);
+  assert.equal(offTopic.estimatedLevel, "Below Level 3");
+  assert.equal(offTopic.modelAnswer.text, target.modelAnswer);
+  for (const domain of Object.values(offTopic.criteria)) {
+    assert.ok(domain.feedback.includes("Off-topic: Response does not address the selected Q53 prompt."), domain.feedback);
+  }
+}
+const offTopicWritingJa = await post(grade, { questionId: writing[1].id, essay: ebook.modelAnswer, feedbackLanguage: "ja" });
+assert.equal(offTopicWritingJa.totalScore, 0);
+assert.match(offTopicWritingJa.summary, /^翻訳/);
+assert.match(offTopicWritingJa.criteria.taskCompletion.feedback, /^翻訳/);
+
+const wrong35Essay = lunch.modelAnswer.replace("36%", "35%");
+const noDoubleCount = await withEvidence(grade, { questionId: lunch.id, essay: wrong35Essay }, {
+  trend2: "",
+  spelling: ["35%", "2025", "2025년"],
+});
+assert.equal(noDoubleCount.criteria.taskCompletion.score, 6);
+assert.equal(noDoubleCount.criteria.naturalnessGrammar.score, 16);
+assert.equal(noDoubleCount.totalScore, 29);
+assert.doesNotMatch(noDoubleCount.criteria.naturalnessGrammar.feedback, /35%|2025/);
+
+const mixedSpellingEssay = lunch.modelAnswer.replace("36%", "35%").replace("19%로 증가", "19%로늘었다 증가");
+const keepsRealSpelling = await withEvidence(grade, { questionId: lunch.id, essay: mixedSpellingEssay }, {
+  trend2: "",
+  spelling: ["35%", "19%로늘었다"],
+});
+assert.equal(keepsRealSpelling.criteria.naturalnessGrammar.score, 15);
+assert.match(keepsRealSpelling.criteria.naturalnessGrammar.feedback, /19%로늘었다/);
+assert.doesNotMatch(keepsRealSpelling.criteria.naturalnessGrammar.feedback, /“35%”/);
+
+const fallbackBefore = prompts.length;
+const modelsBefore = gradeModels.length;
+process.env.GEMINI_MODEL = "gemini-primary-test";
+try {
+  gradeFailures.push(503);
+  const recoveredFallback = await post(grade, { questionId: ebook.id, essay: ebook.modelAnswer + "가".repeat(10) });
+  assert.equal(recoveredFallback.totalScore, 30);
+  assert.equal(gradeFailures.length, 0);
+  assert.equal(prompts.length, fallbackBefore + 2);
+  assert.deepEqual(gradeModels.slice(modelsBefore), ["gemini-primary-test", "gemini-3.5-flash-lite"]);
+} finally {
+  gradeFailures.length = 0;
+  delete process.env.GEMINI_MODEL;
+}
+
+const badJsonBefore = prompts.length;
+gradeFailures.push("bad-json");
+const recoveredJson = await post(grade, { questionId: ebook.id, essay: ebook.modelAnswer + "나".repeat(10) });
+assert.equal(recoveredJson.totalScore, 30);
+assert.equal(gradeFailures.length, 0);
+assert.equal(prompts.length, badJsonBefore + 2);
+
+const failedEssay = ebook.modelAnswer + "다".repeat(10);
+gradeFailures.push(503, 503);
+const failedResp = await post(grade, { questionId: ebook.id, essay: failedEssay }, 502);
+assert.equal(failedResp.error, "Grading is unavailable. Please try again later.");
+assert.equal(gradeFailures.length, 0);
+const retriedAfterFailure = await post(grade, { questionId: ebook.id, essay: failedEssay }, 200);
+assert.equal(retriedAfterFailure.totalScore, 30);
+
+console.log("PASS  Writing Q53 Hangul gate, off-topic 0/30, numeric spelling filter and retry/fallback");
