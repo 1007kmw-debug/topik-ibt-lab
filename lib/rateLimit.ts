@@ -2,7 +2,7 @@ const windowMs = 600_000;
 const requests = new Map<string, number[]>();
 let nextCleanup = 0;
 
-const limits = { grading: 30, waitlist: 10 };
+const limits = { grading: 30, waitlist: 10, tts: 30 };
 
 export function rateLimit(request: Request, scope: keyof typeof limits = "grading") {
   const ip = request.headers.get("cf-connecting-ip")?.trim()

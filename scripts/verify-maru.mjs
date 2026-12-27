@@ -13,9 +13,11 @@ registerHooks({
 const { WRITING_QUESTIONS: writing, Q53_QUESTION } = await import("@/data/mockQuestion");
 const { SPEAKING_QUESTIONS: speaking, SPEAKING_TASK4_QUESTION } = await import("@/data/mockSpeaking");
 const { translationMask } = await import("@/lib/grading");
+const { cleanTtsText, MAX_TTS_TEXT_LENGTH } = await import("@/lib/ttsText");
 const { POST: grade } = await import("@/app/api/grade/route");
 const { POST: record } = await import("@/app/api/grade-speaking/route");
 const { POST: join } = await import("@/app/api/waitlist/route");
+const { POST: synthesize } = await import("@/app/api/tts/route");
 
 function nonempty(...values) {
   for (const value of values) assert.ok(typeof value === "string" && value.trim(), "Missing text field");
@@ -131,13 +133,22 @@ const speechCards = [
     tip: "Use “필요합니다” to keep the same register." },
 ];
 let failTranslation = false;
+let failTts = false;
 let gradeFixture = {};
+const ttsCalls = [];
 const categoryTranslations = {
   Register: "文体", Grammar: "文法", Spacing: "分かち書き", Syntax: "構文",
   "Task Completion": "課題遂行", "Data Accuracy": "データの正確性",
 };
 globalThis.fetch = async (url, options) => {
   const body = JSON.parse(options.body);
+  if (String(url).startsWith("https://texttospeech.googleapis.com/v1/text:synthesize")) {
+    ttsCalls.push({ url: String(url), body });
+    if (failTts) {
+      return new Response("upstream error with " + process.env.GOOGLE_TTS_API_KEY, { status: 500 });
+    }
+    return Response.json({ audioContent: Buffer.from("ID3-mock-mp3").toString("base64") });
+  }
   if (url === process.env.WAITLIST_WEBHOOK_URL) {
     webhooks.push(body);
     return Response.json({});
@@ -679,3 +690,66 @@ assert.equal(webhooks.at(-1).source, "practice");
 await post(join, { ...entry, interest: "  1:1 Level 6 Rewrite  " });
 assert.equal(webhooks.at(-1).interest, "1:1 Level 6 Rewrite");
 console.log("PASS  Waitlist payload, sanitization, isolated 10-request limit");
+
+assert.equal(cleanTtsText("많아졌습니다 [마나젇씀니다]"), "많아졌습니다");
+assert.equal(cleanTtsText("키오스크가 / 정말 많아졌습니다"), "키오스크가, 정말 많아졌습니다");
+assert.equal(cleanTtsText("많아졌습니다 [마나젇씀니다] / 확대하되 ↘"), "많아졌습니다, 확대하되");
+assert.equal(cleanTtsText("   "), "");
+assert.equal(cleanTtsText("[마나젇씀니다]"), "");
+assert.equal(cleanTtsText(" / "), "");
+assert.equal(cleanTtsText("가".repeat(MAX_TTS_TEXT_LENGTH)).length, 600);
+assert.equal(cleanTtsText("가".repeat(MAX_TTS_TEXT_LENGTH + 1)).length, 601);
+assert.equal(cleanTtsText("가".repeat(MAX_TTS_TEXT_LENGTH) + " [발음]").length, 600);
+
+const sendTts = (body, ipAddress = "203.0.113." + ++sequence) =>
+  synthesize(new Request("https://offline.invalid/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "cf-connecting-ip": ipAddress },
+    body: JSON.stringify(body),
+  }));
+
+delete process.env.GOOGLE_TTS_API_KEY;
+assert.equal((await sendTts({ text: "안녕하세요" })).status, 503);
+assert.equal(ttsCalls.length, 0);
+
+process.env.GOOGLE_TTS_API_KEY = "offline-tts-secret-key";
+for (const badPayload of [
+  {},
+  { text: "" },
+  { text: "[마나젇씀니다]" },
+  { text: " / " },
+  { text: "가".repeat(601) },
+]) {
+  assert.equal((await sendTts(badPayload)).status, 400);
+}
+assert.equal(ttsCalls.length, 0);
+
+const ttsOk = await sendTts({ text: "많아졌습니다 [마나젇씀니다] / 편리합니다" });
+assert.equal(ttsOk.status, 200);
+assert.equal(ttsOk.headers.get("content-type"), "audio/mpeg");
+assert.equal(ttsOk.headers.get("cache-control"), "private, max-age=86400");
+assert.equal(Buffer.from(await ttsOk.arrayBuffer()).toString("utf8"), "ID3-mock-mp3");
+assert.deepEqual(ttsCalls.at(-1).body, {
+  input: { text: "많아졌습니다, 편리합니다" },
+  voice: { languageCode: "ko-KR", name: "ko-KR-Neural2-A" },
+  audioConfig: { audioEncoding: "MP3", speakingRate: 1.0 },
+});
+
+const ttsMax = await sendTts({ text: "가".repeat(600) + " [발음]" });
+assert.equal(ttsMax.status, 200);
+
+failTts = true;
+const ttsFailed = await sendTts({ text: "테스트 문장입니다." });
+failTts = false;
+assert.equal(ttsFailed.status, 502);
+const ttsFailedBody = await ttsFailed.text();
+assert.ok(!ttsFailedBody.includes("offline-tts-secret-key"));
+
+const ttsRateIp = "203.0.113.9";
+for (let i = 0; i < 30; i++) {
+  assert.equal((await sendTts({ text: "반복 테스트" }, ttsRateIp)).status, 200);
+}
+const ttsLimited = await sendTts({ text: "반복 테스트" }, ttsRateIp);
+assert.equal(ttsLimited.status, 429);
+assert.ok(Number(ttsLimited.headers.get("retry-after")) > 0);
+console.log("PASS  TTS text cleaning, 600-char boundary, MP3 synthesis, secret redaction and 30-request limit");
