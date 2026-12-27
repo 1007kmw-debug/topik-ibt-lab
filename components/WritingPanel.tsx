@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   AlertCircle,
+  BookOpen,
+  ChevronDown,
   Loader2,
   Trash2,
   ArrowRight,
@@ -35,6 +37,7 @@ export function WritingPanel({
   minTarget,
   maxTarget,
 }: WritingPanelProps) {
+  const [showGuide, setShowGuide] = useState(false);
   const charCount = essay.length;
   const trimmedCount = essay.trim().length;
   const canSubmit = trimmedCount >= MIN_SUBMIT_CHARS && !isGrading;
@@ -108,6 +111,72 @@ export function WritingPanel({
 
       {/* Textarea */}
       <div className="flex flex-1 flex-col px-4 pt-4 pb-3 sm:px-5">
+        {/* Optional Q53 4-Step Guide Toggle */}
+        <div className="mb-3">
+          <button
+            type="button"
+            onClick={() => setShowGuide((prev) => !prev)}
+            aria-expanded={showGuide}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-[#F5F3EE]/80 px-2.5 py-1.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#F5F3EE] focus-visible:outline-2 focus-visible:outline-[#141413]"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[#1D4ED8]" strokeWidth={2} />
+            <span>
+              {showGuide ? "Hide Q53 4-Step Guide" : "Show Q53 4-Step Guide"}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 text-[#575550] transition-transform duration-200 ${
+                showGuide ? "rotate-180" : ""
+              }`}
+              strokeWidth={2}
+            />
+          </button>
+
+          {showGuide && (
+            <div className="mt-2 space-y-2 rounded-lg border border-[#E4E2DC] bg-[#F5F3EE]/70 p-3 text-[12px] leading-[1.6] text-[#141413]">
+              <ol className="space-y-1.5">
+                <li className="font-kr">
+                  <span className="font-semibold text-[#141413]">
+                    1. 도입 (Intro):
+                  </span>{" "}
+                  <span className="text-[#575550]">
+                    [조사기관]에서 [대상]의 [주제] 변화를 조사하였다.
+                  </span>
+                </li>
+                <li className="font-kr">
+                  <span className="font-semibold text-[#141413]">
+                    2. 수치 변화 (Figures):
+                  </span>{" "}
+                  <span className="text-[#575550]">
+                    그 결과 [연도]년 [수치]였던 ~은/는 [연도]년 [수치](으)로 크게
+                    증가하였다 / 감소하였다.
+                  </span>
+                </li>
+                <li className="font-kr">
+                  <span className="font-semibold text-[#141413]">
+                    3. 원인 (Causes):
+                  </span>{" "}
+                  <span className="text-[#575550]">
+                    이러한 변화의 원인은 크게 두 가지이다. 첫째, ~기 때문이다.
+                    둘째, ~기 때문이다.
+                  </span>
+                </li>
+                <li className="font-kr">
+                  <span className="font-semibold text-[#141413]">
+                    4. 전망 (Outlook):
+                  </span>{" "}
+                  <span className="text-[#575550]">
+                    앞으로 ~되면서 ~은/는 지속적으로 상승할 / 하락할 전망이다.
+                  </span>
+                </li>
+              </ol>
+              <p className="border-t border-[#E4E2DC] pt-1.5 text-[11px] text-[#575550]">
+                Use objective written endings (-ㄴ다/는다/이다) and avoid
+                conversational -아요/어요.
+              </p>
+            </div>
+          )}
+        </div>
+
         <label htmlFor="q53-essay-input" className="sr-only">
           Write your TOPIK Question 53 Korean essay response here
         </label>
@@ -117,7 +186,7 @@ export function WritingPanel({
           onChange={(e) => onChangeEssay(e.target.value)}
           disabled={isGrading}
           spellCheck={false}
-          placeholder="여기에 답안을 작성하세요. (제목은 쓰지 마세요.)&#10;&#10;예) 한국독서연구소에서 최근 5년간 한국 20대의 전자책 이용률 변화를 조사하였다. 그 결과에 따르면 2021년 28%였던 이용률은..."
+          placeholder="Write your 200–300 character summary here (no title)...&#10;여기에 200~300자 요약 글을 작성하세요. (제목은 쓰지 마세요.)"
           className="font-kr min-h-[310px] w-full flex-1 resize-y rounded-lg border border-[#E4E2DC] bg-[#F5F3EE]/60 p-4 text-[16px] leading-[1.9] text-[#141413] transition-colors placeholder:text-[#8C8982] focus:border-[#141413] focus:bg-white focus:ring-2 focus:ring-[#141413]/10 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70 lg:min-h-[365px]"
         />
 

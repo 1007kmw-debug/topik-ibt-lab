@@ -27,6 +27,7 @@ import { SpeakingSimulator } from "@/components/SpeakingSimulator";
 const INITIAL_SECONDS = 20 * 60;
 const MIN_WRITING_SUBMIT_CHARS = 50;
 const WRITING_DRAFT_STORAGE_KEY = "maru_q53_draft";
+const WRITING_LAST_SCORE_KEY = "maru_last_writing_score";
 
 const GRADING_STEPS = [
   "Analyzing task completion & data accuracy...",
@@ -62,6 +63,7 @@ export function SimulatorClient({
   const [gradeError, setGradeError] = useState("");
   const [loadingStep, setLoadingStep] = useState(0);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
+  const [previousWritingScore, setPreviousWritingScore] = useState<number | null>(null);
   const [isMobileDataOpen, setIsMobileDataOpen] = useState(false);
 
   // Speaking header sample trigger + mobile badge state
@@ -243,6 +245,21 @@ export function SimulatorClient({
       lastSubmittedEssayRef.current = submittedEssay;
       lastSubmittedElapsedRef.current = submittedElapsed;
       lastGradedLanguageRef.current = submittedLang;
+      try {
+        const stored = window.localStorage.getItem(WRITING_LAST_SCORE_KEY);
+        const parsed = stored !== null ? Number(stored) : NaN;
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 30) {
+          setPreviousWritingScore(parsed);
+        } else {
+          setPreviousWritingScore(null);
+        }
+        window.localStorage.setItem(
+          WRITING_LAST_SCORE_KEY,
+          String(graded.totalScore)
+        );
+      } catch {
+        setPreviousWritingScore(null);
+      }
       setGradeResult(graded);
 
       window.requestAnimationFrame(() => {
@@ -397,6 +414,7 @@ export function SimulatorClient({
             sampleTriggerCount={speakingSampleTrigger}
             feedbackLanguage={feedbackLanguage}
             onAudioReadyChange={handleSpeakingAudioChange}
+            onFocusSpeakTab={() => setActiveTab("answer")}
           />
         ) : (
           <>
@@ -541,6 +559,7 @@ export function SimulatorClient({
               <GradeResultsSection
                 result={gradeResult}
                 isTranslating={isRetranslating}
+                previousScore={previousWritingScore}
               />
             ) : (
               <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">

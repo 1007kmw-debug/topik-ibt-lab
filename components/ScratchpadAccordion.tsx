@@ -10,7 +10,7 @@ interface ScratchpadAccordionProps {
 }
 
 const DEFAULT_PLACEHOLDER =
-  "예) 도입: 한국독서연구소 조사 / 2021(28%) → 2023(44%) → 2025(63%)\n원인1: 모바일 기기·휴대 편의성 / 원인2: 구독 서비스·비용 절감\n전망: 오디오북+AI 요약 → 상승 전망";
+  "Jot down key numbers, keywords, or outline bullets here...\n핵심 수치, 키워드, 문장 연결 표현을 자유롭게 메모하세요.";
 
 export function ScratchpadAccordion({
   notes,

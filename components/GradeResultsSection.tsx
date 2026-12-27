@@ -16,6 +16,126 @@ import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 interface GradeResultsSectionProps {
   result: GradeResult;
   isTranslating?: boolean;
+  previousScore?: number | null;
+}
+
+const WRITING_LEVEL_CUTOFFS = [
+  { level: "Level 3", cutoff: 12 },
+  { level: "Level 4", cutoff: 16 },
+  { level: "Level 5", cutoff: 21 },
+  { level: "Level 6", cutoff: 26 },
+] as const;
+
+function getWritingLevelProgress(score: number) {
+  let prevCutoff = 0;
+  for (const band of WRITING_LEVEL_CUTOFFS) {
+    if (score < band.cutoff) {
+      const gap = band.cutoff - score;
+      const pct = Math.max(
+        0,
+        Math.min(100, ((score - prevCutoff) / (band.cutoff - prevCutoff)) * 100)
+      );
+      return {
+        label: `${gap} ${gap === 1 ? "pt" : "pts"} to ${band.level}`,
+        progressText: `${score} / ${band.cutoff}`,
+        pct,
+        reachedTop: false,
+      };
+    }
+    prevCutoff = band.cutoff;
+  }
+  const gapToMax = 30 - score;
+  return {
+    label:
+      gapToMax === 0
+        ? "Level 6 achieved · Perfect 30/30"
+        : `Level 6 target reached (${gapToMax} ${gapToMax === 1 ? "pt" : "pts"} to 30)`,
+    progressText: `${score} / 30`,
+    pct: 100,
+    reachedTop: true,
+  };
+}
+
+function renderScoreDelta(totalScore: number, previousScore: number | null) {
+  if (previousScore === null) return null;
+  const delta = totalScore - previousScore;
+  const unit = Math.abs(delta) === 1 ? "pt" : "pts";
+  if (delta > 0) {
+    return (
+      <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669] tabular-nums">
+        +{delta} {unit} vs. last attempt
+      </span>
+    );
+  }
+  if (delta < 0) {
+    return (
+      <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#DC2626] tabular-nums">
+        {delta} {unit} vs. last attempt
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#575550] tabular-nums">
+      ±0 pts vs. last attempt
+    </span>
+  );
+}
+
+const ZERO_DEDUCTION_PATTERN =
+  /\(-0\s*(?:pt|pts)\)|:\s*(?:\[\s*)?(?:none|なし|无|không có|tidak ada)(?:\s*\])?(?:\s*\(-0[^)]*\))?$/i;
+
+function renderChecklistFeedback(feedback: string) {
+  const trimmed = feedback.trim();
+  if (!trimmed.includes("|") && !trimmed.startsWith("✓") && !trimmed.startsWith("✗")) {
+    return (
+      <p className="text-[12px] leading-[1.5] text-[#575550]">{feedback}</p>
+    );
+  }
+
+  const parts = trimmed
+    .split("|")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="space-y-1.5 pt-0.5">
+      {parts.map((part, idx) => {
+        if (part.startsWith("✓")) {
+          return (
+            <p
+              key={idx}
+              className="rounded-md border border-[#A7F3D0]/75 bg-[#ECFDF5]/65 px-2.5 py-1.5 text-[12px] leading-[1.5] text-[#065F46]"
+            >
+              {part}
+            </p>
+          );
+        }
+        if (part.startsWith("✗")) {
+          const isZero = ZERO_DEDUCTION_PATTERN.test(part);
+          return (
+            <p
+              key={idx}
+              className={`rounded-md border px-2.5 py-1.5 text-[12px] leading-[1.5] ${
+                isZero
+                  ? "border-[#E4E2DC] bg-[#F5F3EE]/80 text-[#575550]"
+                  : "border-[#FECACA]/80 bg-[#FEF2F2]/80 text-[#991B1B]"
+              }`}
+            >
+              {part}
+            </p>
+          );
+        }
+        return (
+          <p
+            key={idx}
+            className="rounded-md border border-[#E4E2DC] bg-[#F5F3EE]/70 px-2.5 py-1.5 text-[12px] leading-[1.5] text-[#575550]"
+          >
+            {part}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 function CriterionBar({
@@ -54,9 +174,7 @@ function CriterionBar({
         />
       </div>
 
-      <p className="text-[12px] leading-[1.5] text-[#575550]">
-        {criterion.feedback}
-      </p>
+      {renderChecklistFeedback(criterion.feedback)}
     </div>
   );
 }
@@ -64,9 +182,11 @@ function CriterionBar({
 export function GradeResultsSection({
   result,
   isTranslating = false,
+  previousScore = null,
 }: GradeResultsSectionProps) {
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const levelProgress = getWritingLevelProgress(result.totalScore);
 
   const handleCopyModel = async () => {
     try {
@@ -134,18 +254,41 @@ export function GradeResultsSection({
             <p className="text-[11.5px] font-semibold tracking-[0.06em] text-[#575550] uppercase">
               Estimated IBT Score
             </p>
-            <div className="mt-2 flex items-baseline gap-2">
+            <div className="mt-2 flex flex-wrap items-baseline gap-2">
               <span className="text-[48px] leading-none font-bold tracking-[-0.03em] text-[#141413] tabular-nums sm:text-[54px]">
                 {result.totalScore}
               </span>
               <span className="text-[22px] font-semibold text-[#8C8982] tabular-nums">
                 / {result.maxScore}
               </span>
+              {renderScoreDelta(result.totalScore, previousScore)}
             </div>
 
             <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-[13px] font-semibold text-[#059669]">
               <Award className="h-4 w-4 shrink-0" strokeWidth={2} />
               <span>{result.estimatedLevel}</span>
+            </div>
+
+            <div className="mt-3.5 space-y-1.5 rounded-lg border border-[#E4E2DC] bg-[#F5F3EE]/70 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                <span className="font-semibold text-[#141413]">
+                  {levelProgress.label}
+                </span>
+                <span className="shrink-0 font-mono font-medium text-[#575550] tabular-nums">
+                  {levelProgress.progressText}
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E4E2DC]">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ease-out ${
+                    levelProgress.reachedTop ? "bg-[#059669]" : "bg-[#1D4ED8]"
+                  }`}
+                  style={{ width: `${levelProgress.pct}%` }}
+                />
+              </div>
+              <p className="text-[10.5px] text-[#8C8982] tabular-nums">
+                Q53 benchmarks: L3 12 · L4 16 · L5 21 · L6 26
+              </p>
             </div>
           </div>
 

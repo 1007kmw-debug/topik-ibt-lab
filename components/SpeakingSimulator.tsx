@@ -5,6 +5,7 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Headphones,
   Loader2,
@@ -30,9 +31,12 @@ interface SpeakingSimulatorProps {
   sampleTriggerCount: number;
   feedbackLanguage: FeedbackLanguage;
   onAudioReadyChange?: (hasAudio: boolean, durationSeconds: number) => void;
+  onFocusSpeakTab?: () => void;
 }
 
 type Stage = "prep" | "speak";
+
+const SPEAKING_LAST_SCORE_KEY = "maru_last_speaking_score";
 
 const SPEAKING_LOADING_STEPS = [
   "Listening to Korean audio...",
@@ -100,6 +104,7 @@ export function SpeakingSimulator({
   sampleTriggerCount,
   feedbackLanguage,
   onAudioReadyChange,
+  onFocusSpeakTab,
 }: SpeakingSimulatorProps) {
   const question = SPEAKING_TASK4_QUESTION;
 
@@ -109,6 +114,8 @@ export function SpeakingSimulator({
     question.prepSeconds
   );
   const [stageRunning, setStageRunning] = useState(false);
+  const [isExamSimulation, setIsExamSimulation] = useState(false);
+  const [isMobilePromptOpen, setIsMobilePromptOpen] = useState(false);
 
   // Scratchpad notes
   const [notes, setNotes] = useState("");
@@ -124,6 +131,7 @@ export function SpeakingSimulator({
   const [isGrading, setIsGrading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [result, setResult] = useState<SpeakingGradeResult | null>(null);
+  const [previousScore, setPreviousScore] = useState<number | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -134,6 +142,64 @@ export function SpeakingSimulator({
   const audioUrlRef = useRef<string | null>(null);
   const recordedSecondsRef = useRef(0);
   const lastHandledSampleTriggerRef = useRef(0);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const isExamSimulationRef = useRef(false);
+  const stageSecondsRef = useRef(question.prepSeconds);
+  const startRecordingRef = useRef<() => Promise<void>>(async () => {});
+
+  const setExamSimState = useCallback((active: boolean) => {
+    isExamSimulationRef.current = active;
+    setIsExamSimulation(active);
+  }, []);
+
+  const unlockAudioContext = useCallback(() => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current.state === "suspended") {
+        void audioCtxRef.current.resume().catch(() => {});
+      }
+    } catch {
+      // Fail silently when Web Audio API is unavailable
+    }
+  }, []);
+
+  const playExamBeep = useCallback(() => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        void ctx.resume().catch(() => {});
+      }
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } catch {
+      // Fail silently when Web Audio playback is blocked or unsupported
+    }
+  }, []);
 
   const updateAudioUrl = useCallback((nextUrl: string | null) => {
     if (audioUrlRef.current) {
@@ -162,26 +228,44 @@ export function SpeakingSimulator({
     onAudioReadyChange?.(Boolean(audioUrl), recordedSeconds);
   }, [audioUrl, recordedSeconds, onAudioReadyChange]);
 
-  // Prep -> Speak countdown interval
+  // Prep -> Speak countdown interval (auto-starts recording in Exam Simulation mode)
   useEffect(() => {
-    if (!stageRunning) return;
+    if (!stageRunning || isRecording) return;
 
     const id = window.setInterval(() => {
-      setStageSecondsLeft((prev) => {
-        if (prev <= 1) {
-          if (stage === "prep") {
-            setStage("speak");
-            return question.speakSeconds;
+      if (stageSecondsRef.current <= 1) {
+        if (stage === "prep") {
+          stageSecondsRef.current = question.speakSeconds;
+          setStage("speak");
+          setStageSecondsLeft(question.speakSeconds);
+          if (isExamSimulationRef.current) {
+            setStageRunning(false);
+            playExamBeep();
+            onFocusSpeakTab?.();
+            void startRecordingRef.current();
           }
-          setStageRunning(false);
-          return 0;
+          return;
         }
-        return prev - 1;
-      });
+        stageSecondsRef.current = 0;
+        setStageSecondsLeft(0);
+        setStageRunning(false);
+        setExamSimState(false);
+        return;
+      }
+      stageSecondsRef.current -= 1;
+      setStageSecondsLeft(stageSecondsRef.current);
     }, 1000);
 
     return () => window.clearInterval(id);
-  }, [stageRunning, stage, question.speakSeconds]);
+  }, [
+    stageRunning,
+    isRecording,
+    stage,
+    question.speakSeconds,
+    playExamBeep,
+    onFocusSpeakTab,
+    setExamSimState,
+  ]);
 
   const invalidateRecording = useCallback(() => {
     audioVersion.current++;
@@ -200,12 +284,16 @@ export function SpeakingSimulator({
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
       }
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close().catch(() => {});
+      }
       gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
     };
   }, [clearRecordInterval, stopMediaTracks, invalidateRecording]);
 
   const stopRecording = useCallback(() => {
     clearRecordInterval();
+    setExamSimState(false);
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state === "recording") {
       recorder.stop();
@@ -213,17 +301,19 @@ export function SpeakingSimulator({
       stopMediaTracks();
     }
     setIsRecording(false);
-  }, [clearRecordInterval, stopMediaTracks]);
+  }, [clearRecordInterval, setExamSimState, stopMediaTracks]);
 
   const handleLoadSample = useCallback(() => {
     invalidateRecording();
-    gradingTimersRef.current.forEach(id => window.clearTimeout(id));
+    gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
     setIsGrading(false);
+    setExamSimState(false);
     if (isRecording) {
       stopRecording();
       stopMediaTracks();
     }
     setMicError(null);
+    setPreviousScore(null);
     setResult(createMockSpeakingResult(question.sampleDurationSeconds, true));
     window.requestAnimationFrame(() => {
       document.getElementById("speaking-results")?.scrollIntoView({ behavior: "smooth" });
@@ -239,6 +329,7 @@ export function SpeakingSimulator({
   }, [
     isRecording,
     invalidateRecording,
+    setExamSimState,
     stopRecording,
     stopMediaTracks,
     updateAudioUrl,
@@ -324,6 +415,7 @@ export function SpeakingSimulator({
 
       // Switch exam timer directly to Speaking stage when user starts speaking
       setStage("speak");
+      stageSecondsRef.current = question.speakSeconds;
       setStageSecondsLeft(question.speakSeconds);
       setStageRunning(false);
 
@@ -343,15 +435,46 @@ export function SpeakingSimulator({
     } catch {
       if (version !== audioVersion.current) return;
       stopMediaTracks();
+      setExamSimState(false);
       setMicError(
         "Microphone access was denied or no microphone was detected. Allow mic permission in your browser settings, or click 'Try Sample Speaking' to preview the AI grading report."
       );
     }
   };
 
+  useEffect(() => {
+    startRecordingRef.current = handleStartRecording;
+  });
+
+  const handleStartExamSimulation = () => {
+    if (isGrading || isRecording) return;
+    unlockAudioContext();
+    invalidateRecording();
+    updateAudioUrl(null);
+    setUsedSampleAudio(false);
+    setRecordedSeconds(0);
+    recordedSecondsRef.current = 0;
+    setResult(null);
+    setMicError(null);
+    setStage("prep");
+    stageSecondsRef.current = question.prepSeconds;
+    setStageSecondsLeft(question.prepSeconds);
+    setExamSimState(true);
+    setStageRunning(true);
+  };
+
+  const handleCancelExamSimulation = () => {
+    setExamSimState(false);
+    setStageRunning(false);
+    setStage("prep");
+    stageSecondsRef.current = question.prepSeconds;
+    setStageSecondsLeft(question.prepSeconds);
+  };
+
   const handleResetRecording = () => {
     invalidateRecording();
     if (isRecording) stopRecording();
+    setExamSimState(false);
     updateAudioUrl(null);
     setUsedSampleAudio(false);
     setRecordedSeconds(0);
@@ -361,13 +484,27 @@ export function SpeakingSimulator({
   };
 
   const handleResetStageTimer = () => {
+    setExamSimState(false);
     setStageRunning(false);
     setStage("prep");
+    stageSecondsRef.current = question.prepSeconds;
     setStageSecondsLeft(question.prepSeconds);
   };
 
   const handleSkipToSpeak = () => {
+    if (isExamSimulationRef.current) {
+      unlockAudioContext();
+      setStage("speak");
+      stageSecondsRef.current = question.speakSeconds;
+      setStageSecondsLeft(question.speakSeconds);
+      setStageRunning(false);
+      playExamBeep();
+      onFocusSpeakTab?.();
+      void handleStartRecording();
+      return;
+    }
     setStage("speak");
+    stageSecondsRef.current = question.speakSeconds;
     setStageSecondsLeft(question.speakSeconds);
     setStageRunning(true);
   };
@@ -398,6 +535,21 @@ export function SpeakingSimulator({
       form.append("feedbackLanguage", feedbackLanguage);
       const grade = await post<SpeakingGradeResult>("/api/grade-speaking", form);
       if (version !== audioVersion.current) return;
+      try {
+        const stored = window.localStorage.getItem(SPEAKING_LAST_SCORE_KEY);
+        const parsed = stored !== null ? Number(stored) : NaN;
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 200) {
+          setPreviousScore(parsed);
+        } else {
+          setPreviousScore(null);
+        }
+        window.localStorage.setItem(
+          SPEAKING_LAST_SCORE_KEY,
+          String(grade.totalScore)
+        );
+      } catch {
+        setPreviousScore(null);
+      }
       setResult(grade);
 
       window.requestAnimationFrame(() => {
@@ -417,11 +569,14 @@ export function SpeakingSimulator({
     }
   };
 
+  const displayedStageSeconds = isRecording
+    ? Math.max(0, question.speakSeconds - recordedSeconds)
+    : stageSecondsLeft;
   const stageDuration =
     stage === "prep" ? question.prepSeconds : question.speakSeconds;
   const stageProgressPct = Math.min(
     100,
-    ((stageDuration - stageSecondsLeft) / stageDuration) * 100
+    ((stageDuration - displayedStageSeconds) / stageDuration) * 100
   );
   const recordProgressPct = Math.min(
     100,
@@ -486,7 +641,7 @@ export function SpeakingSimulator({
                 <div className="flex items-center gap-1.5">
                   <Clock
                     className={`h-3.5 w-3.5 ${
-                      stage === "speak" && stageSecondsLeft <= 10
+                      stage === "speak" && displayedStageSeconds <= 10
                         ? "text-[#DC2626]"
                         : "text-[#575550]"
                     }`}
@@ -494,17 +649,20 @@ export function SpeakingSimulator({
                   />
                   <span
                     className={`font-mono text-[16px] font-bold tabular-nums ${
-                      stage === "speak" && stageSecondsLeft <= 10
+                      stage === "speak" && displayedStageSeconds <= 10
                         ? "text-[#DC2626]"
                         : "text-[#141413]"
                     }`}
                   >
-                    {formatTimer(stageSecondsLeft)}
+                    {formatTimer(displayedStageSeconds)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setStageRunning((prev) => !prev)}
-                    disabled={stage === "speak" && stageSecondsLeft === 0}
+                    disabled={
+                      isRecording ||
+                      (stage === "speak" && displayedStageSeconds === 0)
+                    }
                     aria-label={stageRunning ? "Pause stage timer" : "Start stage timer"}
                     className="ml-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#E4E2DC] bg-white text-[#575550] transition-colors hover:bg-[#FAF9F6] hover:text-[#141413] disabled:cursor-not-allowed disabled:opacity-40"
                   >
@@ -536,13 +694,31 @@ export function SpeakingSimulator({
                   />
                 </div>
                 {stage === "prep" && (
-                  <button
-                    type="button"
-                    onClick={handleSkipToSpeak}
-                    className="shrink-0 cursor-pointer text-[11.5px] font-semibold text-[#141413] underline-offset-2 hover:underline"
-                  >
-                    Skip Prep
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    {isExamSimulation ? (
+                      <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#1D4ED8]">
+                        Exam Mode
+                      </span>
+                    ) : (
+                      !isRecording &&
+                      !stageRunning && (
+                        <button
+                          type="button"
+                          onClick={handleStartExamSimulation}
+                          className="cursor-pointer text-[11.5px] font-semibold text-[#1D4ED8] underline-offset-2 hover:underline"
+                        >
+                          Start Exam Simulation
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleSkipToSpeak}
+                      className="shrink-0 cursor-pointer text-[11.5px] font-semibold text-[#141413] underline-offset-2 hover:underline"
+                    >
+                      Skip Prep
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -598,19 +774,89 @@ export function SpeakingSimulator({
           <ScratchpadAccordion
             notes={notes}
             onChangeNotes={setNotes}
-            placeholder={"예) 장점: 대기 시간 단축, 심야 이용 편리\n문제점: 어르신 키오스크 사용 어려움, 화면 복잡\n의견: 큰 글씨·음성 안내 확대 + 직원 도움 병행"}
+            placeholder={"Jot down your main opinion, 1 pro, 1 con, and a practical solution...\n핵심 주장, 장점, 문제점, 해결 방안을 키워드 위주로 메모하세요."}
           />
         </section>
 
-        {/* RIGHT PANEL: Voice Recording Studio */}
-        <section
-          aria-label="Voice recording panel"
+        {/* RIGHT PANEL: Mobile Prompt Accordion + Voice Recording Studio */}
+        <div
           className={
             activeMobileTab === "answer"
-              ? "flex h-full flex-col rounded-xl border border-[#E4E2DC] bg-white"
-              : "hidden h-full flex-col rounded-xl border border-[#E4E2DC] bg-white lg:flex"
+              ? "flex h-full flex-col"
+              : "hidden h-full flex-col lg:flex"
           }
         >
+          {/* Mobile Compact Question & Checkpoints Accordion (lg:hidden) */}
+          <div className="mb-3 overflow-hidden rounded-xl border border-[#E4E2DC] bg-white lg:hidden">
+            <button
+              type="button"
+              onClick={() => setIsMobilePromptOpen((prev) => !prev)}
+              aria-expanded={isMobilePromptOpen}
+              className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#FAF9F6]"
+            >
+              <span className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-[#141413]">
+                <Volume2
+                  className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]"
+                  strokeWidth={2}
+                />
+                <span className="truncate">View Question &amp; Checkpoints</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className="font-mono text-[11px] font-medium text-[#575550] tabular-nums">
+                  Task {question.taskNumber} · {question.speakSeconds}s
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-[#575550] transition-transform duration-200 ${
+                    isMobilePromptOpen ? "rotate-180" : ""
+                  }`}
+                  strokeWidth={2}
+                />
+              </span>
+            </button>
+
+            {isMobilePromptOpen && (
+              <div className="space-y-2.5 border-t border-[#E4E2DC] bg-[#F5F3EE]/70 px-3.5 py-3 text-[12.5px] leading-[1.55] text-[#141413]">
+                <p className="font-kr text-[13.5px] font-bold text-[#141413]">
+                  {question.titleKo}
+                </p>
+                <p className="font-kr text-[12.5px] text-[#575550]">
+                  {question.instructionKo}
+                </p>
+                <ul className="space-y-1.5 border-t border-[#E4E2DC] pt-2">
+                  {question.checkpoints.map((cp, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-[#141413] ring-1 ring-[#E4E2DC] tabular-nums">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <span className="font-kr font-semibold text-[#141413]">
+                          {cp.labelKo}
+                        </span>
+                        <span className="ml-1.5 text-[11.5px] text-[#575550]">
+                          {cp.labelEn}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {notes.trim().length > 0 && (
+                  <div className="rounded-lg border border-[#E4E2DC] bg-white px-2.5 py-2">
+                    <p className="mb-1 text-[10.5px] font-semibold tracking-[0.04em] text-[#575550] uppercase">
+                      Your Scratchpad Notes
+                    </p>
+                    <p className="font-kr whitespace-pre-wrap text-[12px] leading-[1.5] text-[#141413]">
+                      {notes}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <section
+            aria-label="Voice recording panel"
+            className="flex flex-1 flex-col rounded-xl border border-[#E4E2DC] bg-white"
+          >
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] px-4 py-3 sm:px-5">
             <div className="flex items-center gap-2">
@@ -751,8 +997,49 @@ export function SpeakingSimulator({
                     </button>
                   </div>
                 </div>
+              ) : isExamSimulation && stage === "prep" ? (
+                <div className="flex w-full max-w-sm flex-col items-center gap-4">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1 text-[12px] font-semibold text-[#1D4ED8]">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#1D4ED8]" />
+                    Exam Simulation · Prep Stage
+                  </div>
+
+                  <div className="font-mono text-[40px] leading-none font-bold tracking-tight text-[#141413] tabular-nums">
+                    {formatTimer(stageSecondsLeft)}
+                  </div>
+
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E4E2DC]">
+                    <div
+                      className="h-full rounded-full bg-[#141413] transition-all duration-300"
+                      style={{ width: `${stageProgressPct}%` }}
+                    />
+                  </div>
+
+                  <p className="text-[12.5px] leading-[1.55] text-[#575550]">
+                    Short beep at 00:00 → {question.speakSeconds}s recording
+                    starts automatically.
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleSkipToSpeak}
+                      className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#1D4ED8] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#1E40AF]"
+                    >
+                      <Mic className="h-4 w-4" strokeWidth={2} />
+                      Skip Prep &amp; Record Now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCancelExamSimulation}
+                      className="inline-flex h-10 cursor-pointer items-center rounded-full border border-[#E4E2DC] bg-white px-4 text-[13px] font-medium text-[#575550] transition-colors hover:border-[#141413]/40 hover:text-[#141413]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
               ) : (
-                <div className="flex max-w-sm flex-col items-center gap-4">
+                <div className="flex max-w-md flex-col items-center gap-4">
                   <button
                     type="button"
                     onClick={handleStartRecording}
@@ -768,22 +1055,33 @@ export function SpeakingSimulator({
                       Ready to record your answer
                     </p>
                     <p className="text-[13px] leading-[1.55] text-[#575550]">
-                      Speak naturally in Korean for up to 80 seconds. Your audio
-                      is sent to our AI grading engine when you request grading.
+                      70s prep → beep → 80s auto-record, or record immediately.
                     </p>
                     <p className="text-[12px] leading-[1.5] text-[#575550]">
                       Audio is processed in real time and never stored.
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleStartRecording}
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#141413] px-6 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#2C2C2A]"
-                  >
-                    <Mic className="h-4 w-4" strokeWidth={2} />
-                    Record Answer
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleStartExamSimulation}
+                      disabled={isGrading}
+                      className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#141413] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#2C2C2A] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      Start Exam Simulation
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStartRecording}
+                      disabled={isGrading}
+                      className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E4E2DC] bg-white px-5 text-[13.5px] font-semibold text-[#141413] transition-colors hover:border-[#141413]/40 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Mic className="h-4 w-4 text-[#1D4ED8]" strokeWidth={2} />
+                      Record Answer
+                    </button>
+                  </div>
 
                   <div className="flex w-full items-center gap-3 pt-1">
                     <span className="h-px flex-1 bg-[#E4E2DC]" />
@@ -880,11 +1178,15 @@ export function SpeakingSimulator({
             )}
           </div>
         </section>
+        </div>
       </div>
 
       {/* Results Section */}
       {result ? (
-        <SpeakingResultsSection result={result} />
+        <SpeakingResultsSection
+          result={result}
+          previousScore={previousScore}
+        />
       ) : (
         <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
           AI-estimated score for practice only. Not affiliated with NIIED.
