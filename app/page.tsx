@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExamCountdownBar } from "@/components/ExamCountdownBar";
 
 const WAVEFORM_BARS = [
   24, 44, 68, 38, 86, 54, 96, 62, 42, 78, 52, 90, 48, 34, 22,
@@ -192,6 +193,8 @@ export default function HomePage() {
             </span>{" "}
             5 Languages
           </p>
+
+          <ExamCountdownBar />
         </div>
 
         {/* Bottom Scroll Cue */}

@@ -85,8 +85,17 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
             </div>
 
             {/* Title */}
-            <h3 className="mt-3 text-lg font-medium tracking-[-0.015em] text-[#F5F3EE] sm:text-xl">
-              MARU Early-Bird Exam Pass
+            <h3 className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:gap-x-3">
+              <span className="font-brand text-[20px] leading-none font-extrabold tracking-[-0.03em] text-[#F5F3EE] sm:text-[22px]">
+                MARU.
+              </span>
+              <span
+                aria-hidden="true"
+                className="h-4 w-px shrink-0 bg-white/25"
+              />
+              <span className="text-[16px] font-medium tracking-[-0.015em] text-white/85 sm:text-[18px]">
+                Early-Bird Exam Pass
+              </span>
             </h3>
 
             {/* 3-Line Scannable Checklist */}

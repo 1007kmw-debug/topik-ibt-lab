@@ -610,7 +610,9 @@ export function SpeakingResultsSection({
               </div>
               <p className="mt-0.5 text-[12px] text-[#575550] tabular-nums">
                 Est. {result.modelAnswer.estimatedSeconds}s speaking pace ·
-                Formal (-ㅂ니다/습니다) register
+                Formal{" "}
+                <span className="whitespace-nowrap">(-ㅂ니다/습니다)</span>{" "}
+                register
               </p>
             </div>
           </button>

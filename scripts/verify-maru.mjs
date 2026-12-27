@@ -15,6 +15,11 @@ const { SPEAKING_QUESTIONS: speaking, SPEAKING_TASK4_QUESTION, getLocalizedSpeak
 const { translationMask } = await import("@/lib/grading");
 const { cleanTtsText, MAX_TTS_TEXT_LENGTH } = await import("@/lib/ttsText");
 const { resolveModelAnswerBreakdown } = await import("@/lib/modelAnswerBreakdown");
+const {
+  TOPIK_SCHEDULE_2027,
+  getKstDateString,
+  getUpcomingTopikExams,
+} = await import("@/data/topikSchedule2027");
 const { POST: grade } = await import("@/app/api/grade/route");
 const { POST: record } = await import("@/app/api/grade-speaking/route");
 const { POST: join } = await import("@/app/api/waitlist/route");
@@ -855,3 +860,74 @@ try {
   delete process.env.GEMINI_MODEL;
 }
 console.log("PASS  Speaking 5-language sample demos, live ja translation (normal/off-topic) and translate fallback");
+
+assert.equal(TOPIK_SCHEDULE_2027.length, 15);
+assert.deepEqual(
+  TOPIK_SCHEDULE_2027.filter((s) => s.type === "pbt").map((s) => [s.round, s.date]),
+  [
+    ["110th", "2027-01-10"],
+    ["111th", "2027-04-11"],
+    ["112th", "2027-05-16"],
+    ["113th", "2027-07-04"],
+    ["114th", "2027-10-17"],
+    ["115th", "2027-11-14"],
+  ]
+);
+assert.deepEqual(
+  TOPIK_SCHEDULE_2027.filter((s) => s.type === "ibt").map((s) => [s.round, s.date]),
+  [
+    ["17th", "2027-02-20"],
+    ["18th", "2027-03-20"],
+    ["19th", "2027-06-12"],
+    ["20th", "2027-08-28"],
+    ["21st", "2027-10-23"],
+    ["22nd", "2027-11-27"],
+  ]
+);
+assert.deepEqual(
+  TOPIK_SCHEDULE_2027.filter((s) => s.type === "speaking").map((s) => [s.round, s.date]),
+  [
+    ["13th", "2027-03-20"],
+    ["14th", "2027-06-12"],
+    ["15th", "2027-10-23"],
+  ]
+);
+assert.equal(getKstDateString(new Date("2027-01-09T14:59:59Z")), "2027-01-09");
+assert.equal(getKstDateString(new Date("2027-01-09T15:00:00Z")), "2027-01-10");
+
+const on20261228 = getUpcomingTopikExams("2026-12-28");
+assert.deepEqual(
+  on20261228.map((e) => [e.type, e.session?.round, e.shortDate, e.dDayLabel, e.href]),
+  [
+    ["pbt", "110th", "Jan 10", "D-13", "/practice?mode=writing"],
+    ["ibt", "17th", "Feb 20", "D-54", "/practice?mode=writing"],
+    ["speaking", "13th", "Mar 20", "D-82", "/practice?mode=speaking"],
+  ]
+);
+
+const onPbtDay = getUpcomingTopikExams("2027-01-10")[0];
+assert.equal(onPbtDay.session?.round, "110th");
+assert.equal(onPbtDay.daysUntil, 0);
+assert.equal(onPbtDay.dDayLabel, "D-Day");
+
+const afterPbtDay = getUpcomingTopikExams("2027-01-11")[0];
+assert.equal(afterPbtDay.session?.round, "111th");
+assert.equal(afterPbtDay.session?.date, "2027-04-11");
+assert.equal(afterPbtDay.shortDate, "Apr 11");
+assert.equal(afterPbtDay.dDayLabel, "D-90");
+
+const onMar20 = getUpcomingTopikExams("2027-03-20");
+assert.equal(onMar20[1].session?.round, "18th");
+assert.equal(onMar20[1].dDayLabel, "D-Day");
+assert.equal(onMar20[2].session?.round, "13th");
+assert.equal(onMar20[2].dDayLabel, "D-Day");
+
+const onMar21 = getUpcomingTopikExams("2027-03-21");
+assert.equal(onMar21[1].session?.round, "19th");
+assert.equal(onMar21[1].session?.date, "2027-06-12");
+assert.equal(onMar21[2].session?.round, "14th");
+assert.equal(onMar21[2].session?.date, "2027-06-12");
+
+const afterAll2027 = getUpcomingTopikExams("2027-11-28");
+assert.ok(afterAll2027.every((e) => e.session === null && e.dDayLabel === null));
+console.log("PASS  2027 TOPIK schedule (15 sessions), KST boundary and D-Day rollover");

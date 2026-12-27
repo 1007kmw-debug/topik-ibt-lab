@@ -97,24 +97,27 @@ export function ModelAnswerBreakdownGrid({
 
         {/* 2. Level 5–6 Vocabulary & Expressions */}
         <div className="flex flex-col gap-2.5 rounded-xl border border-emerald-200/70 bg-white p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex items-center gap-2">
-              <Sparkles
-                className="h-3.5 w-3.5 shrink-0 text-emerald-700"
-                strokeWidth={2.2}
-              />
+          <div className="flex items-start gap-2">
+            <Sparkles
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700"
+              strokeWidth={2.2}
+            />
+            <div className="min-w-0">
               <p className="text-[12.5px] font-semibold text-[#141413]">
-                Level 5–6 Expressions{" "}
+                {resolved.isDynamic
+                  ? "Recommended Topic Expressions (Level 5–6) "
+                  : "Level 5–6 Expressions "}
                 <span className="font-kr font-medium text-[#575550]">
-                  고급 표현
+                  {resolved.isDynamic ? "주제별 추천 표현" : "고급 표현"}
                 </span>
               </p>
+              {resolved.isDynamic && (
+                <p className="mt-1 text-[11.5px] leading-[1.45] text-[#575550]">
+                  High-scoring expressions for this topic to practice alongside
+                  the AI model answer above.
+                </p>
+              )}
             </div>
-            {resolved.isDynamic && (
-              <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                Key topic phrases
-              </span>
-            )}
           </div>
 
           <ul className="space-y-2">
