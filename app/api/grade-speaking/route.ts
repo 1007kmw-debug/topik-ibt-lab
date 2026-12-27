@@ -34,7 +34,7 @@ item with the localized equivalent of Content & task or Language. Give concrete 
 Give positive integer losses without repeating points in the reason. Total losses cannot exceed
 the criterion maximum. The server subtracts these losses from the maximum.
 Use [] for no deductions at full marks. Keep summary consistent with the three checklists. Return
-{recognizedTranscript:string,estimatedLevel:string,summary:string,
+{recognizedTranscript:string,summary:string,
 criteria:{pronunciationClarity,fluencyPauses,contentGrammar},
 coachingItems:[{area:string,original:string,improved:string,tip:string}],
 modelAnswer:{text:string,estimatedSeconds:integer}}.
@@ -141,14 +141,14 @@ class NoSpeech extends Error {}
 async function gradeAudio(question: SpeakingSet, bytes: ArrayBuffer, mime: string, seconds: number, info: { route: string }) {
   const t = english;
   const instructions = rubric(question) + `
-Grade once in English. Write estimatedLevel exactly as "Level N" with N from 1 to 6.
+Grade once in English. The server computes the final score and level. Do not estimate either in prose.
 Write all explanatory text naturally in English.
 Every coachingItems[].tip, summary, criteria.*.met[] and criteria.*.deductions[].reason must be
 entirely in English, including pronunciation advice, strengths and suggestions for improvement.
 Never write explanatory sentences in Korean. Within explanations, allow Korean only in short
 verbatim quotes inside quotation marks or bracketed pronunciation notation such as [마나젇씀니다].
 Keep recognizedTranscript, coachingItems[].original, coachingItems[].improved and modelAnswer.text
-in Korean. Preserve JSON keys, level codes and coachingItems[].area (Pronunciation, Fluency, Grammar).
+in Korean. Preserve JSON keys and coachingItems[].area (Pronunciation, Fluency, Grammar).
 Before returning JSON, check every tip and checklist item and rewrite any noncompliant prose in English.`;
   const data = await generate(instructions, {
     inline_data: { mime_type: mime, data: toBase64(bytes) },
@@ -168,10 +168,13 @@ Before returning JSON, check every tip and checklist item and rewrite any noncom
   if (!Array.isArray(data.coachingItems)) throw new Error("Invalid coaching");
   const items = data.coachingItems.map((value, i) => object(value, `coachingItems[${i}]`));
   const answer = object(data.modelAnswer, "modelAnswer");
+  const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);
+  // SpeakingResultsSection.SPEAKING_LEVEL_CUTOFFS
+  const level = [20, 50, 90, 110, 130, 160].filter(cutoff => totalScore >= cutoff).length;
   const result: SpeakingGradeResult = {
-    totalScore: Object.values(criteria).reduce((sum, item) => sum + item.score, 0),
+    totalScore,
     maxScore: 200,
-    estimatedLevel: text(data.estimatedLevel, "estimatedLevel"),
+    estimatedLevel: level ? `Level ${level}` : "Below Level 1",
     summary: text(data.summary, "summary"),
     criteria,
     recognizedTranscript: transcript.trim(),

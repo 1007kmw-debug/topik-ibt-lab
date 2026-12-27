@@ -112,6 +112,7 @@ process.env.GEMINI_API_KEY = "offline-test";
 process.env.WAITLIST_WEBHOOK_URL = "https://formspree.io/f/offline";
 const webhooks = [], prompts = [], translations = [];
 let failTranslation = false;
+let gradeFixture = {};
 globalThis.fetch = async (url, options) => {
   const body = JSON.parse(options.body);
   if (url === process.env.WAITLIST_WEBHOOK_URL) {
@@ -129,8 +130,15 @@ globalThis.fetch = async (url, options) => {
       (value.match(/\{\{\d+\}\}/g) ?? []).join(" ").replaceAll("{{", "{{ ").replaceAll("}}", " }}");
     output = Object.fromEntries(Object.entries(input).map(([key, value]) =>
       [key, Array.isArray(value) ? value.map(localize) : localize(value)]));
+    // A translated checklist must round-trip through the production token mask.
+    if (input.rubricFeedbacks[0].includes("Incorrect figure:")) {
+      output.rubricFeedbacks[0] = input.rubricFeedbacks[0]
+        .replace("Met:", "達成:").replace("Incorrect figure:", "数値の誤り:")
+        .replaceAll(" is ", " は ")
+        .replace(" (check your figure)", "（数値を確認してください）");
+    }
     const key = input.tips ? "tips" : "reasons";
-    if (!retry || failTranslation) output[key][0] = input[key][0];
+    if (input[key].length && (!retry || failTranslation)) output[key][0] = input[key][0];
     if (!retry && input.tips) output.tips.pop();
   } else {
     prompts.push({ prompt, part, config: body.generationConfig });
@@ -159,6 +167,7 @@ globalThis.fetch = async (url, options) => {
         modelAnswer: { text: "답변", estimatedSeconds: 60 },
       };
     }
+    Object.assign(output, gradeFixture);
   }
   return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(output) }] } }] });
 };
@@ -269,6 +278,125 @@ assert.equal(prompts.length, count);
 assert.ok(prompts.every(p => p.config.temperature === 0));
 assert.ok(translations.every(t => !/\p{Script=Hangul}/u.test(JSON.stringify(t.input))));
 console.log("PASS  Speaking inputs and prompts, cache isolation, recovery and single retry budget");
+
+// Override model evidence only. All totals and displayed levels must come from the handlers.
+async function withEvidence(handler, body, evidence) {
+  gradeFixture = { estimatedLevel: "Level 4", ...evidence };
+  try {
+    const result = await post(handler, body);
+    checkScore(result, handler === grade ? 30 : 200);
+    return result;
+  } finally {
+    gradeFixture = {};
+  }
+}
+
+for (const [score, level] of [
+  [0, 0], [11, 0], [12, 3], [15, 3], [16, 4], [20, 4], [21, 5], [25, 5],
+  [26, 6], [29, 6], [30, 6],
+]) {
+  const essay = (score === 0 ? "연습문장".repeat(52) : ebook.modelAnswer) + " " + score + "가".repeat(20);
+  const result = await withEvidence(grade, { essay }, {
+    spelling: Array(Math.min(16, 30 - score)).fill("가"),
+    transitions: Array.from({ length: Math.max(0, 14 - score) }, (_, i) => "가".repeat(i + 1)),
+    ...(score === 0 ? { mobile: "", subscription: "", outlook: "" } : {}),
+  });
+  assert.equal(result.totalScore, score);
+  assert.equal(result.estimatedLevel, level ? "Level " + level : "Below Level 3");
+}
+for (const [score, level] of [
+  [0, 0], [19, 0], [20, 1], [49, 1], [50, 2], [89, 2], [90, 3], [109, 3],
+  [110, 4], [129, 4], [130, 5], [159, 5], [160, 6], [200, 6],
+]) {
+  let loss = 200 - score;
+  function domain(max) {
+    const points = Math.min(max, loss);
+    loss -= points;
+    return { met: [], deductions: points ? [{ reason: "Test loss", points }] : [] };
+  }
+  const result = await withEvidence(record, audio("task6-kiosk", "en", "boundary-" + score), {
+    criteria: { pronunciationClarity: domain(65), fluencyPauses: domain(65), contentGrammar: domain(70) },
+  });
+  assert.equal(result.totalScore, score);
+  assert.equal(result.estimatedLevel, level ? "Level " + level : "Below Level 1");
+}
+console.log("PASS  Writing and Speaking level boundaries despite conflicting model levels");
+
+function assertRegister(result) {
+  const language = result.criteria.naturalnessGrammar;
+  assert.equal(language.score, 14);
+  assert.doesNotMatch(language.feedback.split("|")[0], /formal style/);
+  assert.match(language.feedback, /✗ .*formal style.*\(-2 pt\)/);
+  assert.match(result.summary, /Grammar 14\/16/);
+}
+for (const ending of ["많아질 것 같아요.", "늘어요", "감소해요!", "추세예요.", "원인이에요.",
+  "줄었죠.", "늘었네요.", "많아요.", "같아요", "증가했어요. 앞으로도 증가할 전망이다."]) {
+  const result = await withEvidence(grade, { essay: ebook.modelAnswer + " " + ending }, {});
+  assertRegister(result);
+  assert.match(result.criteria.naturalnessGrammar.feedback, /conversational ending/);
+  assert.equal(result.totalScore, 28);
+}
+const registerCard = {
+  original: "고작 28퍼밖에", corrected: "28%에 불과", category: "Register",
+  impact: "high", explanation: "Avoid colloquial phrasing.",
+};
+for (const register of [[], [registerCard.original]]) {
+  const essay = ebook.modelAnswer + " 고작 28퍼밖에 안 된다." + "가".repeat(register.length);
+  assertRegister(await withEvidence(grade, { essay }, { register, corrections: [registerCard] }));
+}
+const style = await withEvidence(grade, { essay: ebook.modelAnswer + " 향후 수요." }, {
+  corrections: [{ category: "Style suggestion", impact: "high", original: "향후", corrected: "앞으로",
+    explanation: "Optional alternative." }],
+});
+assert.equal(style.totalScore, 30);
+assert.equal(style.corrections.length, 0);
+assert.match(style.summary, /low impact, no deduction/);
+console.log("PASS  Conversational endings, card-only register violations, no double deduction, optional style");
+
+const travel = writing[2];
+for (const [q, oldRate, replacement, expected, missingPhrase, overrides] of [
+  [ebook, "44%", "45%", "2023 is 44%", "2023년 44%를 거쳐", {}],
+  [lunch, "36%", "35%", "편의점·도시락 2025 is 36%", "편의점 이용이나 도시락 식사는 20%에서 36%로,", { trend2: "" }],
+  [travel, "24%", "25퍼센트", "2025 is 24%", "K-콘텐츠 촬영지 방문도 15%에서 24%로", { trend3: "" }],
+]) {
+  const wrong = q.modelAnswer.replace(oldRate, replacement);
+  const result = await withEvidence(grade, { questionId: q.id, essay: wrong }, overrides);
+  assert.equal(result.totalScore, 29);
+  assert.equal(result.estimatedLevel, "Level 6");
+  const feedback = result.criteria.taskCompletion.feedback;
+  assert.match(feedback, /✗ Incorrect figure: .*check your figure.*\(-1 pt\)/);
+  assert.ok(feedback.includes(expected), feedback);
+  assert.doesNotMatch(feedback, /Missing:/);
+  if (q === travel) {
+    const ja = await post(grade, { questionId: q.id, essay: wrong, feedbackLanguage: "ja" });
+    assert.doesNotMatch(translations.at(-1).input.rubricFeedbacks[0], /K-|콘텐츠|24%/);
+    assert.match(ja.criteria.taskCompletion.feedback, /数値の誤り: “K-콘텐츠 촬영지 방문” 2025 は 24%/);
+  }
+  const omitted = await withEvidence(grade, { questionId: q.id, essay: q.modelAnswer.replace(missingPhrase, "") }, overrides);
+  assert.match(omitted.criteria.taskCompletion.feedback, /✗ Missing:/);
+  assert.doesNotMatch(omitted.criteria.taskCompletion.feedback, /Incorrect figure:/);
+}
+const reviewEssay = lunch.modelAnswer.replace("편의점 이용이나 도시락 식사는 20%에서 36%로", "편의점·도시락 35%")
+  .replace("확산될 전망이다.", "많아질 것 같아요.");
+const review = await withEvidence(grade, { questionId: lunch.id, essay: reviewEssay }, { trend2: "" });
+assert.equal(review.totalScore, 27);
+assertRegister(review);
+assert.match(review.criteria.taskCompletion.feedback, /Incorrect figure: 편의점·도시락/);
+assert.doesNotMatch(review.criteria.taskCompletion.feedback, /Missing:/);
+const localized = await post(grade, { questionId: lunch.id, essay: reviewEssay, feedbackLanguage: "ja" });
+assert.equal(localized.totalScore, review.totalScore);
+assert.equal(localized.estimatedLevel, "Level 6");
+const masked = translations.at(-1).input.rubricFeedbacks[0];
+assert.match(masked, /Incorrect figure: \{\{\d+\}\}/);
+assert.doesNotMatch(masked.replace(/\{\{\d+\}\}/g, ""), /[가-힣0-9]/);
+assert.match(localized.criteria.taskCompletion.feedback, /数値の誤り: 편의점·도시락 .*2025.*36%/);
+const fullTrend = lunch.sampleEssay.replace("36%로", "35%로").replace("늘 것 같다.", "많아질 것 같아요.");
+const combined = await withEvidence(grade, { questionId: lunch.id, essay: fullTrend }, { trend2: "" });
+assert.equal(combined.totalScore, 27);
+assert.equal(combined.estimatedLevel, "Level 6");
+assertRegister(combined);
+assert.match(combined.criteria.taskCompletion.feedback, /Incorrect figure: 편의점·도시락 2025 is 36% \(check your figure\) \(-1 pt\)/);
+console.log("PASS  Incorrect vs missing figures on all sets, combined deductions and translated tokens");
 
 const entry = { email: " test@example.org ", sourceMode: "writing", notifySpeaking: false };
 const ip = "198.51.100.1";

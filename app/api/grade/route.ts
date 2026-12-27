@@ -28,7 +28,6 @@ const comparisonFields = ["firstCause", "secondCause"] as const;
 function writingSchema(question: WritingSet) {
   const comparison = question.id !== "q53-ebook";
   return requiredObject({
-    estimatedLevel: stringField,
     ...(comparison ? {
       firstCause: stringField, secondCause: stringField,
       trend1: stringField, trend2: stringField, trend3: stringField,
@@ -42,6 +41,7 @@ function writingSchema(question: WritingSet) {
       type: "ARRAY",
       items: requiredObject({
         category: stringField,
+        impact: { type: "STRING", enum: ["high", "low"] },
         original: stringField,
         corrected: stringField,
         explanation: stringField,
@@ -79,7 +79,12 @@ repetitions: ["추세이다"] and a single 1-point deduction. Never list the sam
 Language /16: syntax includes malformed clauses and subject–predicate mismatches (-2 each);
 register includes -요, -습니다 and colloquial 고작 ...밖에 (-2 each); spelling includes spacing
 (-1 each). Count each language error once. Quote enough context to distinguish repeated errors.
-Use these same findings for the estimated level and corrections. Never invent missing facts in edits.
+Use these same findings for corrections. Never invent missing facts in edits.
+Set impact to "high" only for a scored error supported by matching evidence.
+For conversational endings or other formal style violations use category "Register",
+impact "high", and include the offending quote once in register.
+Optional stylistic refinements without a deduction must use category "Style suggestion",
+impact "low", and must not appear in any deduction array.
 
 Key Corrections: Inspect all four areas before ranking edits by impact on the score:
 1. Malformed clauses and subject–predicate mismatches (e.g. 친숙해져가는 20대의 특징이다 in context).
@@ -157,7 +162,85 @@ function groundTruth(essay: string, question: WritingSet) {
   return facts;
 }
 
-function checklist(question: WritingSet, data: Record<string, unknown>, essay: string, facts: Record<string, boolean>, t: typeof english) {
+// Locate the student's figures even when the model correctly returns an empty trend quote.
+const categoryKeywords: Record<string, RegExp> = {
+  "식당 식사": /식당|음식점|외식(?!\s*물가)/,
+  "편의점·도시락": /편의점|도시락/,
+  "운동·자기계발": /운동|자기\s*계발/,
+  "쇼핑": /쇼핑/,
+  "미식·카페 탐방": /미식|맛집|카페/,
+  "K-콘텐츠 촬영지 방문": /K\s*[-·]?\s*콘텐츠|촬영지/i,
+};
+
+function categoryRates(essay: string, categories: string[], category: string) {
+  const keyword = categoryKeywords[category] ?? category;
+  for (const sentence of essay.split(/[.!?。](?!\d)/)) {
+    const index = sentence.search(keyword);
+    if (index < 0) continue;
+    let segment = sentence.slice(index);
+    for (const other of categories) {
+      if (other === category) continue;
+      const boundary = segment.search(categoryKeywords[other] ?? other);
+      if (boundary >= 0) segment = segment.slice(0, boundary);
+    }
+    const rates = percentages(segment);
+    // Also accept a rate preceding its noun, e.g. “58%로 1위였던 쇼핑”.
+    const before = sentence.slice(0, index).match(/(?:\d{4}\s*년\s*)?\d+(?:\.\d+)?\s*(?:%|퍼센트)(?:였던|인|로\s*\d+위였던)\s*$/);
+    if (before) rates.unshift(...percentages(before[0]));
+    if (rates.length) return rates;
+  }
+  return essay.search(keyword) < 0 ? null : [];
+}
+
+function figureIssue(category: string, points: WritingSet["groundTruth"]["figures"], rates: ReturnType<typeof percentages>) {
+  const expected = points.map(p => p.year + " is " + p.value + "%");
+  const wrong = points.flatMap((point, i) => {
+    const rate = rates.find(r => r.year === point.year) ??
+      (rates.length === points.length && !rates[i].year ? rates[i] : undefined);
+    return rate && rate.value !== point.value ? [expected[i]] : [];
+  });
+  // A single unlabelled value cannot be assigned to either year with certainty.
+  const unknownValue = rates.some(r => !points.some(p => p.value === r.value));
+  // The translation mask protects quoted mixed-script names as a single literal.
+  const name = /[A-Za-z]/.test(category) ? "“" + category + "” " : category ? category + " " : "";
+  if (wrong.length || unknownValue) {
+    return "Incorrect figure: " + name + (wrong.length ? wrong : expected).join(", ") + " (check your figure)";
+  }
+  return "Check year and rate: " + name + expected.join(", ");
+}
+
+// Only match sentence endings. A bare 요 would also match report nouns such as 수요.
+const conversationalEnding = /(?:것\s+)?[가-힣]*?(?:아요|어요|여요|해요|예요|이에요|에요|네요|죠|지요|거든요|는데요|잖아요|돼요|봐요|나요|까요)(?=[ \t]*(?:[.!?。！？…]|\r?\n|$))/u;
+
+function readCorrections(data: Record<string, unknown>, essay: string) {
+  if (!Array.isArray(data.corrections)) throw new Error("Invalid corrections");
+  return data.corrections.map((value, index) => {
+    const path = `corrections[${index}]`;
+    const item = object(value, path);
+    const category = text(item.category, path + ".category");
+    const original = text(item.original, path + ".original");
+    const explanation = text(item.explanation, path + ".explanation");
+    const optional = item.impact === "low" || /suggestion|optional|refinement/i.test(category) ||
+      /\b(?:optional|no deduction|not an error)\b/i.test(explanation);
+    const violation = /register|informal|formal style|colloquial|conversational|구어체/i;
+    const register = !optional && (violation.test(category) ||
+      (item.impact === "high" && violation.test(explanation)));
+    const styleOnly = !register && /style|stylistic/i.test(category);
+    return {
+      impact: optional || styleOnly ? "low" : "high",
+      register,
+      card: {
+        id: `corr-${index}`, category, original, explanation,
+        corrected: text(item.corrected, path + ".corrected"),
+      },
+    };
+  }).filter(item => essay.includes(item.card.original));
+}
+
+function checklist(
+  question: WritingSet, data: Record<string, unknown>, essay: string, facts: Record<string, boolean>,
+  t: typeof english, corrections: ReturnType<typeof readCorrections>,
+) {
   function present(key: string) {
     const span = data[key];
     if (typeof span !== "string") throw new Error("Invalid evidence: " + key);
@@ -175,36 +258,63 @@ function checklist(question: WritingSet, data: Record<string, unknown>, essay: s
       return [{ label: `${label} “${span}”`, cost }];
     });
   }
-  function evaluate(checks: Record<string, boolean>, issues: string[], heading: "missing" | "issue") {
+  function evaluate(
+    checks: Record<string, boolean>, issues: string[], heading: "missing" | "issue",
+    figureIssues: string[] = [],
+  ) {
     const met = Object.keys(checks).filter(label => checks[label]);
     const missing = Object.keys(checks).filter(label => !checks[label]);
-    const lost = Math.min(7, missing.length + issues.length);
-    const problems = heading === "missing" ? missing : [...missing.map(label => t.missing + ": " + label), ...issues];
-    const extra = heading === "missing" && issues.length ? ` | ✗ ${t.issue}: ` + issues.join(", ") : "";
+    const lost = Math.min(7, missing.length + issues.length + figureIssues.length);
+    const problems = [...figureIssues];
+    if (heading === "issue") {
+      issues = [...missing.map(label => t.missing + ": " + label), ...issues];
+    } else if (missing.length) {
+      problems.push(t.missing + ": " + missing.join(", "));
+    }
+    if (issues.length) problems.push(t.issue + ": " + issues.join(", "));
+    if (!problems.length) problems.push(t[heading] + ": " + t.none);
     return {
       score: 7 - lost,
-      feedback: `✓ ${t.met}: ${met.join(", ") || t.none} | ✗ ${t[heading]}: ${problems.join(", ") || t.none}${extra} (-${lost}${t.pt})`,
+      feedback: `✓ ${t.met}: ${met.join(", ") || t.none} | ✗ ${problems.join(" | ✗ ")} (-${lost}${t.pt})`,
     };
   }
 
   const outlook = present("outlook");
   const { source, figures, causeLabels } = question.groundTruth;
   const trends: Record<string, boolean> = {};
+  const figureIssues: string[] = [];
   const comparison = question.id !== "q53-ebook";
   if (comparison) {
     // One point per category, including both dates and rates, for a seven-point task.
-    const categories = [...new Set(figures.map(point => point.category))];
+    const categories = [...new Set(figures.map(point => point.category ?? ""))];
     categories.forEach((category, i) => {
       const points = figures.filter(point => point.category === category);
       const label = category + " " + points.map(p => `${p.year} ${p.value}%`).join(" → ");
       const key = `trend${i + 1}`;
       const rates = present(key) ? percentages(text(data[key], key)) : [];
-      trends[label] = points.every(p => facts[p.year] && facts[p.value + "%"] &&
+      const valid = points.every(p => facts[p.year] && facts[p.value + "%"] &&
         rates.some(rate => rate.value === p.value));
+      if (valid) {
+        trends[label] = true;
+        return;
+      }
+      const local = categoryRates(essay, categories, category);
+      if (local === null) trends[label] = false;
+      else figureIssues.push(figureIssue(category, points, local));
     });
   } else {
-    for (const { year, value } of figures) {
-      trends[`${year} ${value}%`] = facts[year] && facts[value + "%"];
+    const rates = percentages(essay);
+    for (const [i, point] of figures.entries()) {
+      const { year, value } = point;
+      const label = year + " " + value + "%";
+      if (facts[year] && facts[value + "%"]) trends[label] = true;
+      else if (!facts[year]) trends[label] = false;
+      else {
+        const afterYear = essay.normalize("NFKC").split(year)[1].split(/\d{4}\s*년|[.!?。](?!\d)/, 1)[0];
+        const local = rates.find(rate => rate.year === year) ??
+          (rates.length === figures.length && !rates[i].year ? rates[i] : percentages(afterYear)[0]);
+        figureIssues.push(figureIssue("", [point], local ? [local] : []));
+      }
     }
   }
   const [first, second] = comparison ? comparisonFields : ebookFields;
@@ -214,7 +324,7 @@ function checklist(question: WritingSet, data: Record<string, unknown>, essay: s
     [causeLabels[0]]: present(first),
     [causeLabels[1]]: present(second),
     [t.outlook]: outlook,
-  }, present("opinionOrTitle") ? [t.opinion] : [], "missing");
+  }, present("opinionOrTitle") ? [t.opinion] : [], "missing", figureIssues);
   const structureIssues = new Set([
     ...errors("transitions", t.transition, 1),
     ...errors("repetitions", t.repetition, 1),
@@ -229,9 +339,16 @@ function checklist(question: WritingSet, data: Record<string, unknown>, essay: s
   ] as const;
   const met: string[] = [];
   const deductions: string[] = [];
+  const ending = essay.match(conversationalEnding)?.[0];
+  const registerSpan = ending ?? corrections.find(item => item.register)?.card.original;
   let remaining = 16;
   for (const [key, label, cost] of groups) {
-    const problems = errors(key, label, cost);
+    const reason = key === "register" && ending ? label + " (conversational ending)" : label;
+    const problems = errors(key, reason, cost);
+    // Backstop missing model evidence once, without charging again for the same register error.
+    if (key === "register" && registerSpan && !problems.length) {
+      problems.push({ label: reason + " “" + registerSpan + "”", cost });
+    }
     if (!problems.length) met.push(label);
     for (const problem of problems) {
       const lost = Math.min(remaining, problem.cost);
@@ -281,16 +398,17 @@ Essay:
 ${essay}`;
   const t = english;
   const instructions = rubric(question) + `
-Grade once in English. Write estimatedLevel exactly as "Level N" with N from 1 to 6.
+Grade once in English. The server determines the score and level.
 Write all explanatory text naturally in English.
 Every corrections[].explanation and corrections[].category must be entirely in English.
 Never write explanatory sentences in Korean. Only short verbatim Korean examples inside quotation
 marks are allowed within explanations. Explain the error and the fix in English, even for grammar.
 Keep corrections[].original, corrections[].corrected, evidence spans and modelAnswer.text in Korean.
 Before returning JSON, check every card and rewrite any noncompliant explanation or category
-in English. Preserve JSON keys and level codes.`;
+in English. Preserve JSON keys.`;
   const data = await generate(instructions, { text: prompt }, info, writingSchema(question));
-  const c = checklist(question, data, essay, facts, t);
+  const corrections = readCorrections(data, essay);
+  const c = checklist(question, data, essay, facts, t, corrections);
   if (lengthPenalty) {
     const task = c.taskCompletion;
     const applied = Math.min(task.score, lengthPenalty);
@@ -305,24 +423,19 @@ in English. Preserve JSON keys and level codes.`;
     naturalnessGrammar: criterion(c.naturalnessGrammar, "naturalness_grammar", t.language, "언어 사용", 16),
   };
   const answer = text(object(data.modelAnswer, "modelAnswer").text, "modelAnswer.text");
-  if (!Array.isArray(data.corrections)) throw new Error("Invalid corrections");
+  const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);
+  // GradeResultsSection.WRITING_LEVEL_CUTOFFS starts at Level 3.
+  const bands = [12, 16, 21, 26].filter(cutoff => totalScore >= cutoff).length;
+  // Every card has a fixed "High impact" badge. Keep unscored edits in the translated summary.
+  const suggestions = corrections.filter(item => item.impact === "low")
+    .map(({ card }) => "Optional style suggestion (low impact, no deduction): “" + card.original + "” → “" + card.corrected + "”. " + card.explanation);
   const result: GradeResult = {
-    totalScore: Object.values(criteria).reduce((sum, item) => sum + item.score, 0),
+    totalScore,
     maxScore: 30,
-    estimatedLevel: text(data.estimatedLevel, "estimatedLevel"),
-    summary: `${t.task} ${c.taskCompletion.score}/7, ${t.structure} ${c.structure.score}/7, ${t.language} ${c.naturalnessGrammar.score}/16. ${t.length}: ${charCount}${t.unit} (${t[lengthVerdict]}).`,
+    estimatedLevel: bands ? "Level " + (bands + 2) : "Below Level 3",
+    summary: [`${t.task} ${c.taskCompletion.score}/7, ${t.structure} ${c.structure.score}/7, ${t.language} ${c.naturalnessGrammar.score}/16. ${t.length}: ${charCount}${t.unit} (${t[lengthVerdict]}).`, ...suggestions].join(" "),
     criteria,
-    corrections: data.corrections.map((value, index) => {
-      const path = `corrections[${index}]`;
-      const item = object(value, path);
-      return {
-        id: `corr-${index}`,
-        category: text(item.category, path + ".category"),
-        original: text(item.original, path + ".original"),
-        corrected: text(item.corrected, path + ".corrected"),
-        explanation: text(item.explanation, path + ".explanation"),
-      };
-    }).filter(item => essay.includes(item.original)),
+    corrections: corrections.filter(item => item.impact === "high").map(item => item.card),
     modelAnswer: { text: answer, charCount: answer.length },
     gradedAt: new Date().toISOString(),
     charCountAtSubmission: charCount,
