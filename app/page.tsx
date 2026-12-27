@@ -88,18 +88,36 @@ export default function HomePage() {
         </header>
 
         {/* Centered Hero Content */}
-        <div className="relative z-10 mx-auto flex w-full max-w-[920px] flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8 sm:py-16">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8 sm:py-16">
           <div className="mb-7 inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-[#F5F3EE]/25 bg-[#141413]/35 px-4 py-1.5 text-[12px] font-medium text-[#F5F3EE]/95 backdrop-blur-md sm:text-[12.5px]">
             <span>TOPIK Speaking · IBT Writing Q53 · Free AI Rubric</span>
           </div>
 
-          <h1 className="font-display text-[46px] leading-[1.01] font-normal tracking-[-0.04em] text-[#F5F3EE] sm:text-[72px] lg:text-[90px]">
-            Master TOPIK Speaking &amp; IBT Writing.
+          <h1 className="font-display text-[36px] leading-[1.03] font-normal tracking-[-0.03em] text-[#F5F3EE]/90 sm:text-[60px] md:text-[74px] lg:text-[88px]">
+            <span className="block">Master TOPIK</span>
+            <span className="block">
+              <span className="pr-[0.03em] text-[#FFFFFF] italic">
+                Speaking
+              </span>{" "}
+              <span className="text-[#E4E2DC]/85">&amp;</span>{" "}
+              <span className="pr-[0.03em] text-[#FFFFFF] italic">
+                IBT Writing
+              </span>
+              .
+            </span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-[600px] text-[15.5px] leading-[1.6] text-[#E4E2DC] sm:mt-6 sm:text-[17.5px]">
-            Real 2027 TOPIK Speaking and IBT Writing practice with instant AI
-            scoring and native Korean feedback.
+          <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.65] text-[#E4E2DC]/90 sm:mt-6 sm:text-[17.5px]">
+            Practice real 2027 TOPIK Speaking &amp; IBT Writing graded on{" "}
+            <span className="font-medium text-white">
+              official NIIED rubrics
+            </span>
+            , with feedback in{" "}
+            <span className="font-medium text-white">5 languages</span> and{" "}
+            <span className="font-medium text-white">
+              instant native corrections
+            </span>
+            .
           </p>
 
           <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:mt-9 sm:w-auto sm:flex-row sm:gap-3.5">
@@ -133,13 +151,107 @@ export default function HomePage() {
       </section>
 
       <main className="flex-1 bg-[#F5F3EE]">
-        {/* Live AI Feedback Preview on Warm Editorial Paper */}
+        {/* Section 01: Why MARU */}
         <section
           id="preview"
-          aria-label="Live AI feedback preview"
+          aria-labelledby="section-why-maru"
           className="mx-auto w-full max-w-[1080px] px-5 pt-16 pb-14 sm:px-8 sm:pt-24 sm:pb-20"
         >
-          <div className="mx-auto max-w-[920px]">
+          <div>
+            <p className="font-mono text-[11.5px] font-semibold tracking-[0.14em] text-[#575550] uppercase">
+              01 · WHY MARU
+            </p>
+            <h2
+              id="section-why-maru"
+              className="mt-3 font-display text-[32px] leading-[1.1] font-normal tracking-[-0.025em] text-[#141413] sm:text-[42px] lg:text-[48px]"
+            >
+              MARU (
+              <span className="font-kr text-[0.78em] font-medium tracking-[-0.02em]">
+                마루
+              </span>
+              ) means &ldquo;the highest peak&rdquo; in Korean.
+            </h2>
+            <p className="mt-4 max-w-[700px] text-[15px] leading-[1.7] text-[#575550] sm:text-[16.5px]">
+              Whether you&rsquo;re aiming for TOPIK Level 6, a Korean university
+              scholarship, or your next chapter in Seoul, reaching the top takes
+              more than memorizing vocabulary. MARU gives you real exam pressure
+              and exact native feedback—so every practice session moves your
+              score up.
+            </p>
+          </div>
+
+          <div className="mt-9 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
+            <div className="rounded-2xl border border-[#E4E2DC] bg-white p-5 sm:p-6">
+              <p className="font-mono text-[11px] font-medium text-[#8C8982] tabular-nums">
+                01
+              </p>
+              <h3 className="mt-3 text-[16.5px] font-semibold tracking-[-0.02em] text-[#141413]">
+                Official NIIED Rubrics
+              </h3>
+              <p className="mt-2 text-[14px] leading-[1.6] text-[#575550]">
+                Exact 200-pt Speaking &amp; 30-pt Q53 (
+                <span className="font-mono text-[13px] font-medium text-[#141413] tabular-nums">
+                  7 + 7 + 16
+                </span>
+                ) scoring.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#E4E2DC] bg-white p-5 sm:p-6">
+              <p className="font-mono text-[11px] font-medium text-[#8C8982] tabular-nums">
+                02
+              </p>
+              <h3 className="mt-3 text-[16.5px] font-semibold tracking-[-0.02em] text-[#141413]">
+                Line-by-Line Deductions
+              </h3>
+              <p className="mt-2 text-[14px] leading-[1.6] text-[#575550]">
+                See exact{" "}
+                <span className="font-mono text-[13px] font-medium text-[#141413] tabular-nums">
+                  -1 / -2 pt
+                </span>{" "}
+                reasons and native Korean rewrites.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#E4E2DC] bg-white p-5 sm:p-6">
+              <p className="font-mono text-[11px] font-medium text-[#8C8982] tabular-nums">
+                03
+              </p>
+              <h3 className="mt-3 text-[16.5px] font-semibold tracking-[-0.02em] text-[#141413]">
+                5 Feedback Languages
+              </h3>
+              <p className="mt-2 text-[14px] leading-[1.6] text-[#575550]">
+                Detailed explanations in EN · 日本語 · 中文 · Tiếng Việt ·
+                Bahasa ID.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 02: Live AI Feedback Preview on Warm Editorial Paper */}
+        <section
+          id="live-feedback"
+          aria-labelledby="section-live-feedback"
+          className="mx-auto w-full max-w-[1080px] px-5 pb-14 sm:px-8 sm:pb-20"
+        >
+          <div className="border-t border-[#E4E2DC] pt-14 sm:pt-20">
+            <div className="mb-8 sm:mb-10">
+              <p className="font-mono text-[11.5px] font-semibold tracking-[0.14em] text-[#575550] uppercase">
+                02 · LIVE AI FEEDBACK
+              </p>
+              <h2
+                id="section-live-feedback"
+                className="mt-3 font-display text-[32px] leading-[1.1] font-normal tracking-[-0.025em] text-[#141413] sm:text-[42px] lg:text-[48px]"
+              >
+                See exactly why you lost points—in 5 seconds.
+              </h2>
+              <p className="mt-3.5 max-w-[660px] text-[15px] leading-[1.65] text-[#575550] sm:text-[16px]">
+                Every response is broken down into pronunciation rules, rubric
+                sub-scores, and side-by-side native Korean diffs.
+              </p>
+            </div>
+
+            <div className="w-full">
             <div className="rounded-2xl border border-[#141413]/15 bg-[#141413] p-2.5 shadow-2xl sm:p-3.5">
               <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-[#F5F3EE] text-left">
                 {/* Window Title Bar */}
@@ -297,14 +409,32 @@ export default function HomePage() {
               className="mx-auto h-2 w-[90%] rounded-b-xl bg-gradient-to-b from-[#2B2B28] to-[#141413] shadow-[0_14px_24px_-6px_rgba(20,20,19,0.28)]"
             />
           </div>
+          </div>
         </section>
 
-        {/* Scannable 2-Column Module Cards */}
+        {/* Section 03: Scannable 2-Column Module Cards */}
         <section
-          aria-label="Practice modules"
-          className="mx-auto max-w-[1080px] px-5 pb-16 sm:px-8 sm:pb-24"
+          id="exam-rooms"
+          aria-labelledby="section-exam-rooms"
+          className="mx-auto w-full max-w-[1080px] px-5 pb-16 sm:px-8 sm:pb-24"
         >
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+          <div className="border-t border-[#E4E2DC] pt-14 sm:pt-20">
+            <div className="mb-8 sm:mb-10">
+              <p className="font-mono text-[11.5px] font-semibold tracking-[0.14em] text-[#575550] uppercase">
+                03 · START PRACTICING
+              </p>
+              <h2
+                id="section-exam-rooms"
+                className="mt-3 font-display text-[32px] leading-[1.1] font-normal tracking-[-0.025em] text-[#141413] sm:text-[42px] lg:text-[48px]"
+              >
+                Choose your TOPIK exam room.
+              </h2>
+              <p className="mt-3.5 max-w-[600px] text-[15px] leading-[1.65] text-[#575550] sm:text-[16px]">
+                No sign-up required. Pick a mode and get graded right away.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
             {/* Card 1: Speaking Task 6 */}
             <Link
               href="/practice?mode=speaking"
@@ -348,9 +478,9 @@ export default function HomePage() {
                   </span>
                 </div>
 
-                <h2 className="text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413]">
+                <h3 className="text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413]">
                   TOPIK Speaking · Task 6
-                </h2>
+                </h3>
 
                 <p className="mt-2 text-[14.5px] leading-[1.6] text-[#575550]">
                   Record live responses under exam timers for instant
@@ -436,9 +566,9 @@ export default function HomePage() {
                   </span>
                 </div>
 
-                <h2 className="text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413]">
+                <h3 className="text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413]">
                   TOPIK II IBT Writing · Q53
-                </h2>
+                </h3>
 
                 <p className="mt-2 text-[14.5px] leading-[1.6] text-[#575550]">
                   Write 200–300 character graph summaries with live counting and
@@ -468,6 +598,7 @@ export default function HomePage() {
                 </span>
               </div>
             </Link>
+          </div>
           </div>
         </section>
       </main>
