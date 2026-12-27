@@ -87,6 +87,7 @@ Ensure modelAnswer reads cleanly without repeating the same time phrase (such as
 // The shared generate() fixes temperature at 0.2 and cannot accept sampling options.
 async function generate(
   instructions: string, submission: object, info: { route: string }, responseSchema?: object,
+  mode: "grade" | "translate" = "grade",
 ) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("Missing API key");
@@ -104,10 +105,10 @@ async function generate(
     Object.assign(info, { model, attempt: attempt + 1, stage: "request" });
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body, signal: AbortSignal.timeout(60_000),
+      body, signal: AbortSignal.timeout(mode === "translate" ? 15_000 : 60_000),
     });
     Object.assign(info, { status: response.status, stage: "response" });
-    if (!attempt && [429, 503].includes(response.status)) {
+    if (mode === "grade" && !attempt && [429, 503].includes(response.status)) {
       await response.body?.cancel();
       continue;
     }
@@ -137,7 +138,17 @@ function gradeOnce(
   const hit = variants.get(language);
   if (hit) return hit;
   const pending = language === "en" ? compute()
-    : gradeOnce(key, "en", compute, info).then(base => translate(base, language, info));
+    : gradeOnce(key, "en", compute, info).then(async base => {
+      try {
+        const { result, complete } = await translate(base, language, info);
+        if (!complete) variants.delete(language);
+        return result;
+      } catch {
+        // Never cache an English fallback as a successful translation.
+        variants.delete(language);
+        return base;
+      }
+    });
   variants.set(language, pending);
   pending.catch(() => {
     variants.delete(language);
@@ -147,13 +158,6 @@ function gradeOnce(
 }
 
 async function translate(base: GradeResult, language: Exclude<FeedbackLanguage, "en">, info: { route: string }) {
-  const fields: Record<string, string> = { summary: base.summary };
-  for (const [key, criterion] of Object.entries(base.criteria)) fields[key] = criterion.feedback;
-  base.corrections.forEach((item, i) => {
-    fields[`category${i}`] = item.category;
-    fields[`explanation${i}`] = item.explanation;
-  });
-
   // Protect Korean examples, phonetic notation and numeric values before sending any prose.
   const literals: string[] = [];
   const protectedText = new RegExp([
@@ -161,44 +165,57 @@ async function translate(base: GradeResult, language: Exclude<FeedbackLanguage, 
     /"[^"\n]*\p{Script=Hangul}[^"\n]*"/u, /'[^'\n]*\p{Script=Hangul}[^'\n]*'/u,
     /\[\p{Script=Hangul}[\p{Script=Hangul} ·ː-]*\]/u, /Level [1-6]/, /-?\d+(?:[./]\d+)?%?/,
   ].map(pattern => pattern.source).join("|"), "gu");
-  const keys = Object.keys(fields);
-  for (const key of keys) {
-    fields[key] = fields[key].replace(protectedText, value => `{{${literals.push(value) - 1}}}`);
-  }
+  const protect = (value: string) =>
+    value.replace(protectedText, literal => `{{${literals.push(literal) - 1}}}`);
+  const fields = {
+    summary: protect(base.summary),
+    rubricFeedbacks: Object.values(base.criteria).map(item => protect(item.feedback)),
+    categories: base.corrections.map(item => protect(item.category)),
+    reasons: base.corrections.map(item => protect(item.explanation)),
+  };
+  const strings = { type: "ARRAY", items: { type: "STRING" } };
   const schema = {
-    type: "OBJECT", required: keys,
-    properties: Object.fromEntries(keys.map(key => [key, { type: "STRING" }])),
+    type: "OBJECT", required: Object.keys(fields),
+    properties: { summary: { type: "STRING" }, rubricFeedbacks: strings, categories: strings, reasons: strings },
   };
   const instructions = `Target language: ${languages[language]}.
 Translate every English explanation string strictly into the target language. Keep Korean quoted snippets inside quotes in Korean, but never write explanation sentences in Korean.
 All protected quotes, pronunciation and numbers are represented by placeholders like {{0}}.
-Copy each placeholder exactly once in its original field. Output no Hangul. Preserve checklist
+Keep array order and length. Copy each placeholder once in its original field and index. Output no Hangul. Preserve checklist
 symbols and meaning. Never grade, add advice, change scores or rename keys.`;
   const submission = { text: JSON.stringify(fields) };
   const tokens = (value: string) => (value.match(/\{\{\d+\}\}/g) ?? []).sort().join();
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const reminder = attempt ? "\nCorrect the previous format error: no Hangul and no missing or extra placeholders." : "";
-    const output = await generate(instructions + reminder, submission, info, schema);
-    const translated: Record<string, string> = {};
-    for (const key of keys) {
-      const value = output[key];
-      if (typeof value !== "string" || !value.trim() || /\p{Script=Hangul}/u.test(value)
-          || tokens(value) !== tokens(fields[key])) break;
-      translated[key] = value.trim().replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
-    }
-    if (Object.keys(translated).length !== keys.length) continue;
+  // Own the retry here so HTTP, network and JSON errors share a single retry budget.
+  const request = () => generate(instructions, submission, info, schema, "translate");
+  const output = await request().catch(async () => {
+    await new Promise(resolve => setTimeout(resolve, 400));
+    return request();
+  });
 
-    // Only these text fields are writable. Never merge model-provided objects into a grade.
-    const result = structuredClone(base);
-    result.summary = translated.summary;
-    for (const [key, criterion] of Object.entries(result.criteria)) criterion.feedback = translated[key];
-    result.corrections.forEach((item, i) => {
-      item.category = translated[`category${i}`];
-      item.explanation = translated[`explanation${i}`];
-    });
-    return result;
+  let complete = true;
+  function merge(original: string, masked: string, value: unknown) {
+    if (typeof value !== "string" || !value.trim() || /\p{Script=Hangul}/u.test(value)
+        || tokens(value) !== tokens(masked)) {
+      complete = false;
+      return original;
+    }
+    return value.trim().replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
   }
-  throw new Error("Invalid feedback translation");
+  function entry(key: keyof typeof fields, i: number) {
+    const list = output[key];
+    return Array.isArray(list) ? list[i] : undefined;
+  }
+
+  const result = structuredClone(base);
+  result.summary = merge(base.summary, fields.summary, output.summary);
+  Object.values(result.criteria).forEach((item, i) => {
+    item.feedback = merge(item.feedback, fields.rubricFeedbacks[i], entry("rubricFeedbacks", i));
+  });
+  result.corrections.forEach((item, i) => {
+    item.category = merge(item.category, fields.categories[i], entry("categories", i));
+    item.explanation = merge(item.explanation, fields.reasons[i], entry("reasons", i));
+  });
+  return { result, complete };
 }
 
 function groundTruth(essay: string) {
