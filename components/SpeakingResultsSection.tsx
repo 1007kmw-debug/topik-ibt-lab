@@ -181,7 +181,7 @@ export function SpeakingResultsSection({
             </h3>
           </div>
           <span className="rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-0.5 text-[11px] font-medium text-[#575550]">
-            Simulated STT transcript
+            {result.usedSampleAudio ? "Sample Transcript" : "AI Speech Recognition"}
           </span>
         </div>
 

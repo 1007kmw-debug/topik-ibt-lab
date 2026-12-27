@@ -334,6 +334,7 @@ export function SimulatorClient({
                   essay={essay}
                   onChangeEssay={setEssay}
                   onGrade={handleGradeWriting}
+                  gradeError={gradeError}
                   isGrading={isGrading}
                   loadingStep={loadingStep}
                   loadingSteps={GRADING_STEPS}
@@ -348,8 +349,7 @@ export function SimulatorClient({
               <GradeResultsSection result={gradeResult} />
             ) : (
               <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
-                {gradeError ? <span role="alert">{gradeError}</span> :
-                  "AI-estimated score for practice only. Not affiliated with NIIED."}
+                AI-estimated score for practice only. Not affiliated with NIIED.
               </footer>
             )}
           </>

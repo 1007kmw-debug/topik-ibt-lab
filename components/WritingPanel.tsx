@@ -13,6 +13,7 @@ interface WritingPanelProps {
   essay: string;
   onChangeEssay: (value: string) => void;
   onGrade: () => void;
+  gradeError?: string;
   isGrading: boolean;
   loadingStep: number;
   loadingSteps: readonly string[];
@@ -27,6 +28,7 @@ export function WritingPanel({
   essay,
   onChangeEssay,
   onGrade,
+  gradeError,
   isGrading,
   loadingStep,
   loadingSteps,
@@ -226,6 +228,18 @@ export function WritingPanel({
           </div>
         ) : (
           <div className="flex flex-col gap-2">
+            {gradeError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] leading-[1.5] text-[#991B1B]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                  strokeWidth={2}
+                />
+                <span>{gradeError}</span>
+              </div>
+            )}
             <button
               type="button"
               onClick={onGrade}
