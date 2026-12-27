@@ -61,6 +61,9 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
               No subscription — unlock 10 full TOPIK Speaking mock sets (Tasks 1–6),
               10 IBT Writing sets, and detailed native rubric feedback.
             </p>
+            <p className="max-w-lg text-[13px] leading-[1.6] text-[#E4E2DC]">
+              Launching January 2027 · No payment today — reserve your $29 early-bird rate.
+            </p>
           </div>
 
           <div>

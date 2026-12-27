@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#F5F3EE">
+  <title>MARU</title>
+  <rect width="32" height="32" rx="8" fill="#141413"/>
+  <path d="M4 24V8h4.5l4.5 7.5L17.5 8H22v16h-4V14.5l-5 8-5-8V24Z"/>
+  <circle cx="26.25" cy="21.9" r="2.25"/>
+</svg>
