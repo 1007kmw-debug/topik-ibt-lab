@@ -1,5 +1,15 @@
 import Link from "next/link";
 
+const WAVEFORM_BARS = [
+  24, 44, 68, 38, 86, 54, 96, 62, 42, 78, 52, 90, 48, 34, 22,
+] as const;
+
+const SCORE_BARS = [
+  { label: "Content", score: "9/10", width: "90%", color: "bg-[#1D4ED8]" },
+  { label: "Structure", score: "9/10", width: "90%", color: "bg-[#059669]" },
+  { label: "Grammar", score: "8/10", width: "80%", color: "bg-[#D97706]" },
+] as const;
+
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F3EE] text-[#141413]">
@@ -50,91 +60,294 @@ export default function HomePage() {
       </header>
 
       <main className="flex-1">
-        {/* Editorial Hero */}
-        <section className="mx-auto max-w-[920px] px-5 pt-16 pb-14 text-center sm:px-8 sm:pt-24 sm:pb-[72px] lg:pt-[104px] lg:pb-20">
-          <div className="mb-7 flex flex-wrap items-center justify-center gap-2.5 text-[12.5px] font-medium text-[#575550] sm:mb-8 sm:gap-3 sm:text-[13px]">
-            <span>2027 Official Format</span>
-            <span aria-hidden="true" className="text-[#B8B4AC]">
-              ·
-            </span>
-            <span className="inline-flex items-center rounded-md border border-[#E4E2DC] bg-white px-2.5 py-0.5 text-[12px] font-medium text-[#141413] sm:text-[12.5px]">
-              Speaking Task 6 &amp; IBT Q53
-            </span>
-            <span aria-hidden="true" className="text-[#B8B4AC]">
-              ·
-            </span>
-            <span>No Sign-up</span>
+        {/* Awwwards-Style Minimal Hero Header */}
+        <section className="mx-auto max-w-[920px] px-5 pt-14 pb-10 text-center sm:px-8 sm:pt-20 sm:pb-14 lg:pt-24 lg:pb-16">
+          <div className="mb-7 inline-flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 rounded-full border border-[#E4E2DC] bg-white/85 px-4 py-1.5 text-[12px] font-medium text-[#575550] sm:text-[12.5px]">
+            <span>TOPIK Speaking</span>
+            <span aria-hidden="true" className="h-3 w-px bg-[#E4E2DC]" />
+            <span>IBT Writing Q53</span>
+            <span aria-hidden="true" className="h-3 w-px bg-[#E4E2DC]" />
+            <span>Free AI Rubric</span>
           </div>
 
-          <h1 className="font-display text-[46px] leading-[1.03] font-normal tracking-[-0.04em] text-[#141413] sm:text-[68px] lg:text-[84px]">
+          <h1 className="font-display text-[44px] leading-[1.02] font-normal tracking-[-0.04em] text-[#141413] sm:text-[66px] lg:text-[82px]">
             Master TOPIK Speaking &amp; IBT Writing.
           </h1>
 
-          <p className="mx-auto mt-6 max-w-[590px] text-[15.5px] leading-[1.65] text-[#575550] sm:text-[17px]">
-            Practice the real 2027 exam format in your browser and get instant
-            AI rubric feedback with native Korean corrections.
+          <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.6] text-[#575550] sm:text-[17px]">
+            Real 2027 TOPIK Speaking and IBT Writing practice with instant AI
+            scoring and native Korean feedback.
           </p>
 
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3.5">
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3.5">
             <Link
               href="/practice?mode=speaking"
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#141413] px-7 text-[14px] font-medium text-white transition-colors hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] sm:w-auto"
             >
-              <span>Start Speaking Mock</span>
+              <span>Start Speaking Practice</span>
               <span aria-hidden="true">→</span>
             </Link>
             <Link
               href="/practice?mode=writing"
-              className="inline-flex h-12 w-full items-center justify-center rounded-full border border-[#141413] bg-transparent px-7 text-[14px] font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] sm:w-auto"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#141413] bg-transparent px-7 text-[14px] font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] sm:w-auto"
             >
-              Start Writing Q53
+              <span>Try IBT Writing</span>
+              <span aria-hidden="true">→</span>
             </Link>
           </div>
         </section>
 
-        {/* 2-Column Practice Module Cards */}
+        {/* Real-Photo Architectural Stage + Floating Laptop/Browser Showcase */}
+        <section
+          aria-label="Live AI feedback preview"
+          className="mx-auto max-w-[1080px] px-5 pb-14 sm:px-8 sm:pb-20"
+        >
+          <div className="relative overflow-hidden rounded-2xl border border-[#E4E2DC] px-4 pt-8 pb-7 shadow-sm sm:px-8 sm:pt-12 sm:pb-10 lg:px-14 lg:pt-16 lg:pb-12">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/hero-stage.png"
+              alt=""
+              className="absolute inset-0 h-full w-full scale-[1.05] object-cover object-bottom"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/25"
+            />
+
+            {/* Floating Laptop/Browser Frame Seated Over the Oak Ledge */}
+            <div className="relative mx-auto max-w-[860px]">
+              <div className="rounded-2xl border border-white/15 bg-[#141413] p-2.5 shadow-2xl sm:p-3.5">
+                <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-[#F5F3EE] text-left">
+                  {/* Window Title Bar */}
+                  <div className="flex items-center justify-between gap-2 border-b border-[#E4E2DC] bg-white px-3.5 py-2.5 sm:px-4">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div
+                        aria-hidden="true"
+                        className="flex shrink-0 items-center gap-1.5"
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2DC]" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2DC]" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2DC]" />
+                      </div>
+                      <p className="truncate text-[11.5px] font-medium text-[#575550] sm:text-[12px]">
+                        <span className="font-brand font-extrabold tracking-[-0.03em] text-[#141413]">
+                          MARU.
+                        </span>{" "}
+                        · Live AI Feedback Preview
+                      </p>
+                    </div>
+                    <span className="hidden shrink-0 rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-0.5 text-[10.5px] font-medium text-[#575550] sm:inline-flex">
+                      Instant Rubric
+                    </span>
+                  </div>
+
+                  {/* 2-Column Live Product Preview */}
+                  <div className="grid grid-cols-1 gap-3 p-3 sm:p-4 md:grid-cols-2 md:gap-4">
+                    {/* Left Column: Speaking Task 6 Preview */}
+                    <div className="flex min-w-0 flex-col justify-between gap-3.5 rounded-xl border border-[#E4E2DC] bg-white p-3.5 sm:p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-medium text-[#575550] tabular-nums">
+                          Task 6 · 70s Prep / 80s Speak
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[#575550]">
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8]"
+                          />
+                          AI Voice
+                        </span>
+                      </div>
+
+                      {/* Minimal Dark Recording Strip */}
+                      <div className="flex items-center justify-between gap-3 rounded-lg bg-[#141413] px-3.5 py-3">
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 rounded-full bg-[#DC2626]"
+                          />
+                          <span className="font-mono text-[12px] font-medium text-white tabular-nums">
+                            00:48
+                          </span>
+                        </div>
+                        <div
+                          aria-hidden="true"
+                          className="flex h-8 min-w-0 flex-1 items-center justify-end gap-1"
+                        >
+                          {WAVEFORM_BARS.map((height, idx) => (
+                            <span
+                              key={idx}
+                              style={{ height: `${height}%` }}
+                              className={`w-1 shrink-0 rounded-full ${
+                                idx === 4 || idx === 6 || idx === 11
+                                  ? "bg-[#60A5FA]"
+                                  : "bg-white/80"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Korean Snippet & Inline Pronunciation Badge */}
+                      <div className="rounded-lg border border-[#E4E2DC] bg-[#F5F3EE] p-3">
+                        <p className="text-[10.5px] font-semibold tracking-[0.05em] text-[#575550] uppercase">
+                          Pronunciation &amp; Liaison
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          <span className="font-kr text-[13.5px] font-semibold text-[#141413]">
+                            전자책 이용자가 많아졌습니다
+                          </span>
+                          <span className="font-kr inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[11.5px] font-semibold text-[#1D4ED8]">
+                            [마나저씀니다]
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Column: AI Score & Native Diff Preview */}
+                    <div className="flex min-w-0 flex-col justify-between gap-3.5 rounded-xl border border-[#E4E2DC] bg-white p-3.5 sm:p-4">
+                      {/* Score Header */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[10.5px] font-semibold tracking-[0.05em] text-[#575550] uppercase">
+                            IBT Writing · Q53
+                          </p>
+                          <div className="mt-0.5 flex items-baseline gap-1.5">
+                            <span className="text-[28px] leading-none font-bold tracking-[-0.03em] text-[#141413] tabular-nums">
+                              26
+                            </span>
+                            <span className="text-[14px] font-medium text-[#8C8982] tabular-nums">
+                              / 30
+                            </span>
+                          </div>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669]">
+                          Level 5
+                        </span>
+                      </div>
+
+                      {/* 3 Thin Horizontal Score Bars */}
+                      <div className="space-y-2">
+                        {SCORE_BARS.map((bar) => (
+                          <div key={bar.label} className="space-y-1">
+                            <div className="flex items-center justify-between text-[11.5px]">
+                              <span className="font-medium text-[#575550]">
+                                {bar.label}
+                              </span>
+                              <span className="font-mono font-semibold text-[#141413] tabular-nums">
+                                {bar.score}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAE7E0]">
+                              <div
+                                className={`h-full rounded-full ${bar.color}`}
+                                style={{ width: bar.width }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Inline Native Diff Box */}
+                      <div className="rounded-lg border border-[#E4E2DC] bg-[#F5F3EE] p-2.5">
+                        <p className="text-[10.5px] font-semibold tracking-[0.05em] text-[#575550] uppercase">
+                          Native Diff
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
+                          <span className="font-kr rounded border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 font-medium text-[#991B1B] line-through decoration-[#DC2626]/70">
+                            전자책이 증가했다
+                          </span>
+                          <span aria-hidden="true" className="text-[#8C8982]">
+                            →
+                          </span>
+                          <span className="font-kr rounded border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-semibold text-[#065F46]">
+                            전자책 이용률이 크게 증가하였다
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                aria-hidden="true"
+                className="mx-auto h-2 w-[90%] rounded-b-xl bg-gradient-to-b from-[#2B2B28] to-[#141413] shadow-[0_14px_24px_-6px_rgba(0,0,0,0.55)]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Scannable 2-Column Module Cards */}
         <section
           aria-label="Practice modules"
-          className="mx-auto max-w-[1040px] px-5 pb-16 sm:px-8 sm:pb-24"
+          className="mx-auto max-w-[1080px] px-5 pb-16 sm:px-8 sm:pb-24"
         >
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
             {/* Card 1: Speaking Task 6 */}
             <Link
               href="/practice?mode=speaking"
-              className="group flex flex-col justify-between rounded-2xl border border-[#E4E2DC] bg-white p-7 transition-colors hover:border-[#141413]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] sm:p-9"
+              className="group flex flex-col justify-between rounded-2xl border border-[#E4E2DC] bg-white p-6 transition-colors hover:border-[#141413]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] sm:p-7"
             >
               <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-[11.5px] font-medium text-[#8C8982] tabular-nums">
-                    01
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#575550]">
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8]"
+                <div className="mb-5 flex h-24 items-center justify-between overflow-hidden rounded-xl border border-[#E4E2DC] bg-[#F5F3EE] px-5">
+                  <svg
+                    viewBox="0 0 220 56"
+                    className="h-12 w-full max-w-[220px]"
+                    aria-hidden="true"
+                  >
+                    <line
+                      x1="0"
+                      y1="28"
+                      x2="220"
+                      y2="28"
+                      stroke="#E4E2DC"
+                      strokeWidth="1"
                     />
-                    AI Voice
+                    <rect x="8" y="21" width="5" height="14" rx="2.5" fill="#141413" opacity="0.22" />
+                    <rect x="20" y="14" width="5" height="28" rx="2.5" fill="#141413" opacity="0.4" />
+                    <rect x="32" y="19" width="5" height="18" rx="2.5" fill="#141413" opacity="0.3" />
+                    <rect x="44" y="9" width="5" height="38" rx="2.5" fill="#141413" opacity="0.72" />
+                    <rect x="56" y="16" width="5" height="24" rx="2.5" fill="#141413" opacity="0.45" />
+                    <rect x="68" y="5" width="5" height="46" rx="2.5" fill="#1D4ED8" />
+                    <rect x="80" y="13" width="5" height="30" rx="2.5" fill="#141413" opacity="0.65" />
+                    <rect x="92" y="18" width="5" height="20" rx="2.5" fill="#141413" opacity="0.35" />
+                    <rect x="104" y="10" width="5" height="36" rx="2.5" fill="#141413" opacity="0.8" />
+                    <rect x="116" y="15" width="5" height="26" rx="2.5" fill="#141413" opacity="0.5" />
+                    <rect x="128" y="8" width="5" height="40" rx="2.5" fill="#1D4ED8" opacity="0.85" />
+                    <rect x="140" y="17" width="5" height="22" rx="2.5" fill="#141413" opacity="0.42" />
+                    <rect x="152" y="12" width="5" height="32" rx="2.5" fill="#141413" opacity="0.6" />
+                    <rect x="164" y="20" width="5" height="16" rx="2.5" fill="#141413" opacity="0.3" />
+                    <rect x="176" y="15" width="5" height="26" rx="2.5" fill="#141413" opacity="0.48" />
+                    <rect x="188" y="22" width="5" height="12" rx="2.5" fill="#141413" opacity="0.22" />
+                    <rect x="200" y="24" width="5" height="8" rx="2.5" fill="#141413" opacity="0.16" />
+                  </svg>
+                  <span className="shrink-0 font-mono text-[11px] font-medium text-[#8C8982] tabular-nums">
+                    01
                   </span>
                 </div>
 
-                <h2 className="mt-6 text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413] sm:text-[24px]">
+                <h2 className="text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413]">
                   TOPIK Speaking · Task 6
                 </h2>
 
-                <p className="mt-2 font-mono text-[12.5px] text-[#575550] tabular-nums">
-                  70s Prep · 80s Speak · 200 pts
+                <p className="mt-2 text-[14.5px] leading-[1.6] text-[#575550]">
+                  Record live responses under exam timers for instant
+                  pronunciation, fluency, and grammar coaching.
                 </p>
 
-                <div className="my-6 h-px w-full bg-[#E4E2DC]" />
-
-                <p className="text-[14.5px] leading-[1.65] text-[#575550]">
-                  Record with your live microphone under official timing and
-                  receive instant AI coaching on pronunciation, fluency, and
-                  grammar.
-                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <span className="rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#141413]">
+                    Task 6
+                  </span>
+                  <span className="rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#575550] tabular-nums">
+                    70s · 80s
+                  </span>
+                  <span className="rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#575550] tabular-nums">
+                    200-pt Scale
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-8 flex items-center gap-1.5 text-[14px] font-medium text-[#141413]">
+              <div className="mt-6 flex items-center gap-1.5 border-t border-[#E4E2DC] pt-5 text-[14px] font-medium text-[#141413]">
                 <span>Enter Speaking Room</span>
                 <span
                   aria-hidden="true"
@@ -148,36 +361,81 @@ export default function HomePage() {
             {/* Card 2: Writing Q53 */}
             <Link
               href="/practice?mode=writing"
-              className="group flex flex-col justify-between rounded-2xl border border-[#E4E2DC] bg-white p-7 transition-colors hover:border-[#141413]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] sm:p-9"
+              className="group flex flex-col justify-between rounded-2xl border border-[#E4E2DC] bg-white p-6 transition-colors hover:border-[#141413]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] sm:p-7"
             >
               <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-[11.5px] font-medium text-[#8C8982] tabular-nums">
+                <div className="mb-5 flex h-24 items-center justify-between overflow-hidden rounded-xl border border-[#E4E2DC] bg-[#F5F3EE] px-5">
+                  <svg
+                    viewBox="0 0 220 56"
+                    className="h-12 w-full max-w-[220px]"
+                    aria-hidden="true"
+                  >
+                    <line
+                      x1="6"
+                      y1="12"
+                      x2="196"
+                      y2="12"
+                      stroke="#E4E2DC"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                    />
+                    <line
+                      x1="6"
+                      y1="30"
+                      x2="196"
+                      y2="30"
+                      stroke="#E4E2DC"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                    />
+                    <line
+                      x1="6"
+                      y1="48"
+                      x2="196"
+                      y2="48"
+                      stroke="#D5D2C9"
+                      strokeWidth="1.25"
+                    />
+                    <rect x="26" y="31" width="28" height="17" rx="3" fill="#141413" opacity="0.2" />
+                    <rect x="86" y="21" width="28" height="27" rx="3" fill="#141413" opacity="0.48" />
+                    <rect x="146" y="8" width="28" height="40" rx="3" fill="#1D4ED8" />
+                    <polyline
+                      points="40,26 100,16 160,4"
+                      fill="none"
+                      stroke="#141413"
+                      strokeWidth="1.25"
+                      strokeDasharray="3 3"
+                      opacity="0.45"
+                    />
+                  </svg>
+                  <span className="shrink-0 font-mono text-[11px] font-medium text-[#8C8982] tabular-nums">
                     02
-                  </span>
-                  <span className="text-[11.5px] font-medium text-[#575550]">
-                    Data Summary
                   </span>
                 </div>
 
-                <h2 className="mt-6 text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413] sm:text-[24px]">
+                <h2 className="text-[22px] leading-snug font-semibold tracking-[-0.025em] text-[#141413]">
                   TOPIK II IBT Writing · Q53
                 </h2>
 
-                <p className="mt-2 font-mono text-[12.5px] text-[#575550] tabular-nums">
-                  200–300 Chars · 20 min · 30 pts
+                <p className="mt-2 text-[14.5px] leading-[1.6] text-[#575550]">
+                  Write 200–300 character graph summaries with live counting and
+                  red/green native Korean corrections.
                 </p>
 
-                <div className="my-6 h-px w-full bg-[#E4E2DC]" />
-
-                <p className="text-[14.5px] leading-[1.65] text-[#575550]">
-                  Summarize chart trends with a real-time 200–300 character
-                  tracker and review line-by-line red/green native Korean
-                  corrections.
-                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <span className="rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#141413]">
+                    Q53 Graph
+                  </span>
+                  <span className="rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#575550] tabular-nums">
+                    200–300 Chars
+                  </span>
+                  <span className="rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#575550] tabular-nums">
+                    30-pt Rubric
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-8 flex items-center gap-1.5 text-[14px] font-medium text-[#141413]">
+              <div className="mt-6 flex items-center gap-1.5 border-t border-[#E4E2DC] pt-5 text-[14px] font-medium text-[#141413]">
                 <span>Enter Writing Room</span>
                 <span
                   aria-hidden="true"
