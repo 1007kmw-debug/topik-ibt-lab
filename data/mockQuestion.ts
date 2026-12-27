@@ -133,3 +133,74 @@ export function createMockGradeResult(essay: string): GradeResult {
     charCountAtSubmission: essay.length,
   };
 }
+
+type Figure = { category?: string; year: string; value: number };
+
+function comparisonChart(start: string, rows: [string, number, number][]) {
+  return rows.flatMap(([category, before, after]) => [
+    { category, year: start, value: before, barColor: "#BFDBFE", strokeColor: "#93C5FD" },
+    { category, year: "2025년", value: after, barColor: "#1D4ED8", strokeColor: "#1E40AF" },
+  ]);
+}
+
+function writingSet(
+  question: Omit<QuestionData, "chartData"> & { chartData: (QuestionData["chartData"][number] & Figure)[] },
+  sampleEssay: string,
+  modelAnswer: string,
+  causeLabels: [string, string],
+) {
+  const { source, chartData, causes, outlook } = question;
+  const figures = chartData.map(({ category, year, value }: Figure) => ({
+    category, year: year.replace(/년$/, ""), value,
+  }));
+  return {
+    ...question, prompt: question, sampleEssay, modelAnswer,
+    groundTruth: { source, figures, causes, causeLabels, outlook },
+  };
+}
+
+export const WRITING_QUESTIONS = [
+  writingSet(
+    { ...Q53_QUESTION, id: "q53-ebook" }, SAMPLE_ESSAY, MODEL_ANSWER_TEXT,
+    ["mobile access & convenience", "subscription savings"],
+  ),
+  writingSet({
+    ...Q53_QUESTION,
+    id: "q53-lunch",
+    titleKo: "한국 직장인의 점심시간 활용 방식 변화",
+    titleEn: "Changes in How Korean Office Workers Spend Their Lunch Breaks",
+    instructionKo: "다음을 참고하여 ‘한국 직장인의 점심시간 활용 방식 변화’에 대한 글을 200~300자로 쓰시오. 단, 글의 제목을 쓰지 마시오.",
+    source: "한국직장인생활연구소",
+    chartData: comparisonChart("2020년", [
+      ["식당 식사", 68, 45], ["편의점·도시락", 20, 36], ["운동·자기계발", 12, 19],
+    ]),
+    changeSummary: "2020 → 2025 (−23 / +16 / +7%p)",
+    causes: ["외식 물가 상승으로 인한 식비 부담 증가", "1인 식사 문화 확산 및 건강 관리 관심 증가"],
+    outlook: "간편식과 자기계발 중심의 개인화된 점심 문화가 더욱 확산될 전망",
+  },
+  "한국직장인생활연구소의 조사에 따르면 한국 직장인 중 점심시간에 식당에서 밥을 먹는 사람은 2020년 68%에서 2025년 45%로 줄었다. 같은 기간 편의점을 이용하거나 도시락을 먹는 비율은 20%에서 36%로, 운동이나 자기계발을 하는 비율은 12%에서 19%로 늘었다. 외식 물가가 올라 식비가 부담되고 혼자 밥을 먹는 문화가 퍼지면서 건강에도 관심이 많아졌기 때문이다. 앞으로는 간편식과 자기계발 등 각자 원하는 방식으로 점심시간을 보내는 사람이 늘 것 같다.",
+  "한국직장인생활연구소가 한국 직장인의 점심시간 활용 방식을 조사한 결과, 식당에서 식사하는 비율은 2020년 68%에서 2025년 45%로 23%포인트 하락하였다. 반면 편의점 이용이나 도시락 식사는 20%에서 36%로, 운동·자기계발은 12%에서 19%로 증가하였다. 이는 외식 물가 상승으로 식비 부담이 커진 데다 혼자 식사하는 문화가 확산되고 건강 관리에 대한 관심도 높아진 데 따른 것이다. 향후 간편식과 자기계발을 중심으로 개인의 필요에 맞춰 점심시간을 보내는 문화가 더욱 확산될 전망이다.",
+  ["rising cost of eating out", "solo dining and health awareness"]),
+  writingSet({
+    ...Q53_QUESTION,
+    id: "q53-travel",
+    titleKo: "외국인 관광객의 한국 여행 시 선호 활동 변화",
+    titleEn: "Changes in Foreign Tourists’ Preferred Activities in Korea",
+    instructionKo: "다음을 참고하여 ‘외국인 관광객의 한국 여행 시 선호 활동 변화’에 대한 글을 200~300자로 쓰시오. 단, 글의 제목을 쓰지 마시오.",
+    source: "한국관광문화연구원",
+    chartData: comparisonChart("2021년", [
+      ["쇼핑", 58, 34], ["미식·카페 탐방", 27, 42], ["K-콘텐츠 촬영지 방문", 15, 24],
+    ]),
+    changeSummary: "2021 → 2025 (−24 / +15 / +9%p)",
+    causes: ["SNS를 통한 로컬 맛집·카페 정보 공유 확산", "K-드라마·영화의 글로벌 인기로 체험형 여행 수요 증가"],
+    outlook: "단순 쇼핑에서 벗어나 한국 일상을 체험하는 여행 비중이 지속적으로 늘어날 전망",
+  },
+  "한국관광문화연구원 조사에 따르면 한국을 여행하는 외국인 관광객 중 쇼핑을 가장 좋아하는 비율은 2021년 58%에서 2025년 34%로 줄었다. 반면 맛집과 카페 탐방은 27%에서 42%로 늘었고 K-콘텐츠 촬영지 방문도 15%에서 24%로 늘었다. SNS로 지역 맛집과 카페 정보를 쉽게 나누고 한국 드라마와 영화가 세계적으로 인기를 얻어 직접 체험하려는 사람이 많아졌기 때문이다. 앞으로는 쇼핑보다 한국의 일상을 경험하는 여행이 더 늘 것 같다.",
+  "한국관광문화연구원이 방한 외국인 관광객의 선호 활동을 조사한 결과, 2021년 58%로 1위였던 쇼핑은 2025년 34%로 하락하였다. 같은 기간 미식·카페 탐방은 27%에서 42%로 상승해 쇼핑을 앞질렀으며 K-콘텐츠 촬영지 방문도 15%에서 24%로 증가하였다. 이러한 변화는 SNS를 통해 현지 맛집과 카페 정보가 널리 공유되고 한국 드라마와 영화의 세계적인 인기로 체험형 여행 수요가 커진 데 기인한다. 향후 단순 쇼핑에서 벗어나 한국의 일상을 체험하는 여행의 비중이 꾸준히 늘어날 전망이다.",
+  ["local food and café recommendations on social media", "demand for experiences inspired by Korean dramas and films"]),
+];
+
+export function getWritingQuestionById(id: string = "q53-ebook") {
+  if (id === Q53_QUESTION.id) return WRITING_QUESTIONS[0];
+  return WRITING_QUESTIONS.find(question => question.id === id);
+}

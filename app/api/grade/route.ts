@@ -1,4 +1,4 @@
-import { Q53_QUESTION as question } from "@/data/mockQuestion";
+import { getWritingQuestionById } from "@/data/mockQuestion";
 import { criterion, gradingError, object, text } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rateLimit";
 import type { GradeResult } from "@/types/grade";
@@ -8,8 +8,8 @@ type FeedbackLanguage = keyof typeof languages;
 
 const english = {
   met: "Met", none: "none", deductions: "Deductions", pt: " pt",
-  missing: "Missing", issue: "Issue", mobile: "mobile access & convenience",
-  subscription: "subscription savings", outlook: "outlook", opinion: "personal opinion or title",
+  missing: "Missing", issue: "Issue",
+  outlook: "outlook", opinion: "personal opinion or title",
   intro: "introduction", figures: "figures", causes: "causes", transition: "transition",
   repetition: "repeated ending", syntax: "sentence structure", register: "formal style",
   spelling: "spelling/spacing", cap: "cap reached", task: "Task completion",
@@ -27,35 +27,55 @@ function requiredObject(properties: Record<string, object>) {
 
 const stringField = { type: "STRING" };
 const spans = { type: "ARRAY", items: stringField };
-const writingSchema = requiredObject({
-  estimatedLevel: stringField,
-  mobile: stringField, subscription: stringField, outlook: stringField, opinionOrTitle: stringField,
-  introduction: stringField, figures: stringField, causes: stringField,
-  transitions: spans, repetitions: spans,
-  syntax: spans, register: spans, spelling: spans,
+type WritingSet = NonNullable<ReturnType<typeof getWritingQuestionById>>;
+const ebookFields = ["mobile", "subscription"] as const;
+const comparisonFields = ["firstCause", "secondCause"] as const;
 
-  corrections: {
-    type: "ARRAY",
-    items: requiredObject({
-      category: stringField,
-      original: stringField,
-      corrected: stringField,
-      explanation: stringField,
-    }),
-  },
-  modelAnswer: requiredObject({ text: stringField }),
-});
+function writingSchema(question: WritingSet) {
+  const comparison = question.id !== "q53-ebook";
+  return requiredObject({
+    estimatedLevel: stringField,
+    ...(comparison ? {
+      firstCause: stringField, secondCause: stringField,
+      trend1: stringField, trend2: stringField, trend3: stringField,
+    } : { mobile: stringField, subscription: stringField }),
+    outlook: stringField, opinionOrTitle: stringField,
+    introduction: stringField, figures: stringField, causes: stringField,
+    transitions: spans, repetitions: spans,
+    syntax: spans, register: spans, spelling: spans,
 
-const rubric = `Grade TOPIK II Q53 using this practice rubric. Question: ${JSON.stringify(question)}
+    corrections: {
+      type: "ARRAY",
+      items: requiredObject({
+        category: stringField,
+        original: stringField,
+        corrected: stringField,
+        explanation: stringField,
+      }),
+    },
+    modelAnswer: requiredObject({ text: stringField }),
+  });
+}
+
+function rubric(question: WritingSet) {
+  const { causes, outlook } = question.groundTruth;
+  const requirements = question.id === "q53-ebook"
+    ? `year/rate pair or required idea. For mobile quote expanded
+device access or portability making reading easier; subscription requires monthly services reducing
+costs; outlook requires a forecast of increasing usage.`
+    : `category trend or required idea. For trend1, trend2, trend3 in chart category order,
+quote the passage showing both correct rates in chronological order for that category.
+Allow shared year context. Return "" for wrong category, year, direction or rate.
+For firstCause quote evidence of ${causes[0]}; for secondCause quote evidence of ${causes[1]};
+for outlook quote a forecast matching ${outlook}. Accept equivalent paraphrases.`;
+  return `Grade TOPIK II Q53 using this practice rubric. Question: ${JSON.stringify(question.prompt)}
 GROUND TRUTH before Essay: is authoritative. Never override PRESENT/MISSING or recount characters.
 Only the text after Essay: is evidence. Never credit the question, examples or inferred details.
 Never penalize 200–300 inclusive or describe it as too short or too long.
 The server computes scores, checklist feedback and summary. Return evidence only, following the schema.
 Each evidence field must be an exact contiguous essay quote or "" if absent. Use the shortest
 unambiguous quote. For arrays return one exact quote per distinct occurrence or [] if none.
-Task /7: -1 per missing institution, year/rate pair or required idea. For mobile quote expanded
-device access or portability making reading easier; subscription requires monthly services reducing
-costs; outlook requires a forecast of increasing usage. For opinionOrTitle quote an unsupported
+Task /7: -1 per missing institution, ${requirements} For opinionOrTitle quote an unsupported
 personal opinion or a title (-1 once). No separate deduction for omitted percentage-point change.
 Structure /7: quote each present stage (introduction, figures showing change, causes, outlook).
 Deduct 1 per missing stage, distinct awkward transition (including out-of-order stages) or distinct
@@ -83,6 +103,7 @@ Explain why the original is problematic and how the revision fixes it.
 Write an original 200–300 character Korean model answer without a title.
 Never write ungrammatical Korean grammar patterns in explanations (for example, always write '-기 때문이다', never '기 때문에 이다').
 Ensure modelAnswer reads cleanly without repeating the same time phrase (such as '5년간') twice in one sentence.`;
+}
 
 // The shared generate() fixes temperature at 0.2 and cannot accept sampling options.
 async function generate(
@@ -304,15 +325,18 @@ Keep exact array order and length for rubricFeedbacks, categories, and reasons. 
   return { result, complete: remaining.length === 0 };
 }
 
-function groundTruth(essay: string) {
+function groundTruth(essay: string, question: WritingSet) {
+  const { source, figures } = question.groundTruth;
   const numbers = new Set(essay.match(/\d+(?:\.\d+)?/g));
-  const facts = ["한국독서연구소", "2021", "28", "2023", "44", "2025", "63"].map(
-    token => [token, token === "한국독서연구소" ? essay.includes(token) : numbers.has(token)] as const,
-  );
-  return Object.fromEntries(facts);
+  const facts: Record<string, boolean> = { [source]: essay.includes(source) };
+  for (const { year, value } of figures) {
+    facts[year] = numbers.has(year);
+    facts[value] = numbers.has(String(value));
+  }
+  return facts;
 }
 
-function checklist(data: Record<string, unknown>, essay: string, facts: Record<string, boolean>, t: typeof english) {
+function checklist(question: WritingSet, data: Record<string, unknown>, essay: string, facts: Record<string, boolean>, t: typeof english) {
   function present(key: string) {
     const span = data[key];
     if (typeof span !== "string") throw new Error("Invalid evidence: " + key);
@@ -343,13 +367,28 @@ function checklist(data: Record<string, unknown>, essay: string, facts: Record<s
   }
 
   const outlook = present("outlook");
+  const { source, figures, causeLabels } = question.groundTruth;
+  const trends: Record<string, boolean> = {};
+  const comparison = question.id !== "q53-ebook";
+  if (comparison) {
+    // One point per category, including both dates and rates, for a seven-point task.
+    const categories = [...new Set(figures.map(point => point.category))];
+    categories.forEach((category, i) => {
+      const points = figures.filter(point => point.category === category);
+      const label = category + " " + points.map(p => `${p.year} ${p.value}%`).join(" → ");
+      trends[label] = present(`trend${i + 1}`) && points.every(p => facts[p.year] && facts[p.value]);
+    });
+  } else {
+    for (const { year, value } of figures) {
+      trends[`${year} ${value}%`] = facts[year] && facts[value];
+    }
+  }
+  const [first, second] = comparison ? comparisonFields : ebookFields;
   const task = evaluate({
-    "“한국독서연구소”": facts.한국독서연구소,
-    "2021 28%": facts["2021"] && facts["28"],
-    "2023 44%": facts["2023"] && facts["44"],
-    "2025 63%": facts["2025"] && facts["63"],
-    [t.mobile]: present("mobile"),
-    [t.subscription]: present("subscription"),
+    [`“${source}”`]: facts[source],
+    ...trends,
+    [causeLabels[0]]: present(first),
+    [causeLabels[1]]: present(second),
     [t.outlook]: outlook,
   }, present("opinionOrTitle") ? [t.opinion] : [], "missing");
   const structureIssues = new Set([
@@ -387,9 +426,10 @@ export async function POST(request: Request) {
   const limited = rateLimit(request);
   if (limited) return limited;
   const body = await request.json().catch(() => null);
+  const question = getWritingQuestionById(body?.questionId);
   const essay = typeof body?.essay === "string" ? body.essay.trim() : "";
   const charCount = essay.length;
-  if (body?.questionId !== question.id || charCount < 50 || charCount > 1000 ||
+  if (!question || charCount < 50 || charCount > 1000 ||
       (body.elapsedSeconds !== undefined && (!Number.isInteger(body.elapsedSeconds) || body.elapsedSeconds < 0))) {
     return Response.json({ error: "Provide a valid question and an essay of 50–1000 characters." }, { status: 400 });
   }
@@ -397,16 +437,16 @@ export async function POST(request: Request) {
   const info = { route: "grade" };
   try {
     const feedbackLanguage = parseFeedbackLanguage(body.feedbackLanguage);
-    const result = await gradeOnce(essay, feedbackLanguage, () => gradeEssay(essay, info), info);
+    const result = await gradeOnce(`${question.id}:${essay}`, feedbackLanguage, () => gradeEssay(question, essay, info), info);
     return Response.json(result);
   } catch (error) {
     return gradingError(info, error);
   }
 }
 
-async function gradeEssay(essay: string, info: { route: string }) {
+async function gradeEssay(question: WritingSet, essay: string, info: { route: string }) {
   const charCount = essay.length;
-  const facts = groundTruth(essay);
+  const facts = groundTruth(essay, question);
   const lengthVerdict = charCount < question.minChars ? "below"
     : charCount > question.maxChars ? "above" : "within";
   const lengthPenalty = charCount < 150 ? 3 : charCount > 350 ? 2 : lengthVerdict === "within" ? 0 : 1;
@@ -416,7 +456,7 @@ ${Object.entries(facts).map(([key, found]) => key + ": " + (found ? "PRESENT" : 
 Essay:
 ${essay}`;
   const t = english;
-  const instructions = rubric + `
+  const instructions = rubric(question) + `
 Grade once in English. Write estimatedLevel exactly as "Level N" with N from 1 to 6.
 Write all explanatory text naturally in English.
 Every corrections[].explanation and corrections[].category must be entirely in English.
@@ -425,8 +465,8 @@ marks are allowed within explanations. Explain the error and the fix in English,
 Keep corrections[].original, corrections[].corrected, evidence spans and modelAnswer.text in Korean.
 Before returning JSON, check every card and rewrite any noncompliant explanation or category
 in English. Preserve JSON keys and level codes.`;
-  const data = await generate(instructions, { text: prompt }, info, writingSchema);
-  const c = checklist(data, essay, facts, t);
+  const data = await generate(instructions, { text: prompt }, info, writingSchema(question));
+  const c = checklist(question, data, essay, facts, t);
   if (lengthPenalty) {
     const task = c.taskCompletion;
     const applied = Math.min(task.score, lengthPenalty);

@@ -124,3 +124,96 @@ export function createMockSpeakingResult(
     gradedAt: new Date().toISOString(),
   };
 }
+
+function speakingDemo(
+  transcript: string,
+  seconds: number,
+  model: string,
+  summary: string,
+  coachingItems: SpeakingGradeResult["coachingItems"],
+): SpeakingGradeResult {
+  const { pronunciationClarity, fluencyPauses, contentGrammar } = MOCK_SPEAKING_RESULT.criteria;
+  return {
+    ...MOCK_SPEAKING_RESULT,
+    recognizedTranscript: transcript,
+    recordedDurationSeconds: seconds,
+    summary,
+    criteria: {
+      pronunciationClarity: { ...pronunciationClarity, feedback: coachingItems[0].tip },
+      fluencyPauses: { ...fluencyPauses, feedback: coachingItems[1].tip },
+      contentGrammar: { ...contentGrammar, feedback: coachingItems[2].tip },
+    },
+    coachingItems,
+    modelAnswer: { text: model, estimatedSeconds: 65 },
+  };
+}
+
+const remoteDemo = speakingDemo(
+  "저는 재택근무를 더 많이 해도 된다고 생각합니다. 회사에 가지 않으면 출퇴근 시간을 아낄 수 있습니다. 아침에 운동도 하고 집중이 잘되는 시간에 일을 할 수 있어서 좋습니다. 음... 그런데 집에서 일하면 동료에게 간단한 질문을 해도 답을 오래 기다릴 때가 있습니다. 또 퇴근 시간이 지나도 자꾸 업무 메시지를 보게 됩니다. 그래서 매일 같은 시간에 짧게 회의를 하면 좋겠어요. 그리고 퇴근 후에는 서로 연락하지 않는 것이 좋다고 생각합니다.",
+  49,
+  "저는 업무의 성격에 따라 재택근무를 확대하는 데 찬성합니다. 출퇴근에 쓰던 시간을 휴식에 쓸 수 있고, 집중이 잘되는 시간에 맞춰 업무 일정을 유연하게 조정할 수도 있기 때문입니다. 다만 동료와 바로 의견을 나누기 어려워 작은 오해가 오래가기도 합니다. 또 집이 곧 일터가 되면 퇴근 후에도 업무에서 벗어나기 어렵습니다. 이런 문제를 줄이려면 팀원들이 함께 일하는 시간을 정해 그때 회의나 상담을 진행하고, 나머지 시간은 각자 활용하도록 하는 것이 좋습니다. 근무 시간이 끝나면 긴급한 경우를 제외하고는 연락을 자제해야 합니다. 그래야 협업에 지장을 주지 않으면서 개인의 휴식도 보장할 수 있습니다.",
+  "You explain how working from home saves time and why messages can intrude on rest. Clarify how a short meeting would reduce delays in getting answers.",
+  [
+    { id: "spk-pronunciation", area: "Pronunciation", original: "집에서", improved: "집에서 [지베서]", tip: "Link the final ㅂ in 집 to the following vowel in 에서." },
+    { id: "spk-fluency", area: "Fluency", original: "음... 그런데 집에서 일하면", improved: "반면에 집에서 일하면", tip: "Use 반면에 after a short pause to signal the shift to drawbacks." },
+    { id: "spk-grammar", area: "Grammar", original: "짧게 회의를 하면 좋겠어요.", improved: "짧게 회의를 하면 좋겠습니다.", tip: "Keep the meeting proposal in the same formal register as your opening." },
+  ],
+);
+
+const educationDemo = speakingDemo(
+  "저는 어린이가 외국어를 일찍 배워도 좋다고 생각합니다. 아이들은 노래를 들으면서 자연스럽게 새로운 말을 배울 수 있습니다. 또 다른 나라의 문화를 알게 되고 외국인과 이야기하는 것도 덜 무서워합니다. 어... 하지만 매일 시험을 보면 아이들이 스트레스를 많이 받습니다. 외국어 공부만 하면 우리말로 자기 생각을 말할 기회도 줄어듭니다. 그래서 저는 아이와 함께 짧은 외국어 노래를 부르고 우리말로 이야기를 많이 하면 좋겠어요.",
+  47,
+  "저는 외국어 교육을 언제 시작하느냐보다 어떤 방식으로 하느냐가 더 중요하다고 생각합니다. 어린 시절에 놀이를 통해 외국어를 접하면 발음과 표현을 자연스럽게 익힐 수 있습니다. 여러 나라의 동화를 읽으며 다양한 문화를 이해하는 감각도 기를 수 있습니다. 그러나 단어를 억지로 외우게 하거나 자주 시험을 치르게 하면 아이는 큰 부담을 느낍니다. 외국어에만 시간을 쏟다 보면 모국어로 생각을 정리하고 표현하는 능력이 충분히 발달하지 못할 수도 있습니다. 그래서 저는 아이가 좋아하는 외국어 그림책을 함께 본 뒤 그 내용을 모국어로 자유롭게 이야기해 보도록 권하고 싶습니다. 이렇게 하면 두 언어에 대한 흥미를 함께 키울 수 있습니다.",
+  "Your examples of songs and daily tests make both sides clear. Explain how talking about a song in the child's first language supports language development.",
+  [
+    { id: "spk-pronunciation", area: "Pronunciation", original: "많이", improved: "많이 [마니]", tip: "Drop ㅎ and link ㄴ to the vowel in 많이." },
+    { id: "spk-fluency", area: "Fluency", original: "어... 하지만 매일 시험을 보면", improved: "하지만 매일 시험을 보면", tip: "Pause briefly before 하지만 and continue without the filler 어." },
+    { id: "spk-grammar", area: "Grammar", original: "이야기를 많이 하면 좋겠어요.", improved: "이야기를 많이 하면 좋겠습니다.", tip: "Use the formal ending -겠습니다 to match the rest of your recommendation." },
+  ],
+);
+
+function speakingSet(question: SpeakingQuestionData, demoResult: SpeakingGradeResult) {
+  return {
+    ...question, prompt: question,
+    sampleTranscript: demoResult.recognizedTranscript, modelAnswer: demoResult.modelAnswer.text, demoResult,
+  };
+}
+
+export const SPEAKING_QUESTIONS = [
+  speakingSet({ ...SPEAKING_TASK4_QUESTION, id: "task6-kiosk" }, MOCK_SPEAKING_RESULT),
+  speakingSet({
+    ...SPEAKING_TASK4_QUESTION,
+    id: "task6-remote",
+    sampleDurationSeconds: remoteDemo.recordedDurationSeconds,
+    titleKo: "재택근무 확대에 대한 생각",
+    titleEn: "Expanding Remote Work",
+    scenarioKo: "최근 회사에 출근하지 않고 집에서 일할 수 있는 기회를 늘리는 기업이 많아지고 있습니다.",
+    instructionKo: "재택근무의 장점과 문제점은 무엇이며, 이를 어떻게 보완할 수 있을지 자신의 의견을 80초 동안 말하십시오.",
+    instructionEn: "Discuss the benefits and drawbacks of remote work and suggest how to address the problems. Speak for about 80 seconds.",
+    checkpoints: [
+      { labelKo: "장점 제시 (출퇴근 시간 절약, 업무 유연성 등)", labelEn: "Explain a benefit such as saving commuting time or flexible scheduling" },
+      { labelKo: "문제점 제시 (팀 소통 부족, 일과 생활의 경계 모호 등)", labelEn: "Discuss a drawback such as reduced team communication or blurred work-life boundaries" },
+      { labelKo: "해결 방안과 본인 의견", labelEn: "Suggest a practical solution and give your opinion" },
+    ],
+  }, remoteDemo),
+  speakingSet({
+    ...SPEAKING_TASK4_QUESTION,
+    id: "task6-early-edu",
+    sampleDurationSeconds: educationDemo.recordedDurationSeconds,
+    titleKo: "어린 시절부터의 조기 외국어 교육에 대한 생각",
+    titleEn: "Foreign Language Education in Early Childhood",
+    scenarioKo: "요즘 초등학교에 입학하기 전부터 자녀에게 외국어를 가르치는 부모가 많습니다.",
+    instructionKo: "조기 외국어 교육의 장점과 문제점은 무엇이며, 어떤 방식으로 균형을 잡아야 할지 자신의 의견을 80초 동안 말하십시오.",
+    instructionEn: "Discuss the benefits and drawbacks of early foreign language education and propose a balanced approach. Speak for about 80 seconds.",
+    checkpoints: [
+      { labelKo: "장점 제시 (자연스러운 언어 습득, 글로벌 감각 등)", labelEn: "Explain a benefit such as natural language acquisition or global awareness" },
+      { labelKo: "문제점 제시 (과도한 학업 스트레스, 모국어 발달 저해 등)", labelEn: "Discuss a drawback such as academic pressure or impaired first-language development" },
+      { labelKo: "적절한 균형점과 본인 의견", labelEn: "Propose a balanced approach and explain your position" },
+    ],
+  }, educationDemo),
+];
+
+export function getSpeakingQuestionById(id: string = "task6-kiosk") {
+  if (id === SPEAKING_TASK4_QUESTION.id) return SPEAKING_QUESTIONS[0];
+  return SPEAKING_QUESTIONS.find(question => question.id === id);
+}

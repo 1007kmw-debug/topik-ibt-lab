@@ -1,4 +1,4 @@
-import { SPEAKING_TASK4_QUESTION as question } from "@/data/mockSpeaking";
+import { getSpeakingQuestionById } from "@/data/mockSpeaking";
 import { criterion, gradingError, object, score, text, toBase64 } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rateLimit";
 import type { SpeakingGradeResult } from "@/types/speaking";
@@ -19,7 +19,12 @@ function parseFeedbackLanguage(value: unknown): FeedbackLanguage {
 
 const mimeTypes = new Set(["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"]);
 const areas = ["Pronunciation", "Fluency", "Grammar"] as const;
-const rubric = `Grade TOPIK Speaking task ${question.taskNumber}. Question: ${JSON.stringify(question)}
+type SpeakingSet = NonNullable<ReturnType<typeof getSpeakingQuestionById>>;
+
+function rubric(set: SpeakingSet) {
+  // Only send the exam prompt, never demo speech or feedback.
+  const question = set.prompt;
+  return `Grade TOPIK Speaking task ${question.taskNumber}. Question: ${JSON.stringify(question)}
 Transcribe ONLY audible Korean speech verbatim including hesitations. Never infer speech from the prompt.
 For silence, noise or no recognizable Korean speech return only {"recognizedTranscript":""}.
 Evaluate three domains from audible evidence. Use short localized checklist fragments, never free prose.
@@ -40,6 +45,7 @@ coachingItems:[{area:string,original:string,improved:string,tip:string}],
 modelAnswer:{text:string,estimatedSeconds:integer}}.
 Give exactly one coaching item per area Pronunciation, Fluency, Grammar, quoting the transcript.
 Write a native Korean spoken model response within the speaking time.`;
+}
 
 // The shared generate() fixes temperature at 0.2 and cannot accept sampling options.
 async function generate(
@@ -115,12 +121,20 @@ function gradeOnce(
 }
 
 async function translate(base: SpeakingGradeResult, language: Exclude<FeedbackLanguage, "en">, info: { route: string }) {
-  // Protect Korean examples, phonetic notation and numeric values before sending any prose.
+  // Protect all Korean snippets (quoted, bracketed, or bare) and numbers before sending prose.
   const literals: string[] = [];
   const protectedText = new RegExp([
-    /“[^”\n]*\p{Script=Hangul}[^”\n]*”/u, /‘[^’\n]*\p{Script=Hangul}[^’\n]*’/u,
-    /"[^"\n]*\p{Script=Hangul}[^"\n]*"/u, /'[^'\n]*\p{Script=Hangul}[^'\n]*'/u,
-    /\[\p{Script=Hangul}[\p{Script=Hangul} ·ː-]*\]/u, /Level [1-6]/, /-?\d+(?:[./]\d+)?%?/,
+    /“[^”\n]*\p{Script=Hangul}[^”\n]*”/u,
+    /(?<![\p{L}\p{N}])‘[^’\n]*\p{Script=Hangul}[^’\n]*’(?![\p{L}\p{N}])/u,
+    /(?<![\p{L}\p{N}])"(?!\s)[^"\n]*\p{Script=Hangul}[^"\n]*(?<!\s)"(?![\p{L}\p{N}])/u,
+    /(?<![\p{L}\p{N}])'(?!\s)[^'\n]*\p{Script=Hangul}[^'\n]*(?<!\s)'(?![\p{L}\p{N}])/u,
+    /`[^`\n]*\p{Script=Hangul}[^`\n]*`/u,
+    /「[^」\n]*\p{Script=Hangul}[^」\n]*」/u,
+    /『[^』\n]*\p{Script=Hangul}[^』\n]*』/u,
+    /\[\p{Script=Hangul}[\p{Script=Hangul} ·ː-]*\]/u,
+    /[-~]?(?:\d+(?:[./]\d+)?%?)?\p{Script=Hangul}[\p{Script=Hangul}\d·ː/%~-]*(?:\s+(?:\d+(?:[./]\d+)?%?)?\p{Script=Hangul}[\p{Script=Hangul}\d·ː/%~-]*)*/u,
+    /Level [1-6]/,
+    /-?\d+(?:[./]\d+)?%?/,
   ].map(pattern => pattern.source).join("|"), "gu");
   const protect = (value: string) =>
     value.replace(protectedText, literal => `{{${literals.push(literal) - 1}}}`);
@@ -135,42 +149,107 @@ async function translate(base: SpeakingGradeResult, language: Exclude<FeedbackLa
     properties: { summary: { type: "STRING" }, rubricFeedbacks: strings, tips: strings },
   };
   const instructions = `Target language: ${languages[language]}.
-Translate every English explanation string strictly into the target language. Keep Korean quoted snippets inside quotes in Korean, but never write explanation sentences in Korean.
-All protected quotes, pronunciation and numbers are represented by placeholders like {{0}}.
-Keep array order and length. Copy each placeholder once in its original field and index. Output no Hangul. Preserve checklist
-symbols and meaning. Never grade, add advice, change scores or rename keys.`;
+Translate every English string in summary, rubricFeedbacks, and every element of tips (from index 0 through the last element) strictly into ${languages[language]}.
+All Korean snippets, pronunciation notations, and numbers are already replaced by placeholders like {{0}}.
+Keep exact array order and length for rubricFeedbacks, and tips. Copy every {{N}} placeholder verbatim inside the same field and array index. Output no Hangul and leave no English sentence untranslated. Preserve checklist symbols (✓, ✗, |) and meaning. Never grade, add advice, change scores, or rename keys.`;
   const submission = { text: JSON.stringify(fields) };
+  const normalizeTokens = (value: string) => value.replace(/\{\{\s*(\d+)\s*\}\}/g, "{{$1}}");
   const tokens = (value: string) => (value.match(/\{\{\d+\}\}/g) ?? []).sort().join();
-  // Own the retry here so HTTP, network and JSON errors share a single retry budget.
-  const request = () => generate(instructions, submission, info, schema, "translate");
-  const output = await request().catch(async () => {
-    await new Promise(resolve => setTimeout(resolve, 400));
-    return request();
-  });
-
-  let complete = true;
-  function merge(original: string, masked: string, value: unknown) {
-    if (typeof value !== "string" || !value.trim() || /\p{Script=Hangul}/u.test(value)
-        || tokens(value) !== tokens(masked)) {
-      complete = false;
-      return original;
+  const isUntranslatedProse = (masked: string, candidate: string) => {
+    const maskedPlain = masked.replace(/\{\{\d+\}\}/g, " ");
+    if (!/[A-Za-z]{4,}/.test(maskedPlain)) return false;
+    if (candidate === masked.trim()) return true;
+    if ((language === "ja" || language === "zh")
+        && /[A-Za-z]{2,}\s+[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(maskedPlain)
+        && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(candidate.replace(/\{\{\d+\}\}/g, " "))) {
+      return true;
     }
-    return value.trim().replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
+    return false;
+  };
+  function restore(masked: string, value: unknown, checkProse: boolean): string | null {
+    if (typeof value !== "string") return null;
+    const normalized = normalizeTokens(value).trim();
+    if (!normalized || /\p{Script=Hangul}/u.test(normalized)
+        || tokens(normalized) !== tokens(masked)
+        || (checkProse && isUntranslatedProse(masked, normalized))) {
+      return null;
+    }
+    return normalized.replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
   }
-  function entry(key: keyof typeof fields, i: number) {
-    const list = output[key];
-    return Array.isArray(list) ? list[i] : undefined;
+  function pickEntry(list: unknown, i: number, expectedLength: number, masked: string) {
+    if (!Array.isArray(list)) return undefined;
+    if (list.length === expectedLength) return list[i];
+    const targetTokens = tokens(masked);
+    if (!targetTokens) return undefined;
+    return list.find(item => typeof item === "string" && tokens(normalizeTokens(item)) === targetTokens);
   }
 
   const result = structuredClone(base);
-  result.summary = merge(base.summary, fields.summary, output.summary);
-  Object.values(result.criteria).forEach((item, i) => {
-    item.feedback = merge(item.feedback, fields.rubricFeedbacks[i], entry("rubricFeedbacks", i));
+  const criteriaList = Object.values(result.criteria);
+  let summaryDone = false;
+  const rubricDone = criteriaList.map(() => false);
+  const tipDone = result.coachingItems.map(() => false);
+
+  function applyOutput(output: Record<string, unknown>) {
+    if (!summaryDone) {
+      const next = restore(fields.summary, output.summary, true);
+      if (next !== null) {
+        result.summary = next;
+        summaryDone = true;
+      }
+    }
+    criteriaList.forEach((item, i) => {
+      if (rubricDone[i]) return;
+      const next = restore(
+        fields.rubricFeedbacks[i],
+        pickEntry(output.rubricFeedbacks, i, criteriaList.length, fields.rubricFeedbacks[i]),
+        true,
+      );
+      if (next !== null) {
+        item.feedback = next;
+        rubricDone[i] = true;
+      }
+    });
+    result.coachingItems.forEach((item, i) => {
+      if (tipDone[i]) return;
+      const next = restore(
+        fields.tips[i],
+        pickEntry(output.tips, i, result.coachingItems.length, fields.tips[i]),
+        true,
+      );
+      if (next !== null) {
+        item.tip = next;
+        tipDone[i] = true;
+      }
+    });
+  }
+
+  function missingSlots() {
+    const missing: string[] = [];
+    if (!summaryDone) missing.push("summary");
+    rubricDone.forEach((ok, i) => { if (!ok) missing.push(`rubricFeedbacks[${i}]`); });
+    tipDone.forEach((ok, i) => { if (!ok) missing.push(`tips[${i}]`); });
+    return missing;
+  }
+
+  // Own the retry here so HTTP, network, JSON and incomplete/untranslated items share a single retry budget.
+  let retried = false;
+  const request = (prompt = instructions) => generate(prompt, submission, info, schema, "translate");
+  const output = await request().catch(async () => {
+    retried = true;
+    await new Promise(resolve => setTimeout(resolve, 400));
+    return request();
   });
-  result.coachingItems.forEach((item, i) => {
-    item.tip = merge(item.tip, fields.tips[i], entry("tips", i));
-  });
-  return { result, complete };
+  applyOutput(output);
+
+  let remaining = missingSlots();
+  if (remaining.length > 0 && !retried) {
+    const reminder = `\nPrevious attempt missed or left untranslated: ${remaining.join(", ")}. Expected array lengths — rubricFeedbacks: ${criteriaList.length}, tips: ${result.coachingItems.length}. Translate every item into ${languages[language]}, keep every {{N}} placeholder verbatim at the same index, and output no Hangul.`;
+    const retryOutput = await request(instructions + reminder).catch(() => null);
+    if (retryOutput) applyOutput(retryOutput);
+    remaining = missingSlots();
+  }
+  return { result, complete: remaining.length === 0 };
 }
 
 function speakingCheck(value: unknown, domain: string, maximum: number, t: typeof english) {
@@ -196,10 +275,12 @@ export async function POST(request: Request) {
   const limited = rateLimit(request);
   if (limited) return limited;
   const form = await request.formData().catch(() => null);
+  const id = form?.get("questionId") ?? "task6-kiosk";
+  const question = typeof id === "string" ? getSpeakingQuestionById(id) : undefined;
   const audio = form?.get("audio");
   const duration = form?.get("durationSec");
   const seconds = typeof duration === "string" ? Number(duration) : NaN;
-  if (!(audio instanceof File) || !audio.size || form?.get("questionId") !== question.id ||
+  if (!(audio instanceof File) || !audio.size || !question ||
       !Number.isFinite(seconds) || seconds <= 0 || seconds > question.speakSeconds) {
     return Response.json({ error: "Provide a recording, valid duration and question ID." }, { status: 400 });
   }
@@ -216,8 +297,8 @@ export async function POST(request: Request) {
     const bytes = await audio.arrayBuffer();
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const feedbackLanguage = parseFeedbackLanguage(form?.get("feedbackLanguage"));
-    const cacheKey = `${mime}:${toBase64(digest)}`;
-    const result = await gradeOnce(cacheKey, feedbackLanguage, () => gradeAudio(bytes, mime, seconds, info), info);
+    const cacheKey = `${question.id}:${mime}:${toBase64(digest)}`;
+    const result = await gradeOnce(cacheKey, feedbackLanguage, () => gradeAudio(question, bytes, mime, seconds, info), info);
     return Response.json({ ...result, recordedDurationSeconds: seconds });
   } catch (error) {
     if (error instanceof NoSpeech) {
@@ -229,9 +310,9 @@ export async function POST(request: Request) {
 
 class NoSpeech extends Error {}
 
-async function gradeAudio(bytes: ArrayBuffer, mime: string, seconds: number, info: { route: string }) {
+async function gradeAudio(question: SpeakingSet, bytes: ArrayBuffer, mime: string, seconds: number, info: { route: string }) {
   const t = english;
-  const instructions = rubric + `
+  const instructions = rubric(question) + `
 Grade once in English. Write estimatedLevel exactly as "Level N" with N from 1 to 6.
 Write all explanatory text naturally in English.
 Every coachingItems[].tip, summary, criteria.*.met[] and criteria.*.deductions[].reason must be
