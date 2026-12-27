@@ -1,4 +1,5 @@
 import { getWritingQuestionById } from "@/data/mockQuestion";
+import { resolveWritingModelAnswer } from "@/lib/modelAnswerBreakdown";
 import { criterion, gradingError, object, text } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rateLimit";
 import type { GradeResult } from "@/types/grade";
@@ -440,7 +441,18 @@ in English. Preserve JSON keys.`;
     structure: criterion(c.structure, "structure", t.structure, "글의 구성", 7),
     naturalnessGrammar: criterion(c.naturalnessGrammar, "naturalness_grammar", t.language, "언어 사용", 16),
   };
-  const answer = text(object(data.modelAnswer, "modelAnswer").text, "modelAnswer.text");
+  const rawModelAnswer =
+    data.modelAnswer &&
+    typeof data.modelAnswer === "object" &&
+    !Array.isArray(data.modelAnswer)
+      ? (data.modelAnswer as Record<string, unknown>).text
+      : "";
+  const resolvedModelAnswer = resolveWritingModelAnswer(
+    typeof rawModelAnswer === "string" ? rawModelAnswer : "",
+    question.modelAnswer,
+    question.minChars,
+    question.maxChars
+  );
   const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);
   // GradeResultsSection.WRITING_LEVEL_CUTOFFS starts at Level 3.
   const bands = [12, 16, 21, 26].filter(cutoff => totalScore >= cutoff).length;
@@ -454,7 +466,10 @@ in English. Preserve JSON keys.`;
     summary: [`${t.task} ${c.taskCompletion.score}/7, ${t.structure} ${c.structure.score}/7, ${t.language} ${c.naturalnessGrammar.score}/16. ${t.length}: ${charCount}${t.unit} (${t[lengthVerdict]}).`, ...suggestions].join(" "),
     criteria,
     corrections: corrections.filter(item => item.impact === "high").map(item => item.card),
-    modelAnswer: { text: answer, charCount: answer.length },
+    modelAnswer: {
+      text: resolvedModelAnswer.text,
+      charCount: resolvedModelAnswer.charCount,
+    },
     gradedAt: new Date().toISOString(),
     charCountAtSubmission: charCount,
   };

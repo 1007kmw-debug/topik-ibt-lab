@@ -14,7 +14,7 @@ const { WRITING_QUESTIONS: writing, Q53_QUESTION } = await import("@/data/mockQu
 const { SPEAKING_QUESTIONS: speaking, SPEAKING_TASK4_QUESTION, getLocalizedSpeakingDemo } = await import("@/data/mockSpeaking");
 const { translationMask } = await import("@/lib/grading");
 const { cleanTtsText, MAX_TTS_TEXT_LENGTH } = await import("@/lib/ttsText");
-const { resolveModelAnswerBreakdown } = await import("@/lib/modelAnswerBreakdown");
+const { resolveModelAnswerBreakdown, resolveWritingModelAnswer } = await import("@/lib/modelAnswerBreakdown");
 const {
   TOPIK_SCHEDULE_2027,
   getKstDateString,
@@ -931,3 +931,71 @@ assert.equal(onMar21[2].session?.date, "2027-06-12");
 const afterAll2027 = getUpcomingTopikExams("2027-11-28");
 assert.ok(afterAll2027.every((e) => e.session === null && e.dDayLabel === null));
 console.log("PASS  2027 TOPIK schedule (15 sessions), KST boundary and D-Day rollover");
+
+assert.deepEqual(resolveWritingModelAnswer("가".repeat(175), ebook.modelAnswer), {
+  text: ebook.modelAnswer,
+  charCount: ebook.modelAnswer.length,
+  isOptimalRange: true,
+  usedFallback: true,
+});
+assert.deepEqual(resolveWritingModelAnswer("가".repeat(175)), {
+  text: "가".repeat(175),
+  charCount: 175,
+  isOptimalRange: false,
+  usedFallback: false,
+});
+assert.deepEqual(resolveWritingModelAnswer("가".repeat(315)), {
+  text: "가".repeat(315),
+  charCount: 315,
+  isOptimalRange: false,
+  usedFallback: false,
+});
+assert.deepEqual(resolveWritingModelAnswer("  " + "가".repeat(199) + "  "), {
+  text: "가".repeat(199),
+  charCount: 199,
+  isOptimalRange: false,
+  usedFallback: false,
+});
+assert.deepEqual(resolveWritingModelAnswer("  " + "가".repeat(200) + "  "), {
+  text: "가".repeat(200),
+  charCount: 200,
+  isOptimalRange: true,
+  usedFallback: false,
+});
+assert.deepEqual(resolveWritingModelAnswer("가".repeat(300)), {
+  text: "가".repeat(300),
+  charCount: 300,
+  isOptimalRange: true,
+  usedFallback: false,
+});
+
+for (const q of writing) {
+  for (const [idx, modelAnswer] of [
+    { text: "가".repeat(175) },
+    { text: "가".repeat(199) },
+    { text: "가".repeat(301) },
+    { text: "" },
+    null,
+  ].entries()) {
+    const uniqueEssay = q.modelAnswer + "가".repeat(idx + 1);
+    const result = await withEvidence(grade, { questionId: q.id, essay: uniqueEssay }, { modelAnswer });
+    assert.equal(result.modelAnswer.text, q.modelAnswer, q.id + " case " + idx);
+    assert.equal(result.modelAnswer.charCount, q.modelAnswer.length, q.id + " case " + idx);
+    assert.equal(
+      resolveModelAnswerBreakdown(q.modelAnswerBreakdown, result.modelAnswer.text, "writing", q.modelAnswer).isDynamic,
+      false,
+      q.id + " breakdown " + idx
+    );
+  }
+}
+for (const [idx, len] of [200, 300].entries()) {
+  const validText = "가".repeat(len);
+  const result = await withEvidence(
+    grade,
+    { questionId: ebook.id, essay: ebook.modelAnswer + "나".repeat(idx + 1) },
+    { modelAnswer: { text: validText } }
+  );
+  assert.equal(result.modelAnswer.text, validText);
+  assert.equal(result.modelAnswer.charCount, len);
+}
+console.log("PASS  Writing Q53 modelAnswer 200–300 char fallback, trim boundaries and breakdown alignment");

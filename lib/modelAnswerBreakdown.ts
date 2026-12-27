@@ -204,3 +204,55 @@ export function resolveModelAnswerBreakdown(
     isDynamic: true,
   };
 }
+
+export const WRITING_MODEL_MIN_CHARS = 200;
+export const WRITING_MODEL_MAX_CHARS = 300;
+
+export interface ResolvedWritingModelAnswer {
+  text: string;
+  charCount: number;
+  isOptimalRange: boolean;
+  usedFallback: boolean;
+}
+
+export function isOptimalWritingModelLength(
+  charCount: number,
+  minChars = WRITING_MODEL_MIN_CHARS,
+  maxChars = WRITING_MODEL_MAX_CHARS
+): boolean {
+  return charCount >= minChars && charCount <= maxChars;
+}
+
+export function resolveWritingModelAnswer(
+  rawText: string,
+  referenceText?: string,
+  minChars = WRITING_MODEL_MIN_CHARS,
+  maxChars = WRITING_MODEL_MAX_CHARS
+): ResolvedWritingModelAnswer {
+  const trimmed = rawText.trim();
+  if (isOptimalWritingModelLength(trimmed.length, minChars, maxChars)) {
+    return {
+      text: trimmed,
+      charCount: trimmed.length,
+      isOptimalRange: true,
+      usedFallback: false,
+    };
+  }
+
+  const fallback = referenceText?.trim() ?? "";
+  if (fallback && isOptimalWritingModelLength(fallback.length, minChars, maxChars)) {
+    return {
+      text: fallback,
+      charCount: fallback.length,
+      isOptimalRange: true,
+      usedFallback: true,
+    };
+  }
+
+  return {
+    text: trimmed,
+    charCount: trimmed.length,
+    isOptimalRange: false,
+    usedFallback: false,
+  };
+}

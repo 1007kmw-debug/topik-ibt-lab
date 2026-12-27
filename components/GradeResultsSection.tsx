@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import type { GradeResult, GradeCriterion } from "@/types/grade";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
-import type { ModelAnswerBreakdown } from "@/lib/modelAnswerBreakdown";
+import {
+  resolveWritingModelAnswer,
+  type ModelAnswerBreakdown,
+} from "@/lib/modelAnswerBreakdown";
 import { ModelAnswerBreakdownGrid } from "@/components/ModelAnswerBreakdownGrid";
 
 interface GradeResultsSectionProps {
@@ -223,16 +226,20 @@ export function GradeResultsSection({
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const levelProgress = getWritingLevelProgress(result.totalScore);
+  const resolvedModelAnswer = resolveWritingModelAnswer(
+    result.modelAnswer.text,
+    referenceModelAnswer
+  );
 
   const handleCopyModel = async () => {
     try {
-      await navigator.clipboard.writeText(result.modelAnswer.text);
+      await navigator.clipboard.writeText(resolvedModelAnswer.text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback for older browsers / restricted contexts
       const textarea = document.createElement("textarea");
-      textarea.value = result.modelAnswer.text;
+      textarea.value = resolvedModelAnswer.text;
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
       document.body.appendChild(textarea);
@@ -491,7 +498,7 @@ export function GradeResultsSection({
                 </span>
               </div>
               <p className="mt-0.5 text-[12px] text-[#575550] tabular-nums">
-                {result.modelAnswer.charCount} chars incl. spaces · Formal written
+                {resolvedModelAnswer.charCount} chars incl. spaces · Formal written
                 style (-ㄴ다/는다)
               </p>
             </div>
@@ -508,8 +515,16 @@ export function GradeResultsSection({
         {isModelOpen && (
           <div className="border-t border-emerald-200/70 bg-[#FAF9F5] px-4 py-4 sm:px-5 sm:py-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-emerald-800 tabular-nums">
-                {result.modelAnswer.charCount} chars · Optimal range ✓
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums ${
+                  resolvedModelAnswer.isOptimalRange
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-[#E4E2DC] bg-[#F5F3EE] text-[#575550]"
+                }`}
+              >
+                {resolvedModelAnswer.isOptimalRange
+                  ? `${resolvedModelAnswer.charCount} chars · Optimal range ✓`
+                  : `${resolvedModelAnswer.charCount} chars`}
               </span>
               <button
                 type="button"
@@ -538,14 +553,14 @@ export function GradeResultsSection({
 
             <blockquote className="rounded-xl border border-emerald-200/80 border-l-[3px] border-l-emerald-600 bg-white px-5 py-4 sm:px-6 sm:py-5">
               <p className="font-kr text-[15.5px] leading-[1.9] text-[#141413]">
-                {result.modelAnswer.text}
+                {resolvedModelAnswer.text}
               </p>
             </blockquote>
 
             {modelAnswerBreakdown && (
               <ModelAnswerBreakdownGrid
                 breakdown={modelAnswerBreakdown}
-                actualModelText={result.modelAnswer.text}
+                actualModelText={resolvedModelAnswer.text}
                 referenceModelText={referenceModelAnswer}
                 mode="writing"
               />
