@@ -2,7 +2,9 @@ const windowMs = 600_000;
 const requests = new Map<string, number[]>();
 let nextCleanup = 0;
 
-export function rateLimit(request: Request) {
+const limits = { grading: 30, waitlist: 10 };
+
+export function rateLimit(request: Request, scope: keyof typeof limits = "grading") {
   const ip = request.headers.get("cf-connecting-ip")?.trim()
     || request.headers.get("x-forwarded-for")?.split(",")[0].trim()
     || "unknown";
@@ -15,12 +17,13 @@ export function rateLimit(request: Request) {
     nextCleanup = now + 60_000;
   }
 
-  const recent = (requests.get(ip) ?? []).filter(time => time > cutoff);
-  if (recent.length >= 30) {
+  const key = `${scope}:${ip}`;
+  const recent = (requests.get(key) ?? []).filter(time => time > cutoff);
+  if (recent.length >= limits[scope]) {
     return Response.json({ error: "Too many requests. Please try again later." }, {
       status: 429,
       headers: { "Retry-After": String(Math.ceil((recent[0] - cutoff) / 1000)) },
     });
   }
-  requests.set(ip, [...recent, now]);
+  requests.set(key, [...recent, now]);
 }
