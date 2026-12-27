@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  AlertCircle,
   ChevronDown,
   Copy,
   Check,
@@ -9,6 +10,7 @@ import {
   Award,
   BookOpen,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import type { GradeResult, GradeCriterion } from "@/types/grade";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
@@ -17,6 +19,8 @@ interface GradeResultsSectionProps {
   result: GradeResult;
   isTranslating?: boolean;
   previousScore?: number | null;
+  isEssayEdited?: boolean;
+  onSelectNextSet?: () => void;
 }
 
 const WRITING_LEVEL_CUTOFFS = [
@@ -81,8 +85,21 @@ function renderScoreDelta(totalScore: number, previousScore: number | null) {
   );
 }
 
-const ZERO_DEDUCTION_PATTERN =
-  /\(-0\s*(?:pt|pts)\)|:\s*(?:\[\s*)?(?:none|なし|无|không có|tidak ada)(?:\s*\])?(?:\s*\(-0[^)]*\))?$/i;
+const EMPTY_DEDUCTION_VALUE =
+  /^(?:\[\s*\]|\(?\s*-?0\s*(?:pt|pts)\s*\)?|(?:\[\s*)?(?:none|なし|無し|无|無|없음|không có|tidak ada)(?:\s*\])?(?:\s*\(?\s*-?0\s*(?:pt|pts)\s*\)?)?)$/i;
+
+function isEmptyDeductionPart(part: string): boolean {
+  const body = part.replace(/^✗\s*/, "").trim();
+  if (!body) return true;
+  if (/\(\s*-0\s*(?:pt|pts)\s*\)\s*$/i.test(body)) return true;
+  if (EMPTY_DEDUCTION_VALUE.test(body)) return true;
+  const colonMatch = body.match(/[:：]/);
+  if (colonMatch?.index !== undefined) {
+    const value = body.slice(colonMatch.index + 1).trim();
+    if (!value || EMPTY_DEDUCTION_VALUE.test(value)) return true;
+  }
+  return false;
+}
 
 function renderChecklistFeedback(feedback: string) {
   const trimmed = feedback.trim();
@@ -95,7 +112,11 @@ function renderChecklistFeedback(feedback: string) {
   const parts = trimmed
     .split("|")
     .map((part) => part.trim())
-    .filter(Boolean);
+    .filter(
+      (part) => Boolean(part) && !(part.startsWith("✗") && isEmptyDeductionPart(part))
+    );
+
+  if (parts.length === 0) return null;
 
   return (
     <div className="space-y-1.5 pt-0.5">
@@ -111,15 +132,10 @@ function renderChecklistFeedback(feedback: string) {
           );
         }
         if (part.startsWith("✗")) {
-          const isZero = ZERO_DEDUCTION_PATTERN.test(part);
           return (
             <p
               key={idx}
-              className={`rounded-md border px-2.5 py-1.5 text-[12px] leading-[1.5] ${
-                isZero
-                  ? "border-[#E4E2DC] bg-[#F5F3EE]/80 text-[#575550]"
-                  : "border-[#FECACA]/80 bg-[#FEF2F2]/80 text-[#991B1B]"
-              }`}
+              className="rounded-md border border-[#FECACA]/80 bg-[#FEF2F2]/80 px-2.5 py-1.5 text-[12px] leading-[1.5] text-[#991B1B]"
             >
               {part}
             </p>
@@ -183,6 +199,8 @@ export function GradeResultsSection({
   result,
   isTranslating = false,
   previousScore = null,
+  isEssayEdited = false,
+  onSelectNextSet,
 }: GradeResultsSectionProps) {
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -247,7 +265,51 @@ export function GradeResultsSection({
       </div>
 
       {/* 1. Score Hero Card */}
-      <div className="grid grid-cols-1 gap-6 rounded-xl border border-[#E4E2DC] bg-white p-5 sm:p-6 lg:grid-cols-[minmax(0,360px)_1fr] lg:gap-8">
+      <div className="space-y-3">
+        {isEssayEdited && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[12.5px] leading-[1.45] font-medium text-[#92400E]"
+          >
+            <AlertCircle
+              className="h-4 w-4 shrink-0 text-[#D97706]"
+              strokeWidth={2}
+            />
+            <span>
+              {
+                "You've edited your essay since the last evaluation. Grade again to see your updated score."
+              }
+            </span>
+          </div>
+        )}
+
+        {result.totalScore === 30 && (
+          <div className="flex flex-col gap-3 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex items-start gap-2.5 sm:items-center">
+              <Sparkles
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] sm:mt-0"
+                strokeWidth={2}
+              />
+              <p className="text-[13px] leading-[1.5] font-semibold text-[#065F46]">
+                Perfect 30/30 — You accurately reported all figures and maintained
+                formal academic style.
+              </p>
+            </div>
+            {onSelectNextSet && (
+              <button
+                type="button"
+                onClick={onSelectNextSet}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#141413] px-4 text-[12.5px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413]"
+              >
+                <span>Try Next Set</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-6 rounded-xl border border-[#E4E2DC] bg-white p-5 sm:p-6 lg:grid-cols-[minmax(0,360px)_1fr] lg:gap-8">
         {/* Left: Total Score + Estimated Level */}
         <div className="flex flex-col justify-between gap-4 border-b border-[#E4E2DC] pb-5 lg:border-r lg:border-b-0 lg:pr-8 lg:pb-0">
           <div>
@@ -311,6 +373,7 @@ export function GradeResultsSection({
             criterion={result.criteria.naturalnessGrammar}
             barColor="bg-[#D97706]"
           />
+        </div>
         </div>
       </div>
 

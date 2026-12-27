@@ -81,6 +81,7 @@ export function SimulatorClient({
   const [gradeError, setGradeError] = useState("");
   const [loadingStep, setLoadingStep] = useState(0);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
+  const [lastGradedEssay, setLastGradedEssay] = useState<string | null>(null);
   const [previousWritingScore, setPreviousWritingScore] = useState<number | null>(null);
   const [isMobileDataOpen, setIsMobileDataOpen] = useState(false);
 
@@ -161,6 +162,7 @@ export function SimulatorClient({
     setIsGrading(false);
     setIsRetranslating(false);
     setGradeResult(null);
+    setLastGradedEssay(null);
     setGradeError("");
     setPreviousWritingScore(null);
     setNotes("");
@@ -211,6 +213,7 @@ export function SimulatorClient({
     handleChangeEssay(activeWritingQuestion.sampleEssay);
     setActiveTab("answer");
     setGradeResult(null);
+    setLastGradedEssay(null);
   };
 
   const handleChangeFeedbackLanguage = async (nextLanguage: FeedbackLanguage) => {
@@ -279,6 +282,7 @@ export function SimulatorClient({
     setGradeError("");
     setLoadingStep(0);
     setGradeResult(null);
+    setLastGradedEssay(null);
 
     const t1 = window.setTimeout(() => setLoadingStep(1), 850);
     const t2 = window.setTimeout(() => setLoadingStep(2), 1700);
@@ -311,6 +315,7 @@ export function SimulatorClient({
       } catch {
         setPreviousWritingScore(null);
       }
+      setLastGradedEssay(submittedEssay);
       setGradeResult(graded);
 
       window.requestAnimationFrame(() => {
@@ -332,6 +337,25 @@ export function SimulatorClient({
       }
     }
   };
+
+  const currentWritingIndex = WRITING_QUESTIONS.findIndex(
+    (q) => q.id === activeWritingQuestion.id
+  );
+  const nextWritingSet =
+    currentWritingIndex >= 0 && currentWritingIndex < WRITING_QUESTIONS.length - 1
+      ? WRITING_SET_OPTIONS[currentWritingIndex + 1]
+      : null;
+  const isEssayEditedSinceGrade =
+    gradeResult !== null &&
+    lastGradedEssay !== null &&
+    essay !== lastGradedEssay;
+  const handleSelectNextWritingSet = nextWritingSet
+    ? () => {
+        handleSelectWritingSet(nextWritingSet.id);
+        setActiveTab("question");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    : undefined;
 
   return (
     <div className="min-h-screen bg-[#F5F3EE]">
@@ -663,6 +687,8 @@ export function SimulatorClient({
                 result={gradeResult}
                 isTranslating={isRetranslating}
                 previousScore={previousWritingScore}
+                isEssayEdited={isEssayEditedSinceGrade}
+                onSelectNextSet={handleSelectNextWritingSet}
               />
             ) : (
               <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">

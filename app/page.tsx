@@ -409,7 +409,7 @@ export default function HomePage() {
                         </div>
                       </div>
                       <span className="inline-flex shrink-0 items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669]">
-                        Level 5
+                        Level 6
                       </span>
                     </div>
 
