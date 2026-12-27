@@ -60,7 +60,7 @@ export function EbookUsageChart({
                 y1={y}
                 x2={chartRight}
                 y2={y}
-                stroke={isBaseline ? "#CBD5E1" : "#E5E7EB"}
+                stroke={isBaseline ? "#D5D2C9" : "#E4E2DC"}
                 strokeWidth={isBaseline ? 1.25 : 1}
                 strokeDasharray={isBaseline ? undefined : "4 4"}
               />
@@ -68,7 +68,7 @@ export function EbookUsageChart({
                 x={chartLeft - 10}
                 y={y + 4}
                 textAnchor="end"
-                fill="#6B7280"
+                fill="#575550"
                 fontSize="11"
                 fontWeight="500"
                 style={{ fontVariantNumeric: "tabular-nums" }}
@@ -155,7 +155,7 @@ export function EbookUsageChart({
                 x={cx}
                 y={y - 9}
                 textAnchor="middle"
-                fill={isLatest ? "#1D4ED8" : "#111827"}
+                fill={isLatest ? "#1D4ED8" : "#141413"}
                 fontSize={isLatest ? "15" : "13.5"}
                 fontWeight="700"
                 style={{ fontVariantNumeric: "tabular-nums" }}
@@ -169,7 +169,7 @@ export function EbookUsageChart({
                 x={cx}
                 y={chartBottom + 22}
                 textAnchor="middle"
-                fill={isLatest ? "#111827" : "#4B5563"}
+                fill={isLatest ? "#141413" : "#575550"}
                 fontSize="13"
                 fontWeight={isLatest ? "600" : "500"}
                 className="font-kr"
@@ -185,7 +185,7 @@ export function EbookUsageChart({
           x={chartLeft - 10}
           y={chartTop - 16}
           textAnchor="end"
-          fill="#9CA3AF"
+          fill="#8C8982"
           fontSize="10"
           fontWeight="500"
         >

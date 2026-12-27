@@ -25,9 +25,15 @@ const GRADING_STEPS = [
 
 type MobileTab = "question" | "answer";
 
-export function SimulatorClient() {
-  // Default active tab: Speaking (AI Voice)
-  const [activeMode, setActiveMode] = useState<SimulatorMode>("speaking");
+interface SimulatorClientProps {
+  initialMode?: SimulatorMode;
+}
+
+export function SimulatorClient({
+  initialMode = "speaking",
+}: SimulatorClientProps) {
+  // Default active tab comes from route query (?mode=speaking|writing)
+  const [activeMode, setActiveMode] = useState<SimulatorMode>(initialMode);
 
   // Writing timer
   const [secondsLeft, setSecondsLeft] = useState(INITIAL_SECONDS);
@@ -140,7 +146,7 @@ export function SimulatorClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB]">
+    <div className="min-h-screen bg-[#F5F3EE]">
       <ExamHeader
         activeMode={activeMode}
         onChangeMode={handleChangeMode}
@@ -153,26 +159,26 @@ export function SimulatorClient() {
       />
 
       {/* Mobile Mode Switcher (md:hidden) */}
-      <div className="sticky top-14 z-30 border-b border-[#E5E7EB] bg-white px-3 pt-2 pb-2 md:hidden">
+      <div className="sticky top-14 z-30 border-b border-[#E4E2DC] bg-[#F5F3EE]/95 px-3 pt-2 pb-2 backdrop-blur-sm md:hidden">
         <div
           role="tablist"
           aria-label="Exam mode switcher"
-          className="grid grid-cols-2 gap-1 rounded-lg bg-[#F3F4F6] p-1"
+          className="grid grid-cols-2 gap-1 rounded-lg bg-[#EAE7E0] p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeMode === "speaking"}
             onClick={() => handleChangeMode("speaking")}
-            className={`flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-[12px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#1D4ED8] ${
+            className={`flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-[12px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#141413] ${
               activeMode === "speaking"
-                ? "bg-white text-[#111827] shadow-xs"
-                : "text-[#6B7280] hover:text-[#111827]"
+                ? "bg-white text-[#141413] shadow-xs"
+                : "text-[#575550] hover:text-[#141413]"
             }`}
           >
             <Mic className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             <span className="truncate">Speaking</span>
-            <span className="shrink-0 rounded bg-[#1D4ED8] px-1 py-0.5 text-[9px] leading-none font-bold text-white uppercase">
+            <span className="shrink-0 rounded bg-[#141413] px-1 py-0.5 text-[9px] leading-none font-bold text-white uppercase">
               NEW
             </span>
           </button>
@@ -182,10 +188,10 @@ export function SimulatorClient() {
             role="tab"
             aria-selected={activeMode === "writing"}
             onClick={() => handleChangeMode("writing")}
-            className={`flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-[12px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#1D4ED8] ${
+            className={`flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-[12px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#141413] ${
               activeMode === "writing"
-                ? "bg-white text-[#111827] shadow-xs"
-                : "text-[#6B7280] hover:text-[#111827]"
+                ? "bg-white text-[#141413] shadow-xs"
+                : "text-[#575550] hover:text-[#141413]"
             }`}
           >
             <PenLine className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
@@ -195,21 +201,21 @@ export function SimulatorClient() {
       </div>
 
       {/* Mobile Panel Tab Switcher (lg:hidden) */}
-      <div className="border-b border-[#E5E7EB] bg-white px-3 py-2 lg:hidden">
+      <div className="border-b border-[#E4E2DC] bg-white px-3 py-2 lg:hidden">
         <div
           role="tablist"
           aria-label="Exam view switcher"
-          className="grid grid-cols-2 gap-1 rounded-lg bg-[#F3F4F6] p-1"
+          className="grid grid-cols-2 gap-1 rounded-lg bg-[#EAE7E0] p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "question"}
             onClick={() => setActiveTab("question")}
-            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#1D4ED8] ${
+            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#141413] ${
               activeTab === "question"
-                ? "bg-white text-[#111827] shadow-xs"
-                : "text-[#6B7280] hover:text-[#111827]"
+                ? "bg-white text-[#141413] shadow-xs"
+                : "text-[#575550] hover:text-[#141413]"
             }`}
           >
             <FileQuestion className="h-3.5 w-3.5" strokeWidth={2} />
@@ -221,10 +227,10 @@ export function SimulatorClient() {
             role="tab"
             aria-selected={activeTab === "answer"}
             onClick={() => setActiveTab("answer")}
-            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#1D4ED8] ${
+            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#141413] ${
               activeTab === "answer"
-                ? "bg-white text-[#111827] shadow-xs"
-                : "text-[#6B7280] hover:text-[#111827]"
+                ? "bg-white text-[#141413] shadow-xs"
+                : "text-[#575550] hover:text-[#141413]"
             }`}
           >
             {activeMode === "speaking" ? (
@@ -273,10 +279,10 @@ export function SimulatorClient() {
           <>
             {/* Mobile Writing format badge */}
             <div className="mb-3 flex items-center justify-between sm:hidden">
-              <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
+              <span className="inline-flex items-center rounded-full border border-[#E4E2DC] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#141413]">
                 {Q53_QUESTION.formatLabel}
               </span>
-              <span className="text-[11.5px] font-medium text-[#6B7280] tabular-nums">
+              <span className="text-[11.5px] font-medium text-[#575550] tabular-nums">
                 {Q53_QUESTION.points} pts · {Q53_QUESTION.minChars}–
                 {Q53_QUESTION.maxChars} chars
               </span>
@@ -320,7 +326,7 @@ export function SimulatorClient() {
             {gradeResult ? (
               <GradeResultsSection result={gradeResult} />
             ) : (
-              <footer className="mt-8 pb-4 text-center text-[12px] text-[#6B7280]">
+              <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
                 {gradeError ? <span role="alert">{gradeError}</span> :
                   "AI-estimated score for practice only. Not affiliated with NIIED."}
               </footer>

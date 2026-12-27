@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
   Clock,
   FileText,
@@ -46,70 +47,49 @@ export function ExamHeader({
   const isExpired = secondsLeft === 0;
 
   return (
-    <header className="sticky top-0 z-40 h-14 w-full border-b border-[#E5E7EB] bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 h-14 w-full border-b border-[#E4E2DC] bg-[#F5F3EE]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
         {/* Left: Logo */}
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
+        <Link
+          href="/"
+          aria-label="MARU. Home"
+          className="flex min-w-0 shrink-0 items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#141413]"
+        >
+          <span className="font-brand text-[19px] font-extrabold tracking-[-0.03em] text-[#141413] sm:text-[20px]">
+            MARU.
+          </span>
           <span
             aria-hidden="true"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#1D4ED8] text-white"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <rect x="2" y="2" width="5" height="12" rx="1" fill="currentColor" />
-              <rect
-                x="9"
-                y="2"
-                width="5"
-                height="5"
-                rx="1"
-                fill="currentColor"
-                fillOpacity="0.8"
-              />
-              <rect
-                x="9"
-                y="9"
-                width="5"
-                height="5"
-                rx="1"
-                fill="currentColor"
-                fillOpacity="0.55"
-              />
-            </svg>
+            className="hidden h-3.5 w-px bg-[#E4E2DC] lg:inline-block"
+          />
+          <span className="hidden truncate text-[11.5px] font-medium text-[#575550] lg:inline-block">
+            TOPIK Speaking &amp; IBT AI
           </span>
-          <span className="truncate text-[14px] font-semibold tracking-[-0.01em] text-[#111827] sm:text-[15px]">
-            TOPIK IBT Lab
-          </span>
-        </div>
+        </Link>
 
         {/* Center (md+): Segmented Mode Switcher */}
         <nav
           aria-label="Exam mode switcher"
-          className="hidden items-center rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-0.5 md:flex"
+          className="hidden items-center rounded-lg border border-[#E4E2DC] bg-[#EAE7E0] p-0.5 md:flex"
         >
           <button
             type="button"
             onClick={() => onChangeMode("speaking")}
             aria-pressed={activeMode === "speaking"}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#1D4ED8] ${
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#141413] ${
               activeMode === "speaking"
-                ? "bg-white text-[#111827] shadow-xs"
-                : "text-[#6B7280] hover:text-[#111827]"
+                ? "bg-white text-[#141413] shadow-xs"
+                : "text-[#575550] hover:text-[#141413]"
             }`}
           >
             <Mic
               className={`h-3.5 w-3.5 ${
-                activeMode === "speaking" ? "text-[#1D4ED8]" : "text-[#6B7280]"
+                activeMode === "speaking" ? "text-[#1D4ED8]" : "text-[#575550]"
               }`}
               strokeWidth={2}
             />
             <span>Speaking (AI Voice)</span>
-            <span className="rounded bg-[#1D4ED8] px-1.5 py-0.5 text-[9.5px] leading-none font-bold tracking-[0.03em] text-white uppercase">
+            <span className="rounded bg-[#141413] px-1.5 py-0.5 text-[9.5px] leading-none font-bold tracking-[0.03em] text-white uppercase">
               NEW
             </span>
           </button>
@@ -118,15 +98,15 @@ export function ExamHeader({
             type="button"
             onClick={() => onChangeMode("writing")}
             aria-pressed={activeMode === "writing"}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#1D4ED8] ${
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#141413] ${
               activeMode === "writing"
-                ? "bg-white text-[#111827] shadow-xs"
-                : "text-[#6B7280] hover:text-[#111827]"
+                ? "bg-white text-[#141413] shadow-xs"
+                : "text-[#575550] hover:text-[#141413]"
             }`}
           >
             <PenLine
               className={`h-3.5 w-3.5 ${
-                activeMode === "writing" ? "text-[#1D4ED8]" : "text-[#6B7280]"
+                activeMode === "writing" ? "text-[#141413]" : "text-[#575550]"
               }`}
               strokeWidth={2}
             />
@@ -141,7 +121,7 @@ export function ExamHeader({
               className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 transition-colors sm:gap-1.5 sm:px-2.5 ${
                 isUrgent || isExpired
                   ? "border-[#FECACA] bg-[#FEF2F2]"
-                  : "border-[#E5E7EB] bg-[#F8F9FB]"
+                  : "border-[#E4E2DC] bg-white"
               }`}
               role="timer"
               aria-live="off"
@@ -149,25 +129,25 @@ export function ExamHeader({
             >
               <Clock
                 className={`hidden h-3.5 w-3.5 lg:block ${
-                  isUrgent || isExpired ? "text-[#DC2626]" : "text-[#6B7280]"
+                  isUrgent || isExpired ? "text-[#DC2626]" : "text-[#575550]"
                 }`}
                 strokeWidth={2}
               />
               <span
                 className={`font-mono text-[12.5px] font-semibold tabular-nums tracking-tight sm:text-[13.5px] ${
-                  isUrgent || isExpired ? "text-[#DC2626]" : "text-[#111827]"
+                  isUrgent || isExpired ? "text-[#DC2626]" : "text-[#141413]"
                 }`}
               >
                 {formatTime(secondsLeft)}
               </span>
-              <div className="ml-0.5 flex items-center gap-0.5 border-l border-[#E5E7EB] pl-1">
+              <div className="ml-0.5 flex items-center gap-0.5 border-l border-[#E4E2DC] pl-1">
                 <button
                   type="button"
                   onClick={onToggleTimer}
                   disabled={isExpired}
                   aria-label={isRunning ? "Pause timer" : "Resume timer"}
                   title={isRunning ? "Pause timer" : "Resume timer"}
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#6B7280] transition-colors hover:bg-white hover:text-[#111827] focus-visible:outline-2 focus-visible:outline-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#575550] transition-colors hover:bg-[#F5F3EE] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#141413] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {isRunning ? (
                     <Pause className="h-3 w-3" strokeWidth={2} />
@@ -180,7 +160,7 @@ export function ExamHeader({
                   onClick={onResetTimer}
                   aria-label="Reset timer to 20:00"
                   title="Reset timer"
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#6B7280] transition-colors hover:bg-white hover:text-[#111827] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#575550] transition-colors hover:bg-[#F5F3EE] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#141413]"
                 >
                   <RotateCcw className="h-3 w-3" strokeWidth={2} />
                 </button>
@@ -192,9 +172,9 @@ export function ExamHeader({
             <button
               type="button"
               onClick={onTrySampleSpeaking}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[12px] font-medium text-[#111827] transition-colors hover:border-[#D1D5DB] hover:bg-[#F8F9FB] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1D4ED8] sm:px-3 sm:text-[13px]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-2.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] sm:px-3 sm:text-[13px]"
             >
-              <Headphones className="h-3.5 w-3.5 text-[#1D4ED8]" strokeWidth={2} />
+              <Headphones className="h-3.5 w-3.5 text-[#575550]" strokeWidth={2} />
               <span className="hidden lg:inline">Try Sample Speaking</span>
               <span className="lg:hidden">Sample</span>
             </button>
@@ -202,9 +182,9 @@ export function ExamHeader({
             <button
               type="button"
               onClick={onTrySampleWriting}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[12px] font-medium text-[#111827] transition-colors hover:border-[#D1D5DB] hover:bg-[#F8F9FB] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1D4ED8] sm:px-3 sm:text-[13px]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-2.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] sm:px-3 sm:text-[13px]"
             >
-              <FileText className="h-3.5 w-3.5 text-[#1D4ED8]" strokeWidth={2} />
+              <FileText className="h-3.5 w-3.5 text-[#575550]" strokeWidth={2} />
               <span className="hidden lg:inline">Try Sample Essay</span>
               <span className="lg:hidden">Sample</span>
             </button>

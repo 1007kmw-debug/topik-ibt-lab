@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_KR } from "next/font/google";
+import { Inter, Noto_Sans_KR, Syne, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -16,10 +16,25 @@ const notoSansKr = Noto_Sans_KR({
   display: "swap",
 });
 
+const syne = Syne({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  variable: "--font-syne",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "TOPIK IBT Lab — Speaking & Q53 Writing Simulator",
+  title: "MARU. — TOPIK Speaking & IBT AI",
   description:
-    "Practice TOPIK Speaking Task 4 (AI Voice) and TOPIK II IBT Q53 Writing (200–300 chars) with realistic exam timers, live tracking, and structured coaching feedback.",
+    "Practice the real 2027 TOPIK Speaking Task 6 and TOPIK II IBT Q53 Writing format in your browser and get instant AI rubric feedback with native Korean corrections.",
 };
 
 export default function RootLayout({
@@ -28,8 +43,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoSansKr.variable}`}>
-      <body className="min-h-screen bg-[#F8F9FB] font-sans text-[#111827] antialiased selection:bg-[#DBEAFE] selection:text-[#1E3A8A]">
+    <html
+      lang="en"
+      className={`${inter.variable} ${notoSansKr.variable} ${syne.variable} ${instrumentSerif.variable}`}
+    >
+      <body className="min-h-screen bg-[#F5F3EE] font-sans text-[#141413] antialiased selection:bg-[#141413] selection:text-[#F5F3EE]">
         {children}
       </body>
     </html>

@@ -47,9 +47,9 @@ export function WritingPanel({
   const minMarkerPct = (minTarget / SCALE_MAX) * 100;
   const maxMarkerPct = (maxTarget / SCALE_MAX) * 100;
 
-  let barColorClass = "bg-[#D1D5DB]";
-  let badgeClass = "border-[#E5E7EB] bg-[#F8F9FB] text-[#6B7280]";
-  let counterColorClass = "text-[#111827]";
+  let barColorClass = "bg-[#D5D2C9]";
+  let badgeClass = "border-[#E4E2DC] bg-[#F5F3EE] text-[#575550]";
+  let counterColorClass = "text-[#141413]";
   let statusText = `Target: ${minTarget}–${maxTarget} chars`;
 
   if (isUnder) {
@@ -72,29 +72,29 @@ export function WritingPanel({
   return (
     <section
       aria-label="Answer writing panel"
-      className="flex h-full flex-col rounded-xl border border-[#E5E7EB] bg-white"
+      className="flex h-full flex-col rounded-xl border border-[#E4E2DC] bg-white"
     >
       {/* Panel Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
-          <PenLine className="h-4 w-4 text-[#1D4ED8]" strokeWidth={2} />
-          <h2 className="text-[13.5px] font-semibold text-[#111827]">
+          <PenLine className="h-4 w-4 text-[#141413]" strokeWidth={2} />
+          <h2 className="text-[13.5px] font-semibold text-[#141413]">
             Your Response
           </h2>
-          <span className="hidden rounded border border-[#E5E7EB] bg-[#F8F9FB] px-1.5 py-0.5 text-[11px] font-medium text-[#6B7280] sm:inline-flex">
+          <span className="hidden rounded border border-[#E4E2DC] bg-[#F5F3EE] px-1.5 py-0.5 text-[11px] font-medium text-[#575550] sm:inline-flex">
             No title
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-[#6B7280]">
+          <span className="text-[12px] text-[#575550]">
             Include spaces (공백 포함)
           </span>
           {!isEmpty && !isGrading && (
             <button
               type="button"
               onClick={() => onChangeEssay("")}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-[#575550] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
               aria-label="Clear essay"
             >
               <Trash2 className="h-3 w-3" strokeWidth={2} />
@@ -116,7 +116,7 @@ export function WritingPanel({
           disabled={isGrading}
           spellCheck={false}
           placeholder="여기에 답안을 작성하세요. (제목은 쓰지 마세요.)&#10;&#10;예) 한국독서연구소에서 최근 5년간 한국 20대의 전자책 이용률 변화를 조사하였다. 그 결과에 따르면 2021년 28%였던 이용률은..."
-          className="font-kr min-h-[310px] w-full flex-1 resize-y rounded-lg border border-[#E5E7EB] bg-[#F8F9FB]/50 p-4 text-[16px] leading-[1.9] text-[#111827] transition-colors placeholder:text-[#9CA3AF] focus:border-[#1D4ED8] focus:bg-white focus:ring-2 focus:ring-[#1D4ED8]/15 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70 lg:min-h-[365px]"
+          className="font-kr min-h-[310px] w-full flex-1 resize-y rounded-lg border border-[#E4E2DC] bg-[#F5F3EE]/60 p-4 text-[16px] leading-[1.9] text-[#141413] transition-colors placeholder:text-[#8C8982] focus:border-[#141413] focus:bg-white focus:ring-2 focus:ring-[#141413]/10 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70 lg:min-h-[365px]"
         />
 
         {/* Character Counter & Threshold Progress Bar */}
@@ -128,7 +128,7 @@ export function WritingPanel({
               >
                 {charCount}
               </span>
-              <span className="text-[13px] font-medium text-[#6B7280] tabular-nums">
+              <span className="text-[13px] font-medium text-[#575550] tabular-nums">
                 / {maxTarget} chars
               </span>
             </div>
@@ -144,7 +144,7 @@ export function WritingPanel({
           </div>
 
           {/* Track with visible 200–300 optimal band */}
-          <div className="relative h-2 w-full overflow-visible rounded-full bg-[#F3F4F6]">
+          <div className="relative h-2 w-full overflow-visible rounded-full bg-[#EAE7E0]">
             {/* Subtle shaded optimal target zone (200–300) */}
             <div
               aria-hidden="true"
@@ -162,17 +162,17 @@ export function WritingPanel({
             {/* 200 and 300 tick markers */}
             <div
               aria-hidden="true"
-              className="absolute -top-0.5 h-3 w-[1.5px] bg-[#9CA3AF]"
+              className="absolute -top-0.5 h-3 w-[1.5px] bg-[#8C8982]"
               style={{ left: `${minMarkerPct}%` }}
             />
             <div
               aria-hidden="true"
-              className="absolute -top-0.5 h-3 w-[1.5px] bg-[#9CA3AF]"
+              className="absolute -top-0.5 h-3 w-[1.5px] bg-[#8C8982]"
               style={{ left: `${maxMarkerPct}%` }}
             />
           </div>
 
-          <div className="relative h-4 text-[10.5px] font-medium text-[#9CA3AF] tabular-nums">
+          <div className="relative h-4 text-[10.5px] font-medium text-[#8C8982] tabular-nums">
             <span className="absolute left-0">0</span>
             <span
               className="absolute -translate-x-1/2"
@@ -191,7 +191,7 @@ export function WritingPanel({
       </div>
 
       {/* Footer CTA */}
-      <div className="border-t border-[#E5E7EB] bg-[#F8F9FB]/60 px-4 py-3.5 sm:px-5">
+      <div className="border-t border-[#E4E2DC] bg-[#F5F3EE]/60 px-4 py-3.5 sm:px-5">
         {isGrading ? (
           <div
             className="flex flex-col gap-2.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3"
@@ -230,13 +230,13 @@ export function WritingPanel({
               type="button"
               onClick={onGrade}
               disabled={!canSubmit}
-              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF]"
+              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#141413] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] disabled:cursor-not-allowed disabled:bg-[#E4E2DC] disabled:text-[#8C8982]"
             >
               <span>Grade My Essay (Free)</span>
               <ArrowRight className="h-4 w-4" strokeWidth={2} />
             </button>
 
-            <div className="flex items-center justify-between text-[11.5px] text-[#6B7280]">
+            <div className="flex items-center justify-between text-[11.5px] text-[#575550]">
               {trimmedCount < MIN_SUBMIT_CHARS ? (
                 <span className="tabular-nums">
                   Write at least {MIN_SUBMIT_CHARS} characters to unlock grading (
@@ -247,7 +247,7 @@ export function WritingPanel({
                   Ready to evaluate · AI IBT report
                 </span>
               )}
-              <span className="hidden text-[#9CA3AF] sm:inline">
+              <span className="hidden text-[#8C8982] sm:inline">
                 AI practice scoring
               </span>
             </div>

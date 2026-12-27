@@ -437,42 +437,42 @@ export function SpeakingSimulator({
               : "hidden flex-col gap-4 lg:flex"
           }
         >
-          <div className="rounded-xl border border-[#E5E7EB] bg-white">
+          <div className="rounded-xl border border-[#E4E2DC] bg-white">
             {/* Metadata Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-md bg-[#111827] px-2 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-white tabular-nums">
+                <span className="inline-flex items-center rounded-md bg-[#141413] px-2 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-white tabular-nums">
                   TASK {question.taskNumber}
                 </span>
-                <span className="text-[12.5px] font-medium text-[#6B7280] tabular-nums">
+                <span className="text-[12.5px] font-medium text-[#575550] tabular-nums">
                   Prep {question.prepSeconds}s · Speak {question.speakSeconds}s
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
-                <Volume2 className="h-3 w-3" strokeWidth={2} />
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#E4E2DC] bg-[#F5F3EE] px-2.5 py-0.5 text-[11px] font-medium text-[#575550]">
+                <Volume2 className="h-3 w-3 text-[#141413]" strokeWidth={2} />
                 {question.taskTypeKo} · {question.taskTypeEn}
               </span>
             </div>
 
             {/* 2-Stage Timer Bar (Prep 01:10 -> Speak 01:20) */}
-            <div className="border-b border-[#E5E7EB] bg-[#F8F9FB] px-4 py-3.5 sm:px-5">
+            <div className="border-b border-[#E4E2DC] bg-[#F5F3EE] px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5 text-[12px] font-semibold">
                   <span
                     className={`rounded-md px-2 py-1 tabular-nums transition-colors ${
                       stage === "prep"
-                        ? "bg-[#111827] text-white"
-                        : "bg-white text-[#6B7280] ring-1 ring-[#E5E7EB]"
+                        ? "bg-[#141413] text-white"
+                        : "bg-white text-[#575550] ring-1 ring-[#E4E2DC]"
                     }`}
                   >
                     1. Prep {formatTimer(question.prepSeconds)}
                   </span>
-                  <ArrowRight className="h-3 w-3 text-[#9CA3AF]" strokeWidth={2} />
+                  <ArrowRight className="h-3 w-3 text-[#8C8982]" strokeWidth={2} />
                   <span
                     className={`rounded-md px-2 py-1 tabular-nums transition-colors ${
                       stage === "speak"
                         ? "bg-[#1D4ED8] text-white"
-                        : "bg-white text-[#6B7280] ring-1 ring-[#E5E7EB]"
+                        : "bg-white text-[#575550] ring-1 ring-[#E4E2DC]"
                     }`}
                   >
                     2. Speak {formatTimer(question.speakSeconds)}
@@ -484,7 +484,7 @@ export function SpeakingSimulator({
                     className={`h-3.5 w-3.5 ${
                       stage === "speak" && stageSecondsLeft <= 10
                         ? "text-[#DC2626]"
-                        : "text-[#6B7280]"
+                        : "text-[#575550]"
                     }`}
                     strokeWidth={2}
                   />
@@ -492,7 +492,7 @@ export function SpeakingSimulator({
                     className={`font-mono text-[16px] font-bold tabular-nums ${
                       stage === "speak" && stageSecondsLeft <= 10
                         ? "text-[#DC2626]"
-                        : "text-[#111827]"
+                        : "text-[#141413]"
                     }`}
                   >
                     {formatTimer(stageSecondsLeft)}
@@ -502,7 +502,7 @@ export function SpeakingSimulator({
                     onClick={() => setStageRunning((prev) => !prev)}
                     disabled={stage === "speak" && stageSecondsLeft === 0}
                     aria-label={stageRunning ? "Pause stage timer" : "Start stage timer"}
-                    className="ml-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="ml-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#E4E2DC] bg-white text-[#575550] transition-colors hover:bg-[#FAF9F6] hover:text-[#141413] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {stageRunning ? (
                       <Pause className="h-3.5 w-3.5" strokeWidth={2} />
@@ -515,7 +515,7 @@ export function SpeakingSimulator({
                     onClick={handleResetStageTimer}
                     aria-label="Reset prep timer"
                     title="Reset to 01:10 Prep"
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F3F4F6]"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#E4E2DC] bg-white text-[#575550] transition-colors hover:bg-[#FAF9F6] hover:text-[#141413]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
                   </button>
@@ -523,10 +523,10 @@ export function SpeakingSimulator({
               </div>
 
               <div className="mt-2.5 flex items-center gap-3">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E5E7EB]">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E4E2DC]">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      stage === "prep" ? "bg-[#111827]" : "bg-[#1D4ED8]"
+                      stage === "prep" ? "bg-[#141413]" : "bg-[#1D4ED8]"
                     }`}
                     style={{ width: `${stageProgressPct}%` }}
                   />
@@ -535,7 +535,7 @@ export function SpeakingSimulator({
                   <button
                     type="button"
                     onClick={handleSkipToSpeak}
-                    className="shrink-0 cursor-pointer text-[11.5px] font-semibold text-[#1D4ED8] hover:underline"
+                    className="shrink-0 cursor-pointer text-[11.5px] font-semibold text-[#141413] underline-offset-2 hover:underline"
                   >
                     Skip Prep
                   </button>
@@ -546,43 +546,43 @@ export function SpeakingSimulator({
             {/* Prompt Card */}
             <div className="space-y-4 p-4 sm:p-5">
               <div>
-                <h2 className="font-kr text-[17px] leading-snug font-bold text-[#111827] sm:text-[18px]">
+                <h2 className="font-kr text-[17px] leading-snug font-bold text-[#141413] sm:text-[18px]">
                   {question.titleKo}
                 </h2>
-                <p className="mt-1 text-[12.5px] text-[#6B7280]">
+                <p className="mt-1 text-[12.5px] text-[#575550]">
                   {question.titleEn}
                 </p>
               </div>
 
-              <div className="rounded-lg border border-[#D1D5DB] bg-[#F8F9FB] p-4">
-                <p className="font-kr text-[14.5px] leading-[1.75] text-[#111827]">
+              <div className="rounded-lg border border-[#D8D5CD] bg-[#F5F3EE] p-4">
+                <p className="font-kr text-[14.5px] leading-[1.75] text-[#141413]">
                   {question.scenarioKo}
                 </p>
-                <p className="font-kr mt-2.5 border-t border-[#E5E7EB] pt-2.5 text-[14.5px] leading-[1.75] font-medium text-[#111827]">
+                <p className="font-kr mt-2.5 border-t border-[#E4E2DC] pt-2.5 text-[14.5px] leading-[1.75] font-medium text-[#141413]">
                   {question.instructionKo}
                 </p>
               </div>
 
-              <p className="text-[12.5px] leading-[1.55] text-[#6B7280]">
+              <p className="text-[12.5px] leading-[1.55] text-[#575550]">
                 {question.instructionEn}
               </p>
 
               {/* Key Checkpoints */}
-              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3.5 sm:p-4">
-                <p className="mb-2.5 text-[11.5px] font-semibold tracking-[0.04em] text-[#6B7280] uppercase">
+              <div className="rounded-lg border border-[#E4E2DC] bg-white p-3.5 sm:p-4">
+                <p className="mb-2.5 text-[11.5px] font-semibold tracking-[0.04em] text-[#575550] uppercase">
                   Key Speaking Checkpoints
                 </p>
                 <ul className="space-y-2">
                   {question.checkpoints.map((cp, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F5F3EE] text-[11px] font-bold text-[#141413] ring-1 ring-[#E4E2DC] tabular-nums">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="font-kr text-[13.5px] font-semibold text-[#111827]">
+                        <p className="font-kr text-[13.5px] font-semibold text-[#141413]">
                           {cp.labelKo}
                         </p>
-                        <p className="text-[12px] text-[#6B7280]">{cp.labelEn}</p>
+                        <p className="text-[12px] text-[#575550]">{cp.labelEn}</p>
                       </div>
                     </li>
                   ))}
@@ -603,15 +603,15 @@ export function SpeakingSimulator({
           aria-label="Voice recording panel"
           className={
             activeMobileTab === "answer"
-              ? "flex h-full flex-col rounded-xl border border-[#E5E7EB] bg-white"
-              : "hidden h-full flex-col rounded-xl border border-[#E5E7EB] bg-white lg:flex"
+              ? "flex h-full flex-col rounded-xl border border-[#E4E2DC] bg-white"
+              : "hidden h-full flex-col rounded-xl border border-[#E4E2DC] bg-white lg:flex"
           }
         >
           {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] px-4 py-3 sm:px-5">
             <div className="flex items-center gap-2">
-              <Mic className="h-4 w-4 text-[#1D4ED8]" strokeWidth={2} />
-              <h2 className="text-[13.5px] font-semibold text-[#111827]">
+              <Mic className="h-4 w-4 text-[#141413]" strokeWidth={2} />
+              <h2 className="text-[13.5px] font-semibold text-[#141413]">
                 Your Spoken Response
               </h2>
             </div>
@@ -634,7 +634,7 @@ export function SpeakingSimulator({
                   <button
                     type="button"
                     onClick={handleLoadSample}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-2.5 py-1 text-[12px] font-semibold text-[#1D4ED8] ring-1 ring-[#BFDBFE] transition-colors hover:bg-[#EFF6FF]"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-2.5 py-1 text-[12px] font-semibold text-[#141413] ring-1 ring-[#E4E2DC] transition-colors hover:bg-[#F5F3EE]"
                   >
                     <Headphones className="h-3.5 w-3.5" strokeWidth={2} />
                     Try Sample Speaking Instead
@@ -644,7 +644,7 @@ export function SpeakingSimulator({
             )}
 
             {/* Central Recording Canvas */}
-            <div className="flex min-h-[290px] flex-1 flex-col items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8F9FB] px-4 py-8 text-center sm:px-6 lg:min-h-[340px]">
+            <div className="flex min-h-[290px] flex-1 flex-col items-center justify-center rounded-xl border border-[#E4E2DC] bg-[#F5F3EE] px-4 py-8 text-center sm:px-6 lg:min-h-[340px]">
               {isRecording ? (
                 <div className="flex w-full max-w-sm flex-col items-center gap-5">
                   <div className="inline-flex items-center gap-2 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1 text-[12px] font-semibold text-[#DC2626]">
@@ -671,15 +671,15 @@ export function SpeakingSimulator({
                     )}
                   </div>
 
-                  <div className="font-mono text-[32px] font-bold tracking-tight text-[#111827] tabular-nums">
+                  <div className="font-mono text-[32px] font-bold tracking-tight text-[#141413] tabular-nums">
                     {formatTimer(recordedSeconds)}
-                    <span className="text-[18px] font-medium text-[#9CA3AF]">
+                    <span className="text-[18px] font-medium text-[#8C8982]">
                       {" "}
                       / {formatTimer(question.speakSeconds)}
                     </span>
                   </div>
 
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E4E2DC]">
                     <div
                       className="h-full rounded-full bg-[#DC2626] transition-all duration-300"
                       style={{ width: `${recordProgressPct}%` }}
@@ -689,7 +689,7 @@ export function SpeakingSimulator({
                   <button
                     type="button"
                     onClick={stopRecording}
-                    className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#DC2626] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#B91C1C]"
+                    className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#DC2626] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#B91C1C]"
                   >
                     <Square className="h-3.5 w-3.5 fill-current" />
                     Stop Recording
@@ -704,14 +704,14 @@ export function SpeakingSimulator({
                       : "Recording Captured"}
                   </div>
 
-                  <div className="font-mono text-[28px] font-bold tracking-tight text-[#111827] tabular-nums">
+                  <div className="font-mono text-[28px] font-bold tracking-tight text-[#141413] tabular-nums">
                     {formatTimer(recordedSeconds)}
-                    <span className="ml-1.5 font-sans text-[13px] font-medium text-[#6B7280]">
+                    <span className="ml-1.5 font-sans text-[13px] font-medium text-[#575550]">
                       {usedSampleAudio ? "demo length" : "recorded"}
                     </span>
                   </div>
 
-                  <div className="w-full rounded-xl border border-[#E5E7EB] bg-white p-3.5">
+                  <div className="w-full rounded-xl border border-[#E4E2DC] bg-white p-3.5">
                     <audio
                       controls
                       src={audioUrl}
@@ -719,7 +719,7 @@ export function SpeakingSimulator({
                       aria-label="Spoken response playback"
                     />
                     {usedSampleAudio && (
-                      <p className="mt-2 text-[11.5px] text-[#6B7280]">
+                      <p className="mt-2 text-[11.5px] text-[#575550]">
                         The sample chime stays in your browser. The report uses
                         the Level 4 sample transcript.
                       </p>
@@ -731,7 +731,7 @@ export function SpeakingSimulator({
                       type="button"
                       onClick={handleStartRecording}
                       disabled={isGrading}
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-[12.5px] font-semibold text-[#111827] transition-colors hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E4E2DC] bg-white px-4 text-[12.5px] font-semibold text-[#141413] transition-colors hover:border-[#141413]/40 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Mic className="h-3.5 w-3.5 text-[#1D4ED8]" strokeWidth={2} />
                       {usedSampleAudio ? "Record My Own" : "Re-record"}
@@ -740,7 +740,7 @@ export function SpeakingSimulator({
                       type="button"
                       onClick={handleResetRecording}
                       disabled={isGrading}
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3 text-[12.5px] font-medium text-[#6B7280] transition-colors hover:bg-white hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-3 text-[12.5px] font-medium text-[#575550] transition-colors hover:bg-white hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
                       Clear
@@ -760,10 +760,10 @@ export function SpeakingSimulator({
                   </button>
 
                   <div className="space-y-1">
-                    <p className="text-[16px] font-semibold text-[#111827]">
+                    <p className="text-[16px] font-semibold text-[#141413]">
                       Ready to record your answer
                     </p>
-                    <p className="text-[13px] leading-[1.55] text-[#6B7280]">
+                    <p className="text-[13px] leading-[1.55] text-[#575550]">
                       Speak naturally in Korean for up to 80 seconds. Your audio
                       is sent to our AI grading engine when you request grading.
                     </p>
@@ -772,26 +772,26 @@ export function SpeakingSimulator({
                   <button
                     type="button"
                     onClick={handleStartRecording}
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#111827] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#1F2937]"
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#141413] px-6 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#2C2C2A]"
                   >
                     <Mic className="h-4 w-4" strokeWidth={2} />
                     Record Answer
                   </button>
 
                   <div className="flex w-full items-center gap-3 pt-1">
-                    <span className="h-px flex-1 bg-[#E5E7EB]" />
-                    <span className="text-[11px] font-medium text-[#9CA3AF]">
+                    <span className="h-px flex-1 bg-[#E4E2DC]" />
+                    <span className="text-[11px] font-medium text-[#8C8982]">
                       NO MIC?
                     </span>
-                    <span className="h-px flex-1 bg-[#E5E7EB]" />
+                    <span className="h-px flex-1 bg-[#E4E2DC]" />
                   </div>
 
                   <button
                     type="button"
                     onClick={handleLoadSample}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-4 text-[12.5px] font-semibold text-[#1D4ED8] transition-colors hover:border-[#BFDBFE] hover:bg-[#EFF6FF]"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E4E2DC] bg-white px-4 text-[12.5px] font-semibold text-[#141413] transition-colors hover:border-[#141413]/40"
                   >
-                    <Headphones className="h-3.5 w-3.5" strokeWidth={2} />
+                    <Headphones className="h-3.5 w-3.5 text-[#575550]" strokeWidth={2} />
                     Try Sample Speaking (1-Click Demo)
                   </button>
                 </div>
@@ -799,7 +799,7 @@ export function SpeakingSimulator({
             </div>
 
             {/* Footer tips */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#6B7280]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#575550]">
               <span>Recommended: 60–80s response · Formal -ㅂ니다/습니다</span>
               <span className="tabular-nums">
                 Max recording: {formatTimer(question.speakSeconds)}
@@ -808,7 +808,7 @@ export function SpeakingSimulator({
           </div>
 
           {/* CTA Footer */}
-          <div className="border-t border-[#E5E7EB] bg-[#F8F9FB]/60 px-4 py-3.5 sm:px-5">
+          <div className="border-t border-[#E4E2DC] bg-[#F5F3EE]/60 px-4 py-3.5 sm:px-5">
             {isGrading ? (
               <div
                 className="flex flex-col gap-2.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3"
@@ -848,13 +848,13 @@ export function SpeakingSimulator({
                   type="button"
                   onClick={handleGradeSpeaking}
                   disabled={!audioUrl || isRecording}
-                  className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF]"
+                  className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#141413] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] disabled:cursor-not-allowed disabled:bg-[#E4E2DC] disabled:text-[#8C8982]"
                 >
                   <span>Grade My Speaking (Free)</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </button>
 
-                <div className="flex items-center justify-between text-[11.5px] text-[#6B7280]">
+                <div className="flex items-center justify-between text-[11.5px] text-[#575550]">
                   {audioUrl ? (
                     <span className="text-[#059669]">
                       {usedSampleAudio ? "Sample coaching report" : "Audio ready · AI coaching report"}
@@ -865,7 +865,7 @@ export function SpeakingSimulator({
                       unlock
                     </span>
                   )}
-                  <span className="hidden text-[#9CA3AF] sm:inline">
+                  <span className="hidden text-[#8C8982] sm:inline">
                     {usedSampleAudio ? "Demo preview" : "AI voice grading"}
                   </span>
                 </div>
@@ -879,7 +879,7 @@ export function SpeakingSimulator({
       {result ? (
         <SpeakingResultsSection result={result} />
       ) : (
-        <footer className="mt-8 pb-4 text-center text-[12px] text-[#6B7280]">
+        <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
           AI-estimated score for practice only. Not affiliated with NIIED.
         </footer>
       )}
