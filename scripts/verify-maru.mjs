@@ -274,9 +274,8 @@ for (const q of speaking) {
   const { prompt } = prompts.at(-1);
   assert.ok(prompt.includes(JSON.stringify(q.prompt)));
   assert.ok(!prompt.includes(q.sampleTranscript));
-  assert.match(prompt, /at most 45\/70/);
-  for (const issue of ["단점 있어요", "직원 있으면", "늙은 아저씨들", "short, undeveloped"]) {
-    assert.ok(prompt.includes(issue));
+  for (const criterion of ["의견 제시하기", "발화 전달력", "내용 및 과제 수행", "언어 사용", "반말"]) {
+    assert.ok(prompt.includes(criterion), criterion);
   }
   assert.deepEqual(result.coachingItems.map(item => item.id), ["spk-pronunciation", "spk-fluency", "spk-grammar"]);
 }
@@ -356,44 +355,23 @@ for (const [score, level] of [
 }
 console.log("PASS  Writing and Speaking level boundaries despite conflicting model levels");
 
+// A register error is already reflected in the rubric. The transcript must not trigger another loss.
 const delivery = { met: ["Clear speech"], deductions: [{ reason: "Uneven delivery", points: 10 }] };
-function speakingCriteria(loss) {
-  return {
+const mixed = await withEvidence(record, audio("task6-kiosk", "en", "mixed-register"), {
+  recognizedTranscript: speech + " 정말 편해.",
+  criteria: {
     pronunciationClarity: delivery, fluencyPauses: delivery,
     contentGrammar: {
-      met: ["Explains a benefit", "Consistent formal register"],
-      deductions: loss ? [{ reason: "Limited support", points: loss }] : [],
+      met: ["Content & task: Explains a benefit"],
+      deductions: [{ reason: "Language: Inconsistent register", points: 8 }],
     },
-  };
-}
-for (const ending of ["편해.", "준비해!", "돼.", "좋아?", "있어.", "없어。", "그럴 거야", "그래야 돼\n그래서 찬성합니다."]) {
-  const result = await withEvidence(record, audio("task6-kiosk", "en", "casual-" + ending), {
-    recognizedTranscript: speech + " " + ending, criteria: speakingCriteria(2),
-  });
-  const content = result.criteria.contentGrammar;
-  assert.equal(content.score, 45, ending);
-  assert.match(content.feedback, /Limited support \(-2 pt\).*casual sentence ending .* \(-23 pt\)/);
-  assert.doesNotMatch(content.feedback, /formal register/);
-  assert.equal(result.totalScore, 155);
-  assert.equal(result.estimatedLevel, "Level 5");
-}
-for (const loss of [0, 25, 32]) {
-  const result = await withEvidence(record, audio("task6-remote", "en", "loss-" + loss), {
-    recognizedTranscript: "집이 편해. " + speech, criteria: speakingCriteria(loss),
-  });
-  const content = result.criteria.contentGrammar;
-  assert.equal(content.score, Math.min(45, 70 - loss));
-  assert.equal([...content.feedback.matchAll(/\(-(\d+) pt\)/g)].reduce((sum, m) => sum + Number(m[1]), 0), 70 - content.score);
-  assert.doesNotMatch(content.feedback, /\(-0 pt\)/);
-}
-const polite = await withEvidence(record, audio("task6-early-edu", "en", "polite"), {
-  recognizedTranscript: speech + " 편해요. 도움이 돼요. 배워야\n합니다. “좋아.”라고 말했습니다. 좋아…요. 아이를 위해 노력합니다.",
-  criteria: speakingCriteria(2),
+  },
 });
-assert.equal(polite.criteria.contentGrammar.score, 68);
-assert.equal(polite.totalScore, 178);
-assert.equal(polite.estimatedLevel, "Level 6");
-console.log("PASS  Speaking casual endings, quoted and polite speech, deductions, total and level after cap");
+assert.equal(mixed.criteria.contentGrammar.score, 62);
+assert.match(mixed.criteria.contentGrammar.feedback, /✗ Deductions: Language: Inconsistent register \(-8 pt\)$/);
+assert.equal(mixed.totalScore, 172);
+assert.equal(mixed.estimatedLevel, "Level 6");
+console.log("PASS  Speaking register deduction counted once in the checklist, total and level");
 
 for (const q of speaking) {
   const result = await withEvidence(record, audio(q.id, "en", "demo-cards"), {

@@ -37,25 +37,23 @@ function rubric(set: SpeakingSet) {
 Transcribe ONLY audible Korean speech verbatim including hesitations. Never infer speech from the prompt.
 Keep omitted particles, casual endings and word choice intact. Punctuate complete utterances.
 For silence, noise or no recognizable Korean speech return only {"recognizedTranscript":""}.
-Evaluate three domains from audible evidence. Use short localized checklist fragments, never free prose.
-Delivery (발화 전달력): pronunciationClarity /65 for articulation, final consonants, intonation and
-intelligibility; fluencyPauses /65 for pace, continuity, fillers and phrasing.
-Content and task completion (내용 및 과제 수행): check benefits, drawbacks, a reasoned opinion and
-a practical direction against the question. Language use (언어 사용): vocabulary, grammar and register.
-Combine content and language into contentGrammar /70, assessing both separately in its checklist.
-Apply these MARU Task 6 practice anchors strictly. Start from the evidence, not a presumption of
-full marks. For 60–70 require a developed, coherent position, specific support and a workable
-proposal, varied accurate grammar, precise vocabulary and consistent formal speech.
-For ANY of the following, contentGrammar must be at most 45/70 (deduct at least 25 points):
-- Casual sentence endings (편해, 돼, 좋아, 있어, 없어, 거야) or mixing 반말 with polite speech.
-- Missing necessary particles (단점 있어요, 직원 있으면) or awkward fragments.
-- A very short, undeveloped answer or a list of repetitive simple sentences without support.
-- Inappropriate or disrespectful wording such as 늙은 아저씨들.
-Use 40–45 for one such weakness in an otherwise developed response, 30–39 for several or
-repeated weaknesses, and below 30 for severely incomplete or off-topic speech. Never inflate
-weak content for clear pronunciation. Judge actual speech, not recording length or silence.
-Do not confuse quoted dialogue, polite -요 or connective endings with casual sentence endings.
-Justify each loss with distinct evidence. Check that the deduction sum enforces the band.
+Apply the NIIED TOPIK Speaking assessment criteria to Task 6 (의견 제시하기).
+Evaluate the whole response using audible evidence in three domains:
+- Delivery (발화 전달력): judge pronunciation and intonation accuracy, articulation and clarity.
+  Assess natural speech rate and fluency, including phrasing, pauses and disruptive hesitations.
+- Content and task completion (내용 및 과제 수행): for this advanced (5–6급) opinion task on
+  a social issue, check how fully and appropriately the speaker addresses the actual question
+  and its checkpoints. Assess relevance, development and coherent organization of the position,
+  supporting reasons or examples, and a practical alternative or solution.
+- Language use (언어 사용): assess the range, richness and precision of vocabulary and expressions,
+  grammatical accuracy including particles, and register appropriate to a formal presentation.
+  Deduct for inappropriate shifts into 반말 or inconsistent formality in the speaker's own voice.
+  Distinguish quoted dialogue, polite endings and connective forms from actual register errors.
+Weigh each issue by frequency, severity and impact on communication. Justify deductions with
+specific evidence, without counting the same issue twice or assigning a fixed penalty for a word.
+Map these judgments to MARU's practice scores: pronunciationClarity /65 and fluencyPauses /65
+for delivery, and contentGrammar /70 for content and language, assessed separately in its checklist.
+Use short checklist fragments.
 Each criterion is {"met":string[],"deductions":[{"reason":string,"points":integer}]}.
 The server formats the checklist from these two arrays. Prefix each contentGrammar
 item with the localized equivalent of Content & task or Language. Give concrete examples or missing checkpoints.
@@ -106,28 +104,12 @@ function gradeOnce(
   return pending;
 }
 
-function casualEnding(transcript: string) {
-  // Only inspect terminal words in the speaker's own voice, not reported speech.
-  const speech = transcript.normalize("NFC")
-    .replace(/“[^”]*”|‘[^’]*’|"[^"]*"|'[^']*'|「[^」]*」/gu, " ")
-    // A transcribed pause can split a polite ending (편해…요) or an auxiliary (해야 ↵ 합니다).
-    .replace(/(?:\.{2,}|…+|\r?\n)\s*(?=요(?:\s|[.!?。！？…]|$)|합니다|됩니다)/gu, " ");
-  const words = speech.match(/[가-힣]+(?=[ \t]*(?:[.!?。！？…]|\r?\n|$))/gu) ?? [];
-  return words.find(word =>
-    !/(?:분야|시야|심야)$/.test(word) &&
-    !/^(?:올해|새해|매해|이해|오해|피해|위해|대해|통해|비해)$/.test(word) &&
-    /(?:해|돼|야|좋아|있어|없어|같아|맞아|많아|싫어|쉬워|어려워|했어|됐어|겠어|잖아|거든)$/.test(word)
-  );
-}
-
-function speakingCheck(value: unknown, domain: string, maximum: number, t: typeof english, informal?: string) {
+function speakingCheck(value: unknown, domain: string, maximum: number, t: typeof english) {
   const item = object(value, domain);
   if (!Array.isArray(item.met) || !Array.isArray(item.deductions)) {
     throw new Error("Invalid checklist: " + domain);
   }
-  const met = item.met.map(entry => text(entry, domain))
-    .filter(entry => !informal || !/\b(?:formal|polite|register|honorifics?)\b/i.test(entry))
-    .join(", ") || t.none;
+  const met = item.met.map(entry => text(entry, domain)).join(", ") || t.none;
   let remaining = maximum;
   const losses = item.deductions.map(entry => {
     const loss = object(entry, domain);
@@ -135,11 +117,6 @@ function speakingCheck(value: unknown, domain: string, maximum: number, t: typeo
     remaining -= points;
     return `${text(loss.reason, domain)} (-${points}${t.pt})`;
   });
-  // Charge only the gap to the ceiling. Existing stricter deductions stand.
-  if (informal && remaining > 45) {
-    losses.push(`Language: casual sentence ending “${informal}” (-${remaining - 45}${t.pt})`);
-    remaining = 45;
-  }
   return {
     score: remaining,
     feedback: `✓ ${t.met}: ${domain} — ${met} | ✗ ${t.deductions}: ${losses.join(", ") || t.none}`,
@@ -285,13 +262,12 @@ Before returning JSON, check every tip and checklist item and rewrite any noncom
   if (typeof transcript !== "string") throw new Error("recognizedTranscript: expected string");
   if (!/[가-힣]/.test(transcript)) throw new NoSpeech();
   const c = object(data.criteria, "criteria");
-  const informal = casualEnding(transcript);
   const criteria = {
     pronunciationClarity: criterion(speakingCheck(c.pronunciationClarity, t.pronunciation, 65, t),
       "pronunciation_clarity", t.clarity, "발음 및 명료도", 65),
     fluencyPauses: criterion(speakingCheck(c.fluencyPauses, t.fluency, 65, t),
       "fluency_pauses", t.pauses, "유창성 및 휴지", 65),
-    contentGrammar: criterion(speakingCheck(c.contentGrammar, t.content, 70, t, informal),
+    contentGrammar: criterion(speakingCheck(c.contentGrammar, t.content, 70, t),
       "content_grammar", t.grammar, "내용 및 문법", 70),
   };
   const answer = object(data.modelAnswer, "modelAnswer");
