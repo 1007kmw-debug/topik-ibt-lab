@@ -38,7 +38,10 @@ Award zero for no relevant evidence. Each criterion must be {"score":integer,"fe
 Return {estimatedLevel:string,summary:string,criteria:{taskCompletion,structure,naturalnessGrammar},
 corrections:[{category:string,original:string,corrected:string,explanation:string}],
 modelAnswer:{text:string}}. Quote exact contiguous original essay spans. Use [] if no errors.
-Write an original 200–300 character Korean model answer without a title.`;
+Write an original 200–300 character Korean model answer without a title.
+Never write ungrammatical Korean grammar patterns in English explanations (for example, always write '-기 때문이다', never '기 때문에 이다').
+Every concrete language error explicitly mentioned in the summary or criteria feedback must be included in corrections.
+Ensure modelAnswer reads cleanly without repeating the same time phrase (such as '5년간') twice in one sentence.`;
 
 export async function POST(request: Request) {
   const limited = rateLimit(request);

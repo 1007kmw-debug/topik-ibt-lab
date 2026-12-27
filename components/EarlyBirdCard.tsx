@@ -51,19 +51,15 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
             </span>
 
             <h3 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-white sm:text-[26px]">
-              <span className="tabular-nums">$29</span> Early-Bird{" "}
+              <span className="tabular-nums">$29</span> Early-Bird One-Time Pass{" "}
               <span className="text-[16px] font-medium text-[#A8A49C] line-through tabular-nums sm:text-[18px]">
-                (Reg. $39)
-              </span>{" "}
-              <span className="block text-[17px] font-medium text-[#D6D3CB] sm:mt-1 sm:text-[18px]">
-                — 10 full IBT sets + AI Speaking Grader
+                Reg. $39
               </span>
             </h3>
 
             <p className="max-w-lg text-[13.5px] leading-[1.6] text-[#A8A49C]">
-              Lock in early access to realistic 2027 TOPIK IBT mock exams for
-              Writing (Q51–Q54), instant bilingual rubric feedback, and priority
-              access when Speaking launches.
+              No subscription — unlock 10 full TOPIK Speaking mock sets (Tasks 1–6),
+              10 IBT Writing sets, and detailed native rubric feedback.
             </p>
           </div>
 

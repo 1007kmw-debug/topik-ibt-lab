@@ -767,6 +767,9 @@ export function SpeakingSimulator({
                       Speak naturally in Korean for up to 80 seconds. Your audio
                       is sent to our AI grading engine when you request grading.
                     </p>
+                    <p className="text-[12px] leading-[1.5] text-[#575550]">
+                      Audio is processed in real time and never stored.
+                    </p>
                   </div>
 
                   <button

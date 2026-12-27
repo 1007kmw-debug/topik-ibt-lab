@@ -83,6 +83,16 @@ export function SimulatorClient({
   const handleChangeMode = (mode: SimulatorMode) => {
     setActiveMode(mode);
     setActiveTab("question");
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.pathname = "/practice";
+      url.searchParams.set("mode", mode);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`
+      );
+    }
   };
 
   const handleToggleTimer = () => {
