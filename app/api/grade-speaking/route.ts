@@ -54,6 +54,8 @@ Selected prompt: ${JSON.stringify(question)}
 Never substitute the topic of the recording for the selected prompt. Check relevance before
 awarding task credit. Mark offTopic true only when clearly unrelated, not for a paraphrase,
 a weak answer or an incomplete response. Unrelated Korean is still speech: transcribe it.
+Do not insert words from the question into the transcript. Even for off-topic speech provide
+coaching grounded in what was actually heard. The server handles task non-completion.
 Transcribe ONLY audible Korean speech verbatim including hesitations. Never infer speech from the prompt.
 Keep omitted particles, casual endings and word choice intact. Punctuate complete utterances.
 For silence, noise or no recognizable Korean speech return only {"recognizedTranscript":""}.
@@ -232,9 +234,10 @@ function excerptKey(value: string) {
 
 function phrasing(original: string) {
   const words = original.split(/\s+/);
-  if (words.length < 2) return original + " ↘";
-  const boundary = words.findIndex(word => /(?:은|는|고|면|지만|서|데|,)$/.test(word));
-  words.splice(boundary >= 0 && boundary < words.length - 1 ? boundary + 1 : 1, 0, "/");
+  const boundary = words.slice(0, -1).findIndex(word => /(?:은|는|이|가|고|면|지만|서|데|,)$/.test(word));
+  // Practise a pause after the whole chunk rather than forcing a break inside it.
+  if (boundary < 0) return original + " /";
+  words.splice(boundary + 1, 0, "/");
   return words.join(" ");
 }
 
@@ -249,8 +252,7 @@ function pronunciationGuide(original: string) {
   };
   return {
     improved: phrasing(original),
-    tip: original.includes(" ") ? "Practise a brief pause at / and keep each group clear."
-      : "Practise a gentle fall in pitch at the end of a statement.",
+    tip: "Practise slowly, pause briefly at /, and articulate each syllable clearly.",
   };
 }
 
@@ -307,7 +309,7 @@ function coachingItems(raw: unknown, transcript: string) {
   if (!first.has("Fluency")) {
     for (const phrase of sentences) {
       if (!/\s/.test(phrase)) continue;
-      add("Fluency", phrase, phrasing(phrase), "Try a brief pause at / to separate the two groups.");
+      add("Fluency", phrase, phrasing(phrase), "Pause briefly at / and keep a steady pace.");
       if (first.has("Fluency")) break;
     }
   }
@@ -392,15 +394,17 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
   const transcript = raw.trim().normalize("NFC");
   if (!/[가-힣]/.test(transcript)) throw new NoSpeech();
   const speech = excerptKey(transcript);
-  const c = object(data.criteria, "criteria");
-  const pronunciationClarity = criterion(speakingCheck(c.pronunciationClarity, t.pronunciation, 65, speech),
-    "pronunciation_clarity", t.clarity, "발음 및 명료도", 65);
-  const fluencyPauses = criterion(speakingCheck(c.fluencyPauses, t.fluency, 65, speech),
-    "fluency_pauses", t.pauses, "유창성 및 휴지", 65);
   const contentKey = question.id + ":" + transcript.replace(/\s+/gu, " ");
   const prior = contentGrades.get(contentKey);
   const offTopic = prior?.offTopic ?? isOffTopic(question.id, transcript, data.offTopic);
-  // No credit in the combined practice domain for an unrelated task. Delivery stays independent.
+  // MARU treats a clearly unrelated response as a non-attempt, while still coaching the speech.
+  // Do not report delivery errors or require numeric evidence for an unscored attempt.
+  const c = offTopic ? {} : object(data.criteria, "criteria");
+  const unscored = { score: 0, feedback: "✗ Off-topic: No delivery credit because the selected task was not attempted." };
+  const pronunciationClarity = criterion(offTopic ? unscored : speakingCheck(c.pronunciationClarity, t.pronunciation, 65, speech),
+    "pronunciation_clarity", t.clarity, "발음 및 명료도", 65);
+  const fluencyPauses = criterion(offTopic ? unscored : speakingCheck(c.fluencyPauses, t.fluency, 65, speech),
+    "fluency_pauses", t.pauses, "유창성 및 휴지", 65);
   const contentGrammar = prior?.contentGrammar ?? criterion(offTopic
     ? { score: 0, feedback: "✗ " + offTopicReason + " (-70 pt)" }
     : speakingCheck(c.contentGrammar, t.content, 70, speech),
@@ -416,7 +420,7 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
   const modelAnswer = !offTopic && typeof answer.text === "string" && /[가-힣]/.test(answer.text) && typeof duration === "number"
       && Number.isFinite(duration) && duration >= 1 && duration <= question.speakSeconds
     ? { text: answer.text.trim(), estimatedSeconds: Math.round(duration) } : question.demoResult.modelAnswer;
-  const summary = offTopic ? offTopicReason + ". Please respond to “" + question.titleKo + "”."
+  const summary = offTopic ? offTopicReason + ". No task credit was awarded. Use the delivery tips and try “" + question.titleKo + "” again."
     : !prior && typeof data.summary === "string" && data.summary.trim() && supported(data.summary, speech)
       ? data.summary.trim() : "Review your delivery and the task checklist below, then practise the highlighted phrases.";
   const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);

@@ -431,15 +431,30 @@ for (const [i, selected] of speaking.entries()) {
   assert.match(result.criteria.contentGrammar.feedback, /Off-topic: Response does not address the selected prompt \(-70 pt\)/);
   assert.doesNotMatch(result.summary, /requirements met/);
   assert.equal(result.modelAnswer.text, selected.modelAnswer);
-  assert.equal(result.totalScore, 126);
-  assert.equal(result.estimatedLevel, "Level 4");
+  assert.equal(result.totalScore, 0);
+  assert.equal(result.estimatedLevel, "Below Level 1");
+  assert.equal(result.recognizedTranscript, source.sampleTranscript);
+  assert.deepEqual(result.coachingItems.map(item => item.improved), source.demoResult.coachingItems.map(item => item.improved));
+  for (const deliveryScore of [result.criteria.pronunciationClarity, result.criteria.fluencyPauses]) {
+    assert.equal(deliveryScore.score, 0);
+    assert.match(deliveryScore.feedback, /Off-topic: No delivery credit/);
+  }
 }
+// Even 65 + 65 in delivery must not yield Level 5 for a different question.
+const perfectDelivery = { met: ["Clear and fluent"], deductions: [] };
+const wrongPrompt = await withEvidence(record, audio("task6-remote", "en", "perfect-delivery"), {
+  recognizedTranscript: speech, offTopic: false,
+  criteria: { pronunciationClarity: perfectDelivery, fluencyPauses: perfectDelivery, contentGrammar: perfectDelivery },
+});
+assert.equal(wrongPrompt.totalScore, 0);
+assert.equal(wrongPrompt.estimatedLevel, "Below Level 1");
+assert.equal(wrongPrompt.coachingItems.length, 3);
 const paraphrase = await withEvidence(record, audio("task6-remote", "en", "paraphrase"), {
   recognizedTranscript: "사무실에 가지 않으면 아이를 돌볼 시간이 늘어납니다. 동료와 화상 회의를 하면 소통에 도움이 됩니다.",
 });
 assert.equal(paraphrase.criteria.contentGrammar.score, 68);
 const unrelated = await withEvidence(record, audio("task6-remote", "en", "unrelated"), {
-  recognizedTranscript: "저는 어제 야구를 봤습니다.", offTopic: true,
+  recognizedTranscript: "저는 어제 야구를 봤습니다.", offTopic: true, criteria: undefined,
 });
 assert.match(unrelated.criteria.contentGrammar.feedback, /Off-topic/);
 console.log("PASS  Wrong topic across all three prompts, semantic mismatch and an indirect on-topic answer");
