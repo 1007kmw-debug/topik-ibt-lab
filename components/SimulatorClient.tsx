@@ -10,10 +10,7 @@ import {
 } from "lucide-react";
 import type { GradeResult } from "@/types/grade";
 import { post } from "@/lib/post";
-import {
-  Q53_QUESTION,
-  SAMPLE_ESSAY,
-} from "@/data/mockQuestion";
+import { WRITING_QUESTIONS } from "@/data/mockQuestion";
 import {
   ExamHeader,
   type FeedbackLanguage,
@@ -26,8 +23,20 @@ import { SpeakingSimulator } from "@/components/SpeakingSimulator";
 
 const INITIAL_SECONDS = 20 * 60;
 const MIN_WRITING_SUBMIT_CHARS = 50;
-const WRITING_DRAFT_STORAGE_KEY = "maru_q53_draft";
 const WRITING_LAST_SCORE_KEY = "maru_last_writing_score";
+
+const WRITING_SET_LABELS: Record<string, string> = {
+  "q53-ebook": "Set 1 · E-book Trend",
+  "q53-lunch": "Set 2 · Office Lunch",
+  "q53-travel": "Set 3 · Korea Travel",
+};
+
+const WRITING_SET_OPTIONS = WRITING_QUESTIONS.map((q, idx) => ({
+  id: q.id,
+  label: WRITING_SET_LABELS[q.id] ?? `Set ${idx + 1}`,
+}));
+
+const writingDraftKey = (questionId: string) => `maru_q53_draft_${questionId}`;
 
 const GRADING_STEPS = [
   "Analyzing task completion & data accuracy...",
@@ -56,6 +65,15 @@ export function SimulatorClient({
   const [activeTab, setActiveTab] = useState<MobileTab>("question");
 
   // Writing state
+  const [selectedWritingId, setSelectedWritingId] = useState(
+    WRITING_QUESTIONS[0].id
+  );
+  const activeWritingQuestion =
+    WRITING_QUESTIONS.find((q) => q.id === selectedWritingId) ??
+    WRITING_QUESTIONS[0];
+  const isComparisonWriting = activeWritingQuestion.chartData.some((p) =>
+    Boolean(p.category)
+  );
   const [notes, setNotes] = useState("");
   const [essay, setEssay] = useState("");
   const [isGrading, setIsGrading] = useState(false);
@@ -72,6 +90,7 @@ export function SimulatorClient({
 
   const timersRef = useRef<number[]>([]);
   const lastSubmittedEssayRef = useRef<string | null>(null);
+  const lastSubmittedQuestionIdRef = useRef<string | null>(null);
   const lastSubmittedElapsedRef = useRef<number>(0);
   const lastGradedLanguageRef = useRef<FeedbackLanguage | null>(null);
   const gradeRequestIdRef = useRef(0);
@@ -93,10 +112,12 @@ export function SimulatorClient({
     return () => window.clearInterval(id);
   }, [activeMode, isRunning, secondsLeft]);
 
-  // Restore saved Writing draft on mount without triggering hydration mismatches
+  // Restore saved Writing draft for default set on mount without triggering hydration mismatches
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(WRITING_DRAFT_STORAGE_KEY);
+      const saved = window.localStorage.getItem(
+        writingDraftKey(WRITING_QUESTIONS[0].id)
+      );
       if (saved) {
         queueMicrotask(() => {
           setEssay((current) => (current === "" ? saved : current));
@@ -115,18 +136,44 @@ export function SimulatorClient({
     };
   }, []);
 
-  const handleChangeEssay = useCallback((nextValue: string) => {
-    setEssay(nextValue);
-    try {
-      if (nextValue.length > 0) {
-        window.localStorage.setItem(WRITING_DRAFT_STORAGE_KEY, nextValue);
-      } else {
-        window.localStorage.removeItem(WRITING_DRAFT_STORAGE_KEY);
+  const handleChangeEssay = useCallback(
+    (nextValue: string) => {
+      setEssay(nextValue);
+      try {
+        const key = writingDraftKey(activeWritingQuestion.id);
+        if (nextValue.length > 0) {
+          window.localStorage.setItem(key, nextValue);
+        } else {
+          window.localStorage.removeItem(key);
+        }
+      } catch {
+        // Ignore storage quota or private-mode errors
       }
+    },
+    [activeWritingQuestion.id]
+  );
+
+  const handleSelectWritingSet = (nextId: string) => {
+    if (nextId === selectedWritingId) return;
+    gradeRequestIdRef.current += 1;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    setIsGrading(false);
+    setIsRetranslating(false);
+    setGradeResult(null);
+    setGradeError("");
+    setPreviousWritingScore(null);
+    setNotes("");
+    lastSubmittedEssayRef.current = null;
+    lastSubmittedQuestionIdRef.current = null;
+    lastGradedLanguageRef.current = null;
+    setSelectedWritingId(nextId);
+    try {
+      setEssay(window.localStorage.getItem(writingDraftKey(nextId)) ?? "");
     } catch {
-      // Ignore storage quota or private-mode errors
+      setEssay("");
     }
-  }, []);
+  };
 
   const handleChangeMode = (mode: SimulatorMode) => {
     setActiveMode(mode);
@@ -158,9 +205,10 @@ export function SimulatorClient({
     gradeRequestIdRef.current += 1;
     setIsRetranslating(false);
     lastSubmittedEssayRef.current = null;
+    lastSubmittedQuestionIdRef.current = null;
     lastGradedLanguageRef.current = null;
     setGradeError("");
-    handleChangeEssay(SAMPLE_ESSAY);
+    handleChangeEssay(activeWritingQuestion.sampleEssay);
     setActiveTab("answer");
     setGradeResult(null);
   };
@@ -184,7 +232,8 @@ export function SimulatorClient({
     try {
       const translated = await post<GradeResult>("/api/grade", {
         essay: submittedEssay,
-        questionId: Q53_QUESTION.id,
+        questionId:
+          lastSubmittedQuestionIdRef.current ?? activeWritingQuestion.id,
         elapsedSeconds: lastSubmittedElapsedRef.current,
         feedbackLanguage: nextLanguage,
       });
@@ -217,6 +266,7 @@ export function SimulatorClient({
     if (essay.trim().length < MIN_WRITING_SUBMIT_CHARS || isGrading) return;
 
     const submittedEssay = essay;
+    const submittedQuestionId = activeWritingQuestion.id;
     const submittedElapsed = INITIAL_SECONDS - secondsLeft;
     const submittedLang = feedbackLanguage;
     const requestId = ++gradeRequestIdRef.current;
@@ -236,13 +286,14 @@ export function SimulatorClient({
     try {
       const graded = await post<GradeResult>("/api/grade", {
         essay: submittedEssay,
-        questionId: Q53_QUESTION.id,
+        questionId: submittedQuestionId,
         elapsedSeconds: submittedElapsed,
         feedbackLanguage: submittedLang,
       });
       if (requestId !== gradeRequestIdRef.current) return;
 
       lastSubmittedEssayRef.current = submittedEssay;
+      lastSubmittedQuestionIdRef.current = submittedQuestionId;
       lastSubmittedElapsedRef.current = submittedElapsed;
       lastGradedLanguageRef.current = submittedLang;
       try {
@@ -389,10 +440,10 @@ export function SimulatorClient({
                 {essay.length > 0 && (
                   <span
                     className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${
-                      essay.length >= Q53_QUESTION.minChars &&
-                      essay.length <= Q53_QUESTION.maxChars
+                      essay.length >= activeWritingQuestion.minChars &&
+                      essay.length <= activeWritingQuestion.maxChars
                         ? "bg-[#ECFDF5] text-[#059669]"
-                        : essay.length > Q53_QUESTION.maxChars
+                        : essay.length > activeWritingQuestion.maxChars
                           ? "bg-[#FEF2F2] text-[#DC2626]"
                           : "bg-[#EFF6FF] text-[#1D4ED8]"
                     }`}
@@ -421,11 +472,12 @@ export function SimulatorClient({
             {/* Mobile Writing format badge */}
             <div className="mb-3 flex items-center justify-between sm:hidden">
               <span className="inline-flex items-center rounded-full border border-[#E4E2DC] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#141413]">
-                {Q53_QUESTION.formatLabel}
+                {activeWritingQuestion.formatLabel}
               </span>
               <span className="text-[11.5px] font-medium text-[#575550] tabular-nums">
-                {Q53_QUESTION.points} pts · {Q53_QUESTION.minChars}–
-                {Q53_QUESTION.maxChars} chars
+                {activeWritingQuestion.points} pts ·{" "}
+                {activeWritingQuestion.minChars}–
+                {activeWritingQuestion.maxChars} chars
               </span>
             </div>
 
@@ -437,9 +489,12 @@ export function SimulatorClient({
                 }
               >
                 <QuestionPanel
-                  question={Q53_QUESTION}
+                  question={activeWritingQuestion}
                   notes={notes}
                   onChangeNotes={setNotes}
+                  setOptions={WRITING_SET_OPTIONS}
+                  selectedSetId={activeWritingQuestion.id}
+                  onSelectSet={handleSelectWritingSet}
                 />
               </div>
 
@@ -469,14 +524,9 @@ export function SimulatorClient({
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       <span className="font-mono text-[11px] font-medium text-[#575550] tabular-nums">
-                        {Q53_QUESTION.chartData[0].value}
-                        {Q53_QUESTION.metricUnit} →{" "}
-                        {
-                          Q53_QUESTION.chartData[
-                            Q53_QUESTION.chartData.length - 1
-                          ].value
-                        }
-                        {Q53_QUESTION.metricUnit}
+                        {isComparisonWriting
+                          ? `${activeWritingQuestion.chartData[0].year.replace("년", "")} → ${activeWritingQuestion.chartData[1].year.replace("년", "")}`
+                          : `${activeWritingQuestion.chartData[0].value}${activeWritingQuestion.metricUnit} → ${activeWritingQuestion.chartData[activeWritingQuestion.chartData.length - 1].value}${activeWritingQuestion.metricUnit}`}
                       </span>
                       <ChevronDown
                         className={`h-4 w-4 shrink-0 text-[#575550] transition-transform duration-200 ${
@@ -490,29 +540,82 @@ export function SimulatorClient({
                   {isMobileDataOpen && (
                     <div className="space-y-2.5 border-t border-[#E4E2DC] bg-[#F5F3EE]/70 px-3.5 py-3 text-[12.5px] leading-[1.55] text-[#141413]">
                       <p className="font-kr text-[11.5px] font-medium text-[#575550]">
-                        조사기관: {Q53_QUESTION.source}
+                        조사기관: {activeWritingQuestion.source}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-2.5 py-2">
-                        <span className="font-mono text-[12px] font-semibold text-[#141413] tabular-nums">
-                          {Q53_QUESTION.chartData
-                            .map(
-                              (point) =>
-                                `${point.year.replace("년", "")}: ${point.value}${Q53_QUESTION.metricUnit}`
+                      {isComparisonWriting ? (
+                        <div className="space-y-1.5 rounded-lg border border-[#E4E2DC] bg-white px-2.5 py-2">
+                          {Array.from(
+                            activeWritingQuestion.chartData.reduce(
+                              (acc, point) => {
+                                const key = point.category ?? point.year;
+                                const list = acc.get(key) ?? [];
+                                list.push(point);
+                                acc.set(key, list);
+                                return acc;
+                              },
+                              new Map<
+                                string,
+                                (typeof activeWritingQuestion.chartData)[number][]
+                              >()
                             )
-                            .join(" → ")}
-                        </span>
-                        <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#1D4ED8] tabular-nums">
-                          ({Q53_QUESTION.changeSummary.split(" ")[0]})
-                        </span>
-                      </div>
+                          ).map(([category, pts]) => {
+                            const before = pts[0];
+                            const after = pts[1] ?? pts[0];
+                            const delta = after.value - before.value;
+                            return (
+                              <div
+                                key={category}
+                                className="flex flex-wrap items-center justify-between gap-1 text-[12px]"
+                              >
+                                <span className="font-kr font-semibold text-[#141413]">
+                                  {category}
+                                </span>
+                                <span className="font-mono text-[11.5px] text-[#575550] tabular-nums">
+                                  {before.year.replace("년", "")}: {before.value}
+                                  {activeWritingQuestion.metricUnit} →{" "}
+                                  {after.year.replace("년", "")}: {after.value}
+                                  {activeWritingQuestion.metricUnit}{" "}
+                                  <span
+                                    className={`font-semibold ${
+                                      delta > 0
+                                        ? "text-[#059669]"
+                                        : delta < 0
+                                          ? "text-[#DC2626]"
+                                          : "text-[#575550]"
+                                    }`}
+                                  >
+                                    ({delta > 0 ? "+" : ""}
+                                    {delta}
+                                    {activeWritingQuestion.metricUnit}p)
+                                  </span>
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-2.5 py-2">
+                          <span className="font-mono text-[12px] font-semibold text-[#141413] tabular-nums">
+                            {activeWritingQuestion.chartData
+                              .map(
+                                (point) =>
+                                  `${point.year.replace("년", "")}: ${point.value}${activeWritingQuestion.metricUnit}`
+                              )
+                              .join(" → ")}
+                          </span>
+                          <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#1D4ED8] tabular-nums">
+                            ({activeWritingQuestion.changeSummary.split(" ")[0]})
+                          </span>
+                        </div>
+                      )}
 
                       <div className="space-y-1">
                         <p className="font-kr text-[11.5px] font-semibold text-[#575550]">
-                          증가 원인
+                          {isComparisonWriting ? "변화 원인" : "증가 원인"}
                         </p>
                         <ul className="font-kr space-y-1">
-                          {Q53_QUESTION.causes.map((cause, idx) => (
+                          {activeWritingQuestion.causes.map((cause, idx) => (
                             <li key={idx} className="flex items-start gap-2">
                               <span
                                 aria-hidden="true"
@@ -533,7 +636,7 @@ export function SimulatorClient({
                             aria-hidden="true"
                             className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#059669]"
                           />
-                          <span>{Q53_QUESTION.outlook}</span>
+                          <span>{activeWritingQuestion.outlook}</span>
                         </p>
                       </div>
                     </div>
@@ -548,8 +651,8 @@ export function SimulatorClient({
                   isGrading={isGrading}
                   loadingStep={loadingStep}
                   loadingSteps={GRADING_STEPS}
-                  minTarget={Q53_QUESTION.minChars}
-                  maxTarget={Q53_QUESTION.maxChars}
+                  minTarget={activeWritingQuestion.minChars}
+                  maxTarget={activeWritingQuestion.maxChars}
                 />
               </div>
             </div>

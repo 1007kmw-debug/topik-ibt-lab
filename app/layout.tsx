@@ -31,10 +31,25 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
+const SITE_TITLE = "MARU. — TOPIK Speaking & IBT AI";
+const SITE_DESCRIPTION =
+  "Practice the real 2027 TOPIK Speaking Task 6 and TOPIK II IBT Q53 Writing format in your browser and get instant AI rubric feedback with native Korean corrections.";
+
 export const metadata: Metadata = {
-  title: "MARU. — TOPIK Speaking & IBT AI",
-  description:
-    "Practice the real 2027 TOPIK Speaking Task 6 and TOPIK II IBT Q53 Writing format in your browser and get instant AI rubric feedback with native Korean corrections.",
+  metadataBase: new URL("https://maru-topik.marulab.workers.dev"),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/hero-stage.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/hero-stage.png"],
+  },
 };
 
 export default function RootLayout({

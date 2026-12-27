@@ -9,16 +9,82 @@ import {
   ChevronDown,
   Copy,
   FileAudio2,
+  Globe,
+  Loader2,
   MessageSquareText,
   Square,
   Volume2,
 } from "lucide-react";
 import type { SpeakingCriterion, SpeakingGradeResult } from "@/types/speaking";
+import type { FeedbackLanguage } from "@/components/ExamHeader";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 
 interface SpeakingResultsSectionProps {
   result: SpeakingGradeResult;
   previousScore?: number | null;
+  isTranslating?: boolean;
+  feedbackLanguage?: FeedbackLanguage;
+}
+
+const ZERO_DEDUCTION_PATTERN =
+  /\(-0\s*(?:pt|pts)\)|:\s*(?:\[\s*)?(?:none|なし|无|không có|tidak ada)(?:\s*\])?(?:\s*\(-0[^)]*\))?$/i;
+
+function renderChecklistFeedback(feedback: string) {
+  const trimmed = feedback.trim();
+  if (
+    !trimmed.includes("|") &&
+    !trimmed.startsWith("✓") &&
+    !trimmed.startsWith("✗")
+  ) {
+    return (
+      <p className="text-[12px] leading-[1.5] text-[#575550]">{feedback}</p>
+    );
+  }
+
+  const parts = trimmed
+    .split("|")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="space-y-1.5 pt-0.5">
+      {parts.map((part, idx) => {
+        if (part.startsWith("✓")) {
+          return (
+            <p
+              key={idx}
+              className="rounded-md border border-[#A7F3D0]/75 bg-[#ECFDF5]/65 px-2.5 py-1.5 text-[12px] leading-[1.5] text-[#065F46]"
+            >
+              {part}
+            </p>
+          );
+        }
+        if (part.startsWith("✗")) {
+          const isZero = ZERO_DEDUCTION_PATTERN.test(part);
+          return (
+            <p
+              key={idx}
+              className={`rounded-md border px-2.5 py-1.5 text-[12px] leading-[1.5] ${
+                isZero
+                  ? "border-[#E4E2DC] bg-[#F5F3EE]/80 text-[#575550]"
+                  : "border-[#FECACA]/80 bg-[#FEF2F2]/80 text-[#991B1B]"
+              }`}
+            >
+              {part}
+            </p>
+          );
+        }
+        return (
+          <p
+            key={idx}
+            className="rounded-md border border-[#E4E2DC] bg-[#F5F3EE]/70 px-2.5 py-1.5 text-[12px] leading-[1.5] text-[#575550]"
+          >
+            {part}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 const SPEAKING_LEVEL_CUTOFFS = [
@@ -124,9 +190,7 @@ function SpeakingCriterionBar({
         />
       </div>
 
-      <p className="text-[12px] leading-[1.5] text-[#575550]">
-        {criterion.feedback}
-      </p>
+      {renderChecklistFeedback(criterion.feedback)}
     </div>
   );
 }
@@ -157,6 +221,8 @@ function toSpeakableKorean(raw: string): string {
 export function SpeakingResultsSection({
   result,
   previousScore = null,
+  isTranslating = false,
+  feedbackLanguage = "en",
 }: SpeakingResultsSectionProps) {
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -277,12 +343,37 @@ export function SpeakingResultsSection({
           </h2>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E2DC] bg-white px-3 py-1 text-[12px] font-medium text-[#575550] tabular-nums">
-          <FileAudio2 className="h-3.5 w-3.5 text-[#575550]" strokeWidth={2} />
-          Duration: {formatSeconds(result.recordedDurationSeconds)}
-          {result.usedSampleAudio ? " · Sample Demo" : " · Mic Recording"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {isTranslating && (
+            <span
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1 text-[12px] font-medium text-[#1D4ED8]"
+            >
+              <Loader2
+                className="animate-spin-smooth h-3.5 w-3.5 shrink-0"
+                strokeWidth={2.25}
+              />
+              Translating feedback...
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E2DC] bg-white px-3 py-1 text-[12px] font-medium text-[#575550] tabular-nums">
+            <FileAudio2 className="h-3.5 w-3.5 text-[#575550]" strokeWidth={2} />
+            Duration: {formatSeconds(result.recordedDurationSeconds)}
+            {result.usedSampleAudio ? " · Sample Demo" : " · Mic Recording"}
+          </span>
+        </div>
       </div>
+
+      {result.usedSampleAudio && feedbackLanguage !== "en" && (
+        <p className="flex items-center gap-2 rounded-lg border border-[#E4E2DC] bg-white px-3.5 py-2 text-[12px] text-[#575550]">
+          <Globe className="h-3.5 w-3.5 shrink-0 text-[#575550]" strokeWidth={2} />
+          <span>
+            Sample demo is in English · Live recording grades in your selected
+            language
+          </span>
+        </p>
+      )}
 
       {/* 1. Score Hero Card */}
       <div className="grid grid-cols-1 gap-6 rounded-xl border border-[#E4E2DC] bg-white p-5 sm:p-6 lg:grid-cols-[minmax(0,360px)_1fr] lg:gap-8">

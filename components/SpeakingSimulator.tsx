@@ -18,10 +18,7 @@ import {
 } from "lucide-react";
 import type { SpeakingGradeResult } from "@/types/speaking";
 import { post } from "@/lib/post";
-import {
-  SPEAKING_TASK4_QUESTION,
-  createMockSpeakingResult,
-} from "@/data/mockSpeaking";
+import { SPEAKING_QUESTIONS } from "@/data/mockSpeaking";
 import type { FeedbackLanguage } from "@/components/ExamHeader";
 import { ScratchpadAccordion } from "@/components/ScratchpadAccordion";
 import { SpeakingResultsSection } from "@/components/SpeakingResultsSection";
@@ -37,6 +34,12 @@ interface SpeakingSimulatorProps {
 type Stage = "prep" | "speak";
 
 const SPEAKING_LAST_SCORE_KEY = "maru_last_speaking_score";
+
+const SPEAKING_SET_LABELS: Record<string, string> = {
+  "task6-kiosk": "Set 1 · Kiosks",
+  "task6-remote": "Set 2 · Remote Work",
+  "task6-early-edu": "Set 3 · Early Language",
+};
 
 const SPEAKING_LOADING_STEPS = [
   "Listening to Korean audio...",
@@ -106,7 +109,12 @@ export function SpeakingSimulator({
   onAudioReadyChange,
   onFocusSpeakTab,
 }: SpeakingSimulatorProps) {
-  const question = SPEAKING_TASK4_QUESTION;
+  const [selectedQuestionId, setSelectedQuestionId] = useState(
+    SPEAKING_QUESTIONS[0].id
+  );
+  const question =
+    SPEAKING_QUESTIONS.find((q) => q.id === selectedQuestionId) ??
+    SPEAKING_QUESTIONS[0];
 
   // Stage timer (Prep 70s -> Speak 80s)
   const [stage, setStage] = useState<Stage>("prep");
@@ -129,6 +137,7 @@ export function SpeakingSimulator({
 
   // Grading state
   const [isGrading, setIsGrading] = useState(false);
+  const [isRetranslating, setIsRetranslating] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [result, setResult] = useState<SpeakingGradeResult | null>(null);
   const [previousScore, setPreviousScore] = useState<number | null>(null);
@@ -137,6 +146,13 @@ export function SpeakingSimulator({
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordingRef = useRef<Blob | null>(null);
   const audioVersion = useRef(0);
+  const speakingRequestIdRef = useRef(0);
+  const lastGradedAudioRef = useRef<{
+    blob: Blob;
+    durationSec: number;
+    questionId: string;
+  } | null>(null);
+  const lastGradedLanguageRef = useRef<FeedbackLanguage | null>(null);
   const recordIntervalRef = useRef<number | null>(null);
   const gradingTimersRef = useRef<number[]>([]);
   const audioUrlRef = useRef<string | null>(null);
@@ -275,6 +291,7 @@ export function SpeakingSimulator({
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      speakingRequestIdRef.current += 1;
       invalidateRecording();
       clearRecordInterval();
       stopMediaTracks();
@@ -304,9 +321,13 @@ export function SpeakingSimulator({
   }, [clearRecordInterval, setExamSimState, stopMediaTracks]);
 
   const handleLoadSample = useCallback(() => {
+    speakingRequestIdRef.current += 1;
     invalidateRecording();
     gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
     setIsGrading(false);
+    setIsRetranslating(false);
+    lastGradedAudioRef.current = null;
+    lastGradedLanguageRef.current = null;
     setExamSimState(false);
     if (isRecording) {
       stopRecording();
@@ -314,7 +335,12 @@ export function SpeakingSimulator({
     }
     setMicError(null);
     setPreviousScore(null);
-    setResult(createMockSpeakingResult(question.sampleDurationSeconds, true));
+    setResult({
+      ...question.demoResult,
+      recordedDurationSeconds: question.sampleDurationSeconds,
+      usedSampleAudio: true,
+      gradedAt: new Date().toISOString(),
+    });
     window.requestAnimationFrame(() => {
       document.getElementById("speaking-results")?.scrollIntoView({ behavior: "smooth" });
     });
@@ -333,8 +359,42 @@ export function SpeakingSimulator({
     stopRecording,
     stopMediaTracks,
     updateAudioUrl,
+    question.demoResult,
     question.sampleDurationSeconds,
   ]);
+
+  const handleSelectQuestion = (nextId: string) => {
+    if (nextId === selectedQuestionId) return;
+    const nextQuestion =
+      SPEAKING_QUESTIONS.find((q) => q.id === nextId) ?? SPEAKING_QUESTIONS[0];
+    speakingRequestIdRef.current += 1;
+    invalidateRecording();
+    gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
+    gradingTimersRef.current = [];
+    if (isRecording) {
+      stopRecording();
+    } else {
+      stopMediaTracks();
+    }
+    setExamSimState(false);
+    setStageRunning(false);
+    setStage("prep");
+    stageSecondsRef.current = nextQuestion.prepSeconds;
+    setStageSecondsLeft(nextQuestion.prepSeconds);
+    setIsGrading(false);
+    setIsRetranslating(false);
+    updateAudioUrl(null);
+    setUsedSampleAudio(false);
+    setRecordedSeconds(0);
+    recordedSecondsRef.current = 0;
+    setResult(null);
+    setPreviousScore(null);
+    setMicError(null);
+    setNotes("");
+    lastGradedAudioRef.current = null;
+    lastGradedLanguageRef.current = null;
+    setSelectedQuestionId(nextQuestion.id);
+  };
 
   // Listen to header "Try Sample Speaking" trigger
   useEffect(() => {
@@ -472,9 +532,13 @@ export function SpeakingSimulator({
   };
 
   const handleResetRecording = () => {
+    speakingRequestIdRef.current += 1;
     invalidateRecording();
     if (isRecording) stopRecording();
     setExamSimState(false);
+    setIsRetranslating(false);
+    lastGradedAudioRef.current = null;
+    lastGradedLanguageRef.current = null;
     updateAudioUrl(null);
     setUsedSampleAudio(false);
     setRecordedSeconds(0);
@@ -515,12 +579,17 @@ export function SpeakingSimulator({
     const audio = recordingRef.current;
     if (!audio) return;
     const version = audioVersion.current;
+    const reqId = ++speakingRequestIdRef.current;
+    const submittedLang = feedbackLanguage;
+    const submittedDuration = Math.max(1, recordedSeconds);
+    const submittedQuestionId = question.id;
     setMicError(null);
 
     gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
     gradingTimersRef.current = [];
 
     setIsGrading(true);
+    setIsRetranslating(false);
     setLoadingStep(0);
     setResult(null);
 
@@ -530,11 +599,22 @@ export function SpeakingSimulator({
     try {
       const form = new FormData();
       form.append("audio", audio, "recording");
-      form.append("durationSec", String(Math.max(1, recordedSeconds)));
-      form.append("questionId", question.id);
-      form.append("feedbackLanguage", feedbackLanguage);
+      form.append("durationSec", String(submittedDuration));
+      form.append("questionId", submittedQuestionId);
+      form.append("feedbackLanguage", submittedLang);
       const grade = await post<SpeakingGradeResult>("/api/grade-speaking", form);
-      if (version !== audioVersion.current) return;
+      if (
+        version !== audioVersion.current ||
+        reqId !== speakingRequestIdRef.current
+      ) {
+        return;
+      }
+      lastGradedAudioRef.current = {
+        blob: audio,
+        durationSec: submittedDuration,
+        questionId: submittedQuestionId,
+      };
+      lastGradedLanguageRef.current = submittedLang;
       try {
         const stored = window.localStorage.getItem(SPEAKING_LAST_SCORE_KEY);
         const parsed = stored !== null ? Number(stored) : NaN;
@@ -559,15 +639,73 @@ export function SpeakingSimulator({
         }
       });
     } catch (error) {
-      if (version === audioVersion.current) {
+      if (
+        version === audioVersion.current &&
+        reqId === speakingRequestIdRef.current
+      ) {
         setMicError(error instanceof Error ? error.message : "Please try again.");
       }
     } finally {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
-      if (version === audioVersion.current) setIsGrading(false);
+      if (
+        version === audioVersion.current &&
+        reqId === speakingRequestIdRef.current
+      ) {
+        setIsGrading(false);
+      }
     }
   };
+
+  // Automatically re-translate real recorded Speaking results when feedbackLanguage changes
+  useEffect(() => {
+    if (!result || result.usedSampleAudio || isGrading) return;
+    const saved = lastGradedAudioRef.current;
+    if (!saved || feedbackLanguage === lastGradedLanguageRef.current) return;
+
+    const timerId = window.setTimeout(async () => {
+      const reqId = ++speakingRequestIdRef.current;
+      const version = audioVersion.current;
+      setIsRetranslating(true);
+      setMicError(null);
+      try {
+        const form = new FormData();
+        form.append("audio", saved.blob, "recording");
+        form.append("durationSec", String(saved.durationSec));
+        form.append("questionId", saved.questionId);
+        form.append("feedbackLanguage", feedbackLanguage);
+        const translated = await post<SpeakingGradeResult>(
+          "/api/grade-speaking",
+          form
+        );
+        if (
+          version === audioVersion.current &&
+          reqId === speakingRequestIdRef.current
+        ) {
+          setResult(translated);
+          lastGradedLanguageRef.current = feedbackLanguage;
+        }
+      } catch (error) {
+        if (
+          version === audioVersion.current &&
+          reqId === speakingRequestIdRef.current
+        ) {
+          setMicError(
+            error instanceof Error ? error.message : "Please try again."
+          );
+        }
+      } finally {
+        if (
+          version === audioVersion.current &&
+          reqId === speakingRequestIdRef.current
+        ) {
+          setIsRetranslating(false);
+        }
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
+  }, [feedbackLanguage, isGrading, result]);
 
   const displayedStageSeconds = isRecording
     ? Math.max(0, question.speakSeconds - recordedSeconds)
@@ -596,7 +734,34 @@ export function SpeakingSimulator({
               : "hidden flex-col gap-4 lg:flex"
           }
         >
-          <div className="rounded-xl border border-[#E4E2DC] bg-white">
+          <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
+            {/* Compact 3-Set Selector Tabs */}
+            <div
+              role="tablist"
+              aria-label="Speaking practice sets"
+              className="flex flex-wrap items-center gap-1.5 border-b border-[#E4E2DC] bg-[#F5F3EE]/70 px-3.5 py-2.5 sm:px-5"
+            >
+              {SPEAKING_QUESTIONS.map((item, idx) => {
+                const active = item.id === selectedQuestionId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleSelectQuestion(item.id)}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+                      active
+                        ? "bg-[#141413] text-white shadow-xs"
+                        : "border border-[#E4E2DC] bg-white text-[#575550] hover:border-[#141413]/35 hover:text-[#141413]"
+                    }`}
+                  >
+                    {SPEAKING_SET_LABELS[item.id] ?? `Set ${idx + 1}`}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Metadata Header */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
@@ -1186,6 +1351,8 @@ export function SpeakingSimulator({
         <SpeakingResultsSection
           result={result}
           previousScore={previousScore}
+          isTranslating={isRetranslating}
+          feedbackLanguage={feedbackLanguage}
         />
       ) : (
         <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">

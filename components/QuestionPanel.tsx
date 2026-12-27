@@ -2,27 +2,68 @@
 
 import React from "react";
 import { Building2, TrendingUp } from "lucide-react";
-import type { QuestionData } from "@/types/grade";
+import type { ChartDataPoint, QuestionData } from "@/types/grade";
 import { EbookUsageChart } from "@/components/EbookUsageChart";
 import { ScratchpadAccordion } from "@/components/ScratchpadAccordion";
 
+type FlexibleQuestionData = Omit<QuestionData, "chartData"> & {
+  chartData: (ChartDataPoint & { category?: string })[];
+};
+
 interface QuestionPanelProps {
-  question: QuestionData;
+  question: FlexibleQuestionData;
   notes: string;
   onChangeNotes: (value: string) => void;
+  setOptions?: ReadonlyArray<{ id: string; label: string }>;
+  selectedSetId?: string;
+  onSelectSet?: (id: string) => void;
 }
 
 export function QuestionPanel({
   question,
   notes,
   onChangeNotes,
+  setOptions,
+  selectedSetId,
+  onSelectSet,
 }: QuestionPanelProps) {
+  const isComparison = question.chartData.some((p) => Boolean(p.category));
+
   return (
     <section
       aria-label="Exam question prompt"
       className="flex flex-col gap-4"
     >
-      <div className="rounded-xl border border-[#E4E2DC] bg-white">
+      <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
+        {/* Compact 3-Set Selector Tabs */}
+        {setOptions && onSelectSet && (
+          <div
+            role="tablist"
+            aria-label="Writing practice sets"
+            className="flex flex-wrap items-center gap-1.5 border-b border-[#E4E2DC] bg-[#F5F3EE]/70 px-3.5 py-2.5 sm:px-5"
+          >
+            {setOptions.map((option) => {
+              const active = option.id === selectedSetId;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onSelectSet(option.id)}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+                    active
+                      ? "bg-[#141413] text-white shadow-xs"
+                      : "border border-[#E4E2DC] bg-white text-[#575550] hover:border-[#141413]/35 hover:text-[#141413]"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Card Top Metadata Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2">
@@ -71,6 +112,7 @@ export function QuestionPanel({
               data={question.chartData}
               unit={question.metricUnit}
               changeSummary={question.changeSummary}
+              titleKo={question.titleKo}
             />
 
             {/* Causes & Outlook Structured Exam Table */}
@@ -78,7 +120,9 @@ export function QuestionPanel({
               {/* Causes Row */}
               <div className="grid grid-cols-1 border-b border-[#E4E2DC] sm:grid-cols-[116px_1fr]">
                 <div className="flex items-center bg-[#F5F3EE] px-4 py-2 text-[12.5px] font-semibold text-[#141413] sm:border-r sm:border-[#E4E2DC] sm:py-3.5">
-                  <span className="font-kr">증가 원인</span>
+                  <span className="font-kr">
+                    {isComparison ? "변화 원인" : "증가 원인"}
+                  </span>
                 </div>
                 <ul className="font-kr space-y-1.5 px-4 py-3 text-[13.5px] leading-[1.6] text-[#141413] sm:py-3.5">
                   {question.causes.map((cause, idx) => (

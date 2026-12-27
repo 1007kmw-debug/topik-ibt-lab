@@ -22,11 +22,11 @@ const FEEDBACK_LANGUAGE_OPTIONS: ReadonlyArray<{
   value: FeedbackLanguage;
   label: string;
 }> = [
-  { value: "en", label: "Feedback: EN" },
-  { value: "ja", label: "Feedback: 日本語" },
-  { value: "zh", label: "Feedback: 中文" },
-  { value: "vi", label: "Feedback: Tiếng Việt" },
-  { value: "id", label: "Feedback: Bahasa ID" },
+  { value: "en", label: "EN" },
+  { value: "ja", label: "日本語" },
+  { value: "zh", label: "中文" },
+  { value: "vi", label: "VI" },
+  { value: "id", label: "ID" },
 ];
 
 interface ExamHeaderProps {
@@ -138,16 +138,10 @@ export function ExamHeader({
 
         {/* Right: Language selector + Mode-specific controls */}
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <div
-            className={`relative flex min-w-0 shrink items-center ${
-              activeMode === "writing"
-                ? "max-w-[118px] sm:max-w-none"
-                : "max-w-[162px] sm:max-w-none"
-            }`}
-          >
+          <div className="relative flex shrink-0 items-center">
             <Globe
               aria-hidden="true"
-              className="pointer-events-none absolute left-2.5 hidden h-3.5 w-3.5 text-[#575550] lg:block"
+              className="pointer-events-none absolute left-2.5 hidden h-3.5 w-3.5 text-[#575550] sm:block"
               strokeWidth={2}
             />
             <select
@@ -156,7 +150,12 @@ export function ExamHeader({
               onChange={(event) =>
                 onChangeFeedbackLanguage(event.target.value as FeedbackLanguage)
               }
-              className="h-8 w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border border-[#E4E2DC] bg-white pr-5 pl-2 text-[11.5px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] sm:w-auto sm:pr-7 sm:pl-2.5 sm:text-[12.5px] lg:pl-7"
+              style={{
+                appearance: "none",
+                WebkitAppearance: "none",
+                MozAppearance: "none",
+              }}
+              className="h-8 cursor-pointer appearance-none rounded-lg border border-[#E4E2DC] bg-white bg-none pr-7 pl-2.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] sm:pl-7 sm:text-[12.5px]"
             >
               {FEEDBACK_LANGUAGE_OPTIONS.map((option) => (
                 <option
@@ -170,7 +169,7 @@ export function ExamHeader({
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="pointer-events-none absolute right-1.5 h-3 w-3 text-[#575550] sm:right-2 sm:h-3.5 sm:w-3.5"
+              className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-[#575550]"
               strokeWidth={2}
             />
           </div>
