@@ -83,8 +83,8 @@ export const MOCK_SPEAKING_RESULT: SpeakingGradeResult = {
       id: "spk-pronunciation",
       area: "Pronunciation",
       original: "많아졌습니다 [만아졌씀니다]",
-      improved: "많아졌습니다 [마나저씀니다]",
-      tip: "Drop 'ㅎ' and liaise 'ㄴ' smoothly ([마나], 연음), then apply tensification on 'ㅅ' and nasalization of 'ㅂ' before 'ㄴ' ([저씀니다], 경음화·비음화).",
+      improved: "많아졌습니다 [마나젇씀니다]",
+      tip: "Drop 'ㅎ' and liaise 'ㄴ' smoothly ([마나], 연음), then neutralize final 'ㅆ' to [ㄷ], apply tensification on 'ㅅ', and nasalize 'ㅂ' before 'ㄴ' ([젇씀니다], 끝소리 규칙·경음화·비음화).",
     },
     {
       id: "spk-fluency",

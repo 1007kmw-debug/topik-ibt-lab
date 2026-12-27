@@ -5,9 +5,24 @@ const WAVEFORM_BARS = [
 ] as const;
 
 const SCORE_BARS = [
-  { label: "Content", score: "9/10", width: "90%", color: "bg-[#1D4ED8]" },
-  { label: "Structure", score: "9/10", width: "90%", color: "bg-[#059669]" },
-  { label: "Grammar", score: "8/10", width: "80%", color: "bg-[#D97706]" },
+  {
+    label: "Task Completion",
+    score: "6/7",
+    width: "85.7%",
+    color: "bg-[#1D4ED8]",
+  },
+  {
+    label: "Structure",
+    score: "6/7",
+    width: "85.7%",
+    color: "bg-[#059669]",
+  },
+  {
+    label: "Naturalness & Grammar",
+    score: "14/16",
+    width: "87.5%",
+    color: "bg-[#D97706]",
+  },
 ] as const;
 
 export default function HomePage() {
@@ -206,7 +221,7 @@ export default function HomePage() {
                           전자책 이용자가 많아졌습니다
                         </span>
                         <span className="font-kr inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[11.5px] font-semibold text-[#1D4ED8]">
-                          [마나저씀니다]
+                          [마나젇씀니다]
                         </span>
                       </div>
                     </div>
@@ -238,11 +253,11 @@ export default function HomePage() {
                     <div className="space-y-2">
                       {SCORE_BARS.map((bar) => (
                         <div key={bar.label} className="space-y-1">
-                          <div className="flex items-center justify-between text-[11.5px]">
+                          <div className="flex items-center justify-between gap-2 text-[11.5px]">
                             <span className="font-medium text-[#575550]">
                               {bar.label}
                             </span>
-                            <span className="font-mono font-semibold text-[#141413] tabular-nums">
+                            <span className="shrink-0 font-mono font-semibold text-[#141413] tabular-nums">
                               {bar.score}
                             </span>
                           </div>

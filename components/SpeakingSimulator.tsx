@@ -21,12 +21,14 @@ import {
   SPEAKING_TASK4_QUESTION,
   createMockSpeakingResult,
 } from "@/data/mockSpeaking";
+import type { FeedbackLanguage } from "@/components/ExamHeader";
 import { ScratchpadAccordion } from "@/components/ScratchpadAccordion";
 import { SpeakingResultsSection } from "@/components/SpeakingResultsSection";
 
 interface SpeakingSimulatorProps {
   activeMobileTab: "question" | "answer";
   sampleTriggerCount: number;
+  feedbackLanguage: FeedbackLanguage;
   onAudioReadyChange?: (hasAudio: boolean, durationSeconds: number) => void;
 }
 
@@ -96,6 +98,7 @@ function createSampleWavBlob(): Blob {
 export function SpeakingSimulator({
   activeMobileTab,
   sampleTriggerCount,
+  feedbackLanguage,
   onAudioReadyChange,
 }: SpeakingSimulatorProps) {
   const question = SPEAKING_TASK4_QUESTION;
@@ -392,6 +395,7 @@ export function SpeakingSimulator({
       form.append("audio", audio, "recording");
       form.append("durationSec", String(Math.max(1, recordedSeconds)));
       form.append("questionId", question.id);
+      form.append("feedbackLanguage", feedbackLanguage);
       const grade = await post<SpeakingGradeResult>("/api/grade-speaking", form);
       if (version !== audioVersion.current) return;
       setResult(grade);

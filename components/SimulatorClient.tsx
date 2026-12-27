@@ -8,7 +8,11 @@ import {
   Q53_QUESTION,
   SAMPLE_ESSAY,
 } from "@/data/mockQuestion";
-import { ExamHeader, type SimulatorMode } from "@/components/ExamHeader";
+import {
+  ExamHeader,
+  type FeedbackLanguage,
+  type SimulatorMode,
+} from "@/components/ExamHeader";
 import { QuestionPanel } from "@/components/QuestionPanel";
 import { WritingPanel } from "@/components/WritingPanel";
 import { GradeResultsSection } from "@/components/GradeResultsSection";
@@ -34,6 +38,7 @@ export function SimulatorClient({
 }: SimulatorClientProps) {
   // Default active tab comes from route query (?mode=speaking|writing)
   const [activeMode, setActiveMode] = useState<SimulatorMode>(initialMode);
+  const [feedbackLanguage, setFeedbackLanguage] = useState<FeedbackLanguage>("en");
 
   // Writing timer
   const [secondsLeft, setSecondsLeft] = useState(INITIAL_SECONDS);
@@ -138,7 +143,10 @@ export function SimulatorClient({
     timersRef.current = [t1, t2];
     try {
       setGradeResult(await post<GradeResult>("/api/grade", {
-        essay, questionId: Q53_QUESTION.id, elapsedSeconds: INITIAL_SECONDS - secondsLeft,
+        essay,
+        questionId: Q53_QUESTION.id,
+        elapsedSeconds: INITIAL_SECONDS - secondsLeft,
+        feedbackLanguage,
       }));
 
       window.requestAnimationFrame(() => {
@@ -160,6 +168,8 @@ export function SimulatorClient({
       <ExamHeader
         activeMode={activeMode}
         onChangeMode={handleChangeMode}
+        feedbackLanguage={feedbackLanguage}
+        onChangeFeedbackLanguage={setFeedbackLanguage}
         secondsLeft={secondsLeft}
         isRunning={isRunning}
         onToggleTimer={handleToggleTimer}
@@ -283,6 +293,7 @@ export function SimulatorClient({
           <SpeakingSimulator
             activeMobileTab={activeTab}
             sampleTriggerCount={speakingSampleTrigger}
+            feedbackLanguage={feedbackLanguage}
             onAudioReadyChange={handleSpeakingAudioChange}
           />
         ) : (
