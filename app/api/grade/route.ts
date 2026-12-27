@@ -37,7 +37,35 @@ Naturalness and grammar /16: formal written Korean, vocabulary, particles, spell
 Award zero for no relevant evidence. Each criterion must be {"score":integer,"feedback":string}.
 Return {estimatedLevel:string,summary:string,criteria:{taskCompletion,structure,naturalnessGrammar},
 corrections:[{category:string,original:string,corrected:string,explanation:string}],
-modelAnswer:{text:string}}. Quote exact contiguous original essay spans. Use [] if no errors.
+modelAnswer:{text:string}}.
+
+Length: Trust only the server count and verdict before the essay. Never recount or estimate.
+For 200–300 characters inclusive, never penalize length or say "under the minimum limit",
+"too short", "too long" or equivalent anywhere. Discuss missing content separately from length.
+
+Strict Grounding: Only text after the Essay marker is student evidence. The question is a
+reference for accuracy, never evidence of what the student wrote. Before scoring, privately
+match each year/rate pair, percentage-point change, cause and outlook to an exact essay span.
+Mark each item accurate, partial, incorrect or missing. Credit clear paraphrases only to the
+extent stated. Never infer 2023년 44% from the chart, +35%p from the endpoints, or 월정액 구독
+서비스 from a generic mention of lower costs. Label absent facts as missing when discussing them.
+Cross-Field Consistency: Use that same assessment for scoring, summary and criteria.taskCompletion.feedback.
+Before returning JSON, reconcile both fields so every inclusion, omission and accuracy judgment
+agrees with the essay and the other field. Never credit details added in corrections or modelAnswer.
+
+Key Corrections: Inspect all four areas before ranking edits by impact on the score:
+1. Malformed clauses and subject–predicate mismatches (e.g. 친숙해져가는 20대의 특징이다 in context).
+2. Informal expressions (고작 28퍼밖에), awkward transitions and redundancy (향후 전망으로 ... 상승할 전망이다).
+3. Repeated sentence endings (e.g. repeated 추세이다) and significant spacing (이용할만큼 → 이용할 만큼).
+4. Key spelling errors (e.g. 확대대는, 20데, 전만으로).
+These examples are diagnostic cues only. Return the 4–6 highest-impact distinct corrections.
+Prioritize sentence structure and register over a list of typos. Include genuine style improvements
+where useful, identifying them as such. If fewer than four edits are defensible, return only those
+([] if none). Never invent errors or split one issue to fill the quota.
+Each original must be an exact contiguous essay quote, preserving spacing and punctuation.
+For structural issues quote the full affected phrase or clause including both sides of the problem.
+In corrected, rewrite the entire quoted span in natural formal Korean preserving the intended meaning.
+Explain why the original is problematic and how the revision fixes it.
 Write an original 200–300 character Korean model answer without a title.
 Never write ungrammatical Korean grammar patterns in English explanations (for example, always write '-기 때문이다', never '기 때문에 이다').
 Every concrete language error explicitly mentioned in the summary or criteria feedback must be included in corrections.
@@ -48,14 +76,21 @@ export async function POST(request: Request) {
   if (limited) return limited;
   const body = await request.json().catch(() => null);
   const essay = typeof body?.essay === "string" ? body.essay.trim() : "";
-  if (body?.questionId !== question.id || essay.length < 50 || essay.length > 1000 ||
+  const charCount = essay.length;
+  if (body?.questionId !== question.id || charCount < 50 || charCount > 1000 ||
       (body.elapsedSeconds !== undefined && (!Number.isInteger(body.elapsedSeconds) || body.elapsedSeconds < 0))) {
     return Response.json({ error: "Provide a valid question and an essay of 50–1000 characters." }, { status: 400 });
   }
 
   const info = { route: "grade" };
   try {
-    const data = await generate(rubric, { text: essay }, info, writingSchema);
+    const lengthVerdict = charCount < question.minChars ? "below range"
+      : charCount > question.maxChars ? "above range" : "within range";
+    const prompt = `Submitted character count (including spaces): ${charCount} chars. Official TOPIK II Q53 target range: 200–300 chars.
+Server length verdict: ${lengthVerdict}.
+Essay:
+${essay}`;
+    const data = await generate(rubric, { text: prompt }, info, writingSchema);
     const c = object(data.criteria, "criteria");
     const criteria = {
       taskCompletion: criterion(c.taskCompletion, "task_completion", "Task Completion", "과제 수행", 7),
@@ -83,7 +118,7 @@ export async function POST(request: Request) {
       }).filter(item => essay.includes(item.original)),
       modelAnswer: { text: answer, charCount: answer.length },
       gradedAt: new Date().toISOString(),
-      charCountAtSubmission: essay.length,
+      charCountAtSubmission: charCount,
     };
     return Response.json(result);
   } catch (error) {
