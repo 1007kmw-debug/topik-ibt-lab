@@ -1352,6 +1352,8 @@ export function SpeakingSimulator({
           previousScore={previousScore}
           isTranslating={isRetranslating}
           feedbackLanguage={feedbackLanguage}
+          modelAnswerBreakdown={question.modelAnswerBreakdown}
+          referenceModelAnswer={question.modelAnswer}
         />
       ) : (
         <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">

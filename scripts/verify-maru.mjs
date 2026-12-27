@@ -14,6 +14,7 @@ const { WRITING_QUESTIONS: writing, Q53_QUESTION } = await import("@/data/mockQu
 const { SPEAKING_QUESTIONS: speaking, SPEAKING_TASK4_QUESTION } = await import("@/data/mockSpeaking");
 const { translationMask } = await import("@/lib/grading");
 const { cleanTtsText, MAX_TTS_TEXT_LENGTH } = await import("@/lib/ttsText");
+const { resolveModelAnswerBreakdown } = await import("@/lib/modelAnswerBreakdown");
 const { POST: grade } = await import("@/app/api/grade/route");
 const { POST: record } = await import("@/app/api/grade-speaking/route");
 const { POST: join } = await import("@/app/api/waitlist/route");
@@ -49,7 +50,30 @@ assert.equal(new Set([...writing, ...speaking].map(q => q.id)).size, 6);
 for (const q of [...writing, ...speaking]) {
   nonempty(q.titleKo, q.titleEn, q.instructionKo, q.instructionEn, q.formatLabel, q.modelAnswer);
   assert.equal(q.prompt.id, q.id);
+  assert.equal("modelAnswerBreakdown" in q.prompt, false);
+  const b = q.modelAnswerBreakdown;
+  assert.ok(b && b.structure.flow.length >= 4 && b.structure.connectors.length >= 3, q.id);
+  nonempty(b.structure.summary, b.register.badge, b.register.summary, b.strategyTip.title, b.strategyTip.summary);
+  assert.ok(b.expressions.length >= 3 && b.expressions.length <= 4, q.id);
+  assert.ok(b.register.endings.length >= 3, q.id);
+  for (const connector of b.structure.connectors) {
+    assert.ok(q.modelAnswer.includes(connector), `${q.id} missing connector: ${connector}`);
+  }
+  for (const expr of b.expressions) {
+    nonempty(expr.phraseKo, expr.meaningEn);
+    assert.ok(q.modelAnswer.includes(expr.phraseKo), `${q.id} missing expr: ${expr.phraseKo}`);
+  }
 }
+const dynamicSpeaking = resolveModelAnswerBreakdown(
+  speaking[0].modelAnswerBreakdown,
+  "우선 무인 매장은 편리합니다. 반면에 어르신들은 어려워합니다. 따라서 안내 인력이 필요합니다.",
+  "speaking",
+  speaking[0].modelAnswer,
+);
+assert.equal(dynamicSpeaking.isDynamic, true);
+assert.deepEqual(dynamicSpeaking.structure.connectors, ["우선", "반면에", "따라서"]);
+assert.deepEqual(dynamicSpeaking.register.endings, ["편리합니다", "어려워합니다", "필요합니다"]);
+assert.match(dynamicSpeaking.register.summary, /All 3 sentences/);
 const expectedFigures = [
   [[2021, 28], [2023, 44], [2025, 63]],
   [[2020, 68], [2025, 45], [2020, 20], [2025, 36], [2020, 12], [2025, 19]],

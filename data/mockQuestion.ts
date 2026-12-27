@@ -1,4 +1,5 @@
 import type { GradeResult, QuestionData } from "@/types/grade";
+import type { ModelAnswerBreakdown } from "@/lib/modelAnswerBreakdown";
 
 export const Q53_QUESTION: QuestionData = {
   id: "ibt-2027-q53-ebook-20s",
@@ -148,14 +149,19 @@ function writingSet(
   sampleEssay: string,
   modelAnswer: string,
   causeLabels: [string, string],
+  modelAnswerBreakdown: ModelAnswerBreakdown,
 ) {
   const { source, chartData, causes, outlook } = question;
   const figures = chartData.map(({ category, year, value }: Figure) => ({
     category, year: year.replace(/년$/, ""), value,
   }));
   return {
-    ...question, prompt: question, sampleEssay, modelAnswer,
+    ...question,
+    prompt: question,
+    sampleEssay,
+    modelAnswer,
     groundTruth: { source, figures, causes, causeLabels, outlook },
+    modelAnswerBreakdown,
   };
 }
 
@@ -163,6 +169,43 @@ export const WRITING_QUESTIONS = [
   writingSet(
     { ...Q53_QUESTION, id: "q53-ebook" }, SAMPLE_ESSAY, MODEL_ANSWER_TEXT,
     ["mobile access & convenience", "subscription savings"],
+    {
+      structure: {
+        flow: ["Survey Intro", "3-Point Trend", "Cause 1", "Cause 2", "Outlook"],
+        summary:
+          "Compresses the survey source and all three data points into one opening sentence, numbers both causes, and closes with an objective outlook.",
+        connectors: ["조사한 결과", "거쳐", "이러한", "첫째", "둘째", "앞으로"],
+      },
+      expressions: [
+        {
+          phraseKo: "2023년 44%를 거쳐 2025년에는 63%로 두 배 이상 급증하였다",
+          meaningEn: "“passed through 44% and surged more than twofold to 63%” — compact multi-year trend",
+        },
+        {
+          phraseKo: "이러한 증가 원인은 크게 두 가지이다",
+          meaningEn: "“there are largely two reasons for this increase” — standard Q53 cause transition",
+        },
+        {
+          phraseKo: "휴대 편의성이 높아졌기 때문이다",
+          meaningEn: "“because portability increased” — exact formal -기 때문이다 causal ending",
+        },
+        {
+          phraseKo: "지속적으로 상승할 전망이다",
+          meaningEn: "“is projected to rise continuously” — objective academic forecast",
+        },
+      ],
+      register: {
+        badge: "-다 / -ㄴ다 / -는다",
+        summary:
+          "Uses objective written report endings across all 5 sentences with zero conversational -아요/-어요 or personal opinion.",
+        endings: ["급증하였다", "두 가지이다", "때문이다", "전망이다"],
+      },
+      strategyTip: {
+        title: "Compress All Figures & Stay Within 200–300 Chars",
+        summary:
+          "Chain all 3 years inside one sentence using “~를 거쳐”, then number causes (“첫째 / 둘째”) to land comfortably in the 250–270 char sweet spot.",
+      },
+    },
   ),
   writingSet({
     ...Q53_QUESTION,
@@ -180,7 +223,44 @@ export const WRITING_QUESTIONS = [
   },
   "한국직장인생활연구소의 조사에 따르면 한국 직장인 중 점심시간에 식당에서 밥을 먹는 사람은 2020년 68%에서 2025년 45%로 줄었다. 같은 기간 편의점을 이용하거나 도시락을 먹는 비율은 20%에서 36%로, 운동이나 자기계발을 하는 비율은 12%에서 19%로 늘었다. 외식 물가가 올라 식비가 부담되고 혼자 밥을 먹는 문화가 퍼지면서 건강에도 관심이 많아졌기 때문이다. 앞으로는 간편식과 자기계발 등 각자 원하는 방식으로 점심시간을 보내는 사람이 늘 것 같다.",
   "한국직장인생활연구소가 한국 직장인의 점심시간 활용 방식을 조사한 결과, 식당에서 식사하는 비율은 2020년 68%에서 2025년 45%로 23%포인트 하락하였다. 반면 편의점 이용이나 도시락 식사는 20%에서 36%로, 운동·자기계발은 12%에서 19%로 증가하였다. 이는 외식 물가 상승으로 식비 부담이 커진 데다 혼자 식사하는 문화가 확산되고 건강 관리에 대한 관심도 높아진 데 따른 것이다. 향후 간편식과 자기계발을 중심으로 개인의 필요에 맞춰 점심시간을 보내는 문화가 더욱 확산될 전망이다.",
-  ["rising cost of eating out", "solo dining and health awareness"]),
+  ["rising cost of eating out", "solo dining and health awareness"],
+  {
+    structure: {
+      flow: ["Survey Intro", "Decline", "Dual Rise", "Combined Causes", "Outlook"],
+      summary:
+        "Isolates the falling category first, pivots via “반면” to group both rising categories, and merges causes into one cohesive sentence.",
+      connectors: ["조사한 결과", "반면", "이는", "데다", "향후"],
+    },
+    expressions: [
+      {
+        phraseKo: "23%포인트 하락하였다",
+        meaningEn: "“declined by 23 percentage points” — exact %p unit with formal trend verb",
+      },
+      {
+        phraseKo: "반면 편의점 이용이나 도시락 식사는 20%에서 36%로",
+        meaningEn: "“by contrast, convenience stores/lunchboxes rose from 20% to 36%” — concise contrast",
+      },
+      {
+        phraseKo: "식비 부담이 커진 데다",
+        meaningEn: "“on top of the meal-cost burden growing” — Level 6 additive clause (-ㄴ 데다)",
+      },
+      {
+        phraseKo: "더욱 확산될 전망이다",
+        meaningEn: "“is projected to spread further” — objective report forecast",
+      },
+    ],
+    register: {
+      badge: "-다 / -ㄴ다 / -는다",
+      summary:
+        "Consistently closes every sentence in plain formal report style (-하였다 / -것이다 / -전망이다) as required for TOPIK II Q53.",
+      endings: ["하락하였다", "증가하였다", "따른 것이다", "확산될 전망이다"],
+    },
+    strategyTip: {
+      title: "Contrast Opposite Trends with 반면",
+      summary:
+        "Lead with the single declining bar, then place both rising categories after “반면” so all 6 chart figures fit smoothly under 300 characters.",
+    },
+  }),
   writingSet({
     ...Q53_QUESTION,
     id: "q53-travel",
@@ -197,7 +277,44 @@ export const WRITING_QUESTIONS = [
   },
   "한국관광문화연구원 조사에 따르면 한국을 여행하는 외국인 관광객 중 쇼핑을 가장 좋아하는 비율은 2021년 58%에서 2025년 34%로 줄었다. 반면 맛집과 카페 탐방은 27%에서 42%로 늘었고 K-콘텐츠 촬영지 방문도 15%에서 24%로 늘었다. SNS로 지역 맛집과 카페 정보를 쉽게 나누고 한국 드라마와 영화가 세계적으로 인기를 얻어 직접 체험하려는 사람이 많아졌기 때문이다. 앞으로는 쇼핑보다 한국의 일상을 경험하는 여행이 더 늘 것 같다.",
   "한국관광문화연구원이 방한 외국인 관광객의 선호 활동을 조사한 결과, 2021년 58%로 1위였던 쇼핑은 2025년 34%로 하락하였다. 같은 기간 미식·카페 탐방은 27%에서 42%로 상승해 쇼핑을 앞질렀으며 K-콘텐츠 촬영지 방문도 15%에서 24%로 증가하였다. 이러한 변화는 SNS를 통해 현지 맛집과 카페 정보가 널리 공유되고 한국 드라마와 영화의 세계적인 인기로 체험형 여행 수요가 커진 데 기인한다. 향후 단순 쇼핑에서 벗어나 한국의 일상을 체험하는 여행의 비중이 꾸준히 늘어날 전망이다.",
-  ["local food and café recommendations on social media", "demand for experiences inspired by Korean dramas and films"]),
+  ["local food and café recommendations on social media", "demand for experiences inspired by Korean dramas and films"],
+  {
+    structure: {
+      flow: ["Survey Intro", "Rank Drop", "Overtaking Rise", "Combined Causes", "Outlook"],
+      summary:
+        "Highlights the #1 rank drop first, synthesizes the overtaking shift in sentence two, and links both drivers with formal causal phrasing.",
+      connectors: ["조사한 결과", "같은 기간", "이러한 변화는", "향후"],
+    },
+    expressions: [
+      {
+        phraseKo: "1위였던 쇼핑은 2025년 34%로 하락하였다",
+        meaningEn: "“shopping, formerly 1st, dropped to 34% in 2025” — rank-context lead",
+      },
+      {
+        phraseKo: "42%로 상승해 쇼핑을 앞질렀으며",
+        meaningEn: "“rose to 42%, overtaking shopping” — high-scoring rank-reversal verb",
+      },
+      {
+        phraseKo: "체험형 여행 수요가 커진 데 기인한다",
+        meaningEn: "“stems from growing demand for experiential travel” — Level 6 -ㄴ 데 기인한다",
+      },
+      {
+        phraseKo: "단순 쇼핑에서 벗어나",
+        meaningEn: "“moving beyond simple shopping” — polished outlook framing",
+      },
+    ],
+    register: {
+      badge: "-다 / -ㄴ다 / -는다",
+      summary:
+        "Maintains strict plain formal written style (-하였다 / -기인한다 / -전망이다) across all 4 sentences with academic verbs.",
+      endings: ["하락하였다", "증가하였다", "기인한다", "늘어날 전망이다"],
+    },
+    strategyTip: {
+      title: "Highlight the Rank Reversal",
+      summary:
+        "Pair accurate figures with comparative synthesis (“1위였던”, “앞질렀으며”) and “~에 기인한다” to move beyond mechanical list-style reporting.",
+    },
+  }),
 ];
 
 export function getWritingQuestionById(id: string = "q53-ebook") {

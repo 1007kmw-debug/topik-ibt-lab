@@ -2,6 +2,7 @@ import type {
   SpeakingGradeResult,
   SpeakingQuestionData,
 } from "@/types/speaking";
+import type { ModelAnswerBreakdown } from "@/lib/modelAnswerBreakdown";
 
 export const SPEAKING_TASK4_QUESTION: SpeakingQuestionData = {
   id: "topik-speaking-t4-kiosk-expansion",
@@ -172,15 +173,68 @@ const educationDemo = speakingDemo(
   ],
 );
 
-function speakingSet(question: SpeakingQuestionData, demoResult: SpeakingGradeResult) {
+function speakingSet(
+  question: SpeakingQuestionData,
+  demoResult: SpeakingGradeResult,
+  modelAnswerBreakdown: ModelAnswerBreakdown,
+) {
   return {
-    ...question, prompt: question,
-    sampleTranscript: demoResult.recognizedTranscript, modelAnswer: demoResult.modelAnswer.text, demoResult,
+    ...question,
+    prompt: question,
+    sampleTranscript: demoResult.recognizedTranscript,
+    modelAnswer: demoResult.modelAnswer.text,
+    demoResult,
+    modelAnswerBreakdown,
   };
 }
 
 export const SPEAKING_QUESTIONS = [
-  speakingSet({ ...SPEAKING_TASK4_QUESTION, id: "task6-kiosk" }, MOCK_SPEAKING_RESULT),
+  speakingSet(
+    { ...SPEAKING_TASK4_QUESTION, id: "task6-kiosk" },
+    MOCK_SPEAKING_RESULT,
+    {
+      structure: {
+        flow: ["Intro", "Benefit", "Drawback", "Solution", "Conclusion"],
+        summary:
+          "Moves cleanly from trend framing to both sides of the issue, then pairs a concrete policy fix with an inclusive takeaway.",
+        connectors: ["최근", "이러한", "특히", "반면에", "따라서", "그래야"],
+      },
+      expressions: [
+        {
+          phraseKo: "이용할 수 있다는 점에서 긍정적입니다",
+          meaningEn: "“is positive in that it can be used…” — analytical stance frame",
+        },
+        {
+          phraseKo: "큰 장벽이 될 수 있으며",
+          meaningEn: "“can become a major barrier, and…” — objective drawback framing",
+        },
+        {
+          phraseKo: "최소한의 지원 체계를 함께 마련해야 합니다",
+          meaningEn: "“must establish a minimum support system alongside it” — actionable fix",
+        },
+        {
+          phraseKo: "모든 세대가 편리하게 이용할 수 있는 환경",
+          meaningEn: "“an environment all generations can use comfortably” — inclusive close",
+        },
+      ],
+      register: {
+        badge: "-ㅂ니다 / -습니다",
+        summary:
+          "All 6 sentences maintain formal declarative endings without slipping into conversational -아요/-어요, meeting NIIED Task 6 register expectations.",
+        endings: [
+          "늘어나고 있습니다",
+          "긍정적입니다",
+          "마련해야 합니다",
+          "될 것입니다",
+        ],
+      },
+      strategyTip: {
+        title: "50–60s Pacing & Connector Pauses",
+        summary:
+          "Aim for a calm ~52s rhythm and take a clear 0.5-second breath pause right before “반면에” and “따라서” so examiners hear each logical pivot cleanly.",
+      },
+    },
+  ),
   speakingSet({
     ...SPEAKING_TASK4_QUESTION,
     id: "task6-remote",
@@ -195,7 +249,48 @@ export const SPEAKING_QUESTIONS = [
       { labelKo: "문제점 제시 (팀 소통 부족, 일과 생활의 경계 모호 등)", labelEn: "Discuss a drawback such as reduced team communication or blurred work-life boundaries" },
       { labelKo: "해결 방안과 본인 의견", labelEn: "Suggest a practical solution and give your opinion" },
     ],
-  }, remoteDemo),
+  }, remoteDemo, {
+    structure: {
+      flow: ["Stance", "Benefits", "Drawbacks", "Solution", "Conclusion"],
+      summary:
+        "States a clear thesis up front, balances personal flexibility against team friction, and closes with a concrete workplace rule.",
+      connectors: ["다만", "또", "이런 문제를 줄이려면", "그래야"],
+    },
+    expressions: [
+      {
+        phraseKo: "확대하는 데 찬성합니다",
+        meaningEn: "“I support expanding…” — decisive opening thesis",
+      },
+      {
+        phraseKo: "업무 일정을 유연하게 조정할 수도 있기 때문입니다",
+        meaningEn: "“because work schedules can be adjusted flexibly” — formal causal support",
+      },
+      {
+        phraseKo: "긴급한 경우를 제외하고는 연락을 자제해야 합니다",
+        meaningEn: "“should refrain from contacting except in emergencies” — concrete policy rule",
+      },
+      {
+        phraseKo: "협업에 지장을 주지 않으면서",
+        meaningEn: "“without hindering collaboration” — balanced concluding condition",
+      },
+    ],
+    register: {
+      badge: "-ㅂ니다 / -습니다",
+      summary:
+        "Keeps formal -ㅂ니다/-습니다 endings steady across opening thesis, drawbacks, policy proposals, and final conclusion.",
+      endings: [
+        "찬성합니다",
+        "때문입니다",
+        "어렵습니다",
+        "자제해야 합니다",
+      ],
+    },
+    strategyTip: {
+      title: "Lead with a Clear Thesis & Concrete Rules",
+      summary:
+        "State “찬성합니다” in the first sentence, then pause ~0.5 seconds before “다만” and “이런 문제를 줄이려면” to pace a crisp 60–65s response.",
+    },
+  }),
   speakingSet({
     ...SPEAKING_TASK4_QUESTION,
     id: "task6-early-edu",
@@ -210,7 +305,48 @@ export const SPEAKING_QUESTIONS = [
       { labelKo: "문제점 제시 (과도한 학업 스트레스, 모국어 발달 저해 등)", labelEn: "Discuss a drawback such as academic pressure or impaired first-language development" },
       { labelKo: "적절한 균형점과 본인 의견", labelEn: "Propose a balanced approach and explain your position" },
     ],
-  }, educationDemo),
+  }, educationDemo, {
+    structure: {
+      flow: ["Thesis", "Benefits", "Drawbacks", "Method", "Conclusion"],
+      summary:
+        "Reframes the pros/cons debate around teaching method, then resolves both concerns with a realistic picture-book routine.",
+      connectors: ["그러나", "그래서", "이렇게 하면"],
+    },
+    expressions: [
+      {
+        phraseKo: "언제 시작하느냐보다 어떤 방식으로 하느냐",
+        meaningEn: "“how it is done matters more than when it starts” — nuanced reframing",
+      },
+      {
+        phraseKo: "다양한 문화를 이해하는 감각도 기를 수 있습니다",
+        meaningEn: "“can cultivate a sense for understanding diverse cultures” — strong collocation",
+      },
+      {
+        phraseKo: "능력이 충분히 발달하지 못할 수도 있습니다",
+        meaningEn: "“the ability may fail to develop sufficiently” — hedged academic critique",
+      },
+      {
+        phraseKo: "자유롭게 이야기해 보도록 권하고 싶습니다",
+        meaningEn: "“I would recommend letting them discuss freely” — polite persuasive proposal",
+      },
+    ],
+    register: {
+      badge: "-ㅂ니다 / -습니다",
+      summary:
+        "Maintains formal polite declarative endings throughout all 7 sentences, matching Level 6 presentation tone.",
+      endings: [
+        "생각합니다",
+        "기를 수 있습니다",
+        "느낍니다",
+        "권하고 싶습니다",
+      ],
+    },
+    strategyTip: {
+      title: "Reframe the Debate & Give One Concrete Example",
+      summary:
+        "Avoid simple yes/no answers by contrasting timing vs. method, and pause ~0.5 seconds before “그러나” and “그래서” to highlight your concrete recommendation.",
+    },
+  }),
 ];
 
 export function getSpeakingQuestionById(id: string = "task6-kiosk") {

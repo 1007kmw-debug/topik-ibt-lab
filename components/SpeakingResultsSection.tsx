@@ -23,12 +23,16 @@ import {
   setKoreanTtsPlaybackRate,
   stopKoreanTts,
 } from "@/lib/koreanTts";
+import type { ModelAnswerBreakdown } from "@/lib/modelAnswerBreakdown";
+import { ModelAnswerBreakdownGrid } from "@/components/ModelAnswerBreakdownGrid";
 
 interface SpeakingResultsSectionProps {
   result: SpeakingGradeResult;
   previousScore?: number | null;
   isTranslating?: boolean;
   feedbackLanguage?: FeedbackLanguage;
+  modelAnswerBreakdown?: ModelAnswerBreakdown;
+  referenceModelAnswer?: string;
 }
 
 const EMPTY_DEDUCTION_VALUE =
@@ -235,6 +239,8 @@ export function SpeakingResultsSection({
   previousScore = null,
   isTranslating = false,
   feedbackLanguage = "en",
+  modelAnswerBreakdown,
+  referenceModelAnswer,
 }: SpeakingResultsSectionProps) {
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -583,22 +589,27 @@ export function SpeakingResultsSection({
       </div>
 
       {/* 4. Native Model Answer Accordion */}
-      <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
-        <div className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAF9F6] sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+      <div className="overflow-hidden rounded-xl border border-emerald-200/80 border-l-4 border-l-emerald-600 bg-white shadow-[0_10px_30px_-20px_rgba(5,150,105,0.28)]">
+        <div className="flex flex-col gap-3 bg-gradient-to-r from-emerald-50/70 via-white to-amber-50/40 px-4 py-3.5 transition-colors hover:from-emerald-50/90 hover:to-amber-50/60 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
           <button
             type="button"
             onClick={() => setIsModelOpen((prev) => !prev)}
             aria-expanded={isModelOpen}
-            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413]"
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E4E2DC] bg-[#F5F3EE] text-[#141413]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700">
               <BookOpen className="h-4 w-4" strokeWidth={2} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[14.5px] font-semibold text-[#141413]">
-                Native Model Answer (Level 5–6 Reference)
-              </p>
-              <p className="text-[12px] text-[#575550] tabular-nums">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[14.5px] font-bold tracking-[-0.01em] text-[#141413]">
+                  Native Model Answer
+                </p>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-700 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-white uppercase">
+                  LEVEL 6 BENCHMARK
+                </span>
+              </div>
+              <p className="mt-0.5 text-[12px] text-[#575550] tabular-nums">
                 Est. {result.modelAnswer.estimatedSeconds}s speaking pace ·
                 Formal (-ㅂ니다/습니다) register
               </p>
@@ -621,10 +632,10 @@ export function SpeakingResultsSection({
                       handleToggleSpeak("model-answer", result.modelAnswer.text)
                     }
                     aria-busy={isModelLoading || undefined}
-                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                       isModelLoading || isModelPlaying
-                        ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]"
-                        : "border-[#E4E2DC] bg-[#F5F3EE] text-[#141413] hover:border-[#141413]/40"
+                        ? "border-emerald-900 bg-emerald-900 hover:bg-emerald-950"
+                        : "border-emerald-700 bg-emerald-700 hover:bg-emerald-800"
                     }`}
                   >
                     {isModelLoading ? (
@@ -643,8 +654,8 @@ export function SpeakingResultsSection({
                     ) : (
                       <>
                         <Volume2
-                          className="h-3.5 w-3.5 shrink-0 text-[#141413]"
-                          strokeWidth={2}
+                          className="h-3.5 w-3.5 shrink-0"
+                          strokeWidth={2.2}
                         />
                         <span className="tabular-nums">
                           Listen ({playbackRate === 1 ? "1.0x" : "0.8x"})
@@ -660,10 +671,10 @@ export function SpeakingResultsSection({
                 onClick={handleToggleRate}
                 aria-label="Toggle Korean playback speed"
                 aria-pressed={playbackRate === 0.8}
-                className={`inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border px-2 font-mono text-[11.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+                className={`inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border px-2.5 font-mono text-[11.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 ${
                   playbackRate === 0.8
                     ? "border-[#141413] bg-[#141413] text-white"
-                    : "border-[#E4E2DC] bg-white text-[#575550] hover:border-[#141413]/40 hover:text-[#141413]"
+                    : "border-emerald-200 bg-white text-emerald-900 hover:border-emerald-400"
                 }`}
               >
                 0.8x
@@ -677,7 +688,7 @@ export function SpeakingResultsSection({
                 isModelOpen ? "Collapse model answer" : "Expand model answer"
               }
               aria-expanded={isModelOpen}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#575550] transition-colors hover:bg-[#F5F3EE] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#141413]"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-emerald-800 transition-colors hover:bg-emerald-100/70 focus-visible:outline-2 focus-visible:outline-emerald-700"
             >
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
@@ -690,15 +701,15 @@ export function SpeakingResultsSection({
         </div>
 
         {isModelOpen && (
-          <div className="border-t border-[#E4E2DC] bg-[#F5F3EE] px-4 py-4 sm:px-5 sm:py-5">
+          <div className="border-t border-emerald-200/70 bg-[#FAF9F5] px-4 py-4 sm:px-5 sm:py-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669] tabular-nums">
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-emerald-800 tabular-nums">
                 ~{result.modelAnswer.estimatedSeconds}s natural pace
               </span>
               <button
                 type="button"
                 onClick={handleCopyModel}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#141413] transition-colors hover:border-[#141413]/40"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#141413] transition-colors hover:border-emerald-300"
               >
                 {copied ? (
                   <>
@@ -720,11 +731,20 @@ export function SpeakingResultsSection({
               </button>
             </div>
 
-            <div className="rounded-lg border border-[#E4E2DC] bg-white p-4 sm:p-5">
-              <p className="font-kr text-[15.5px] leading-[1.95] text-[#141413]">
+            <blockquote className="rounded-xl border border-emerald-200/80 border-l-[3px] border-l-emerald-600 bg-white px-5 py-4 sm:px-6 sm:py-5">
+              <p className="font-kr text-[15.5px] leading-[1.9] text-[#141413]">
                 {result.modelAnswer.text}
               </p>
-            </div>
+            </blockquote>
+
+            {modelAnswerBreakdown && (
+              <ModelAnswerBreakdownGrid
+                breakdown={modelAnswerBreakdown}
+                actualModelText={result.modelAnswer.text}
+                referenceModelText={referenceModelAnswer}
+                mode="speaking"
+              />
+            )}
           </div>
         )}
       </div>

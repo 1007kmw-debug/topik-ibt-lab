@@ -692,6 +692,8 @@ export function SimulatorClient({
                 previousScore={previousWritingScore}
                 isEssayEdited={isEssayEditedSinceGrade}
                 onSelectNextSet={handleSelectNextWritingSet}
+                modelAnswerBreakdown={activeWritingQuestion.modelAnswerBreakdown}
+                referenceModelAnswer={activeWritingQuestion.modelAnswer}
               />
             ) : (
               <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
