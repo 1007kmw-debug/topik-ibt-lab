@@ -3,6 +3,22 @@ import type {
   SpeakingQuestionData,
 } from "@/types/speaking";
 import type { ModelAnswerBreakdown } from "@/lib/modelAnswerBreakdown";
+import type { FeedbackLanguage } from "@/lib/grading";
+
+export interface SpeakingDemoTranslation {
+  summary: string;
+  criteriaFeedback: {
+    pronunciationClarity: string;
+    fluencyPauses: string;
+    contentGrammar: string;
+  };
+  coachingTips: [string, string, string];
+}
+
+type SpeakingDemoTranslations = Record<
+  Exclude<FeedbackLanguage, "en">,
+  SpeakingDemoTranslation
+>;
 
 export const SPEAKING_TASK4_QUESTION: SpeakingQuestionData = {
   id: "topik-speaking-t4-kiosk-expansion",
@@ -173,10 +189,224 @@ const educationDemo = speakingDemo(
   ],
 );
 
+const KIOSK_DEMO_TRANSLATIONS: SpeakingDemoTranslations = {
+  ja: {
+    summary:
+      "80秒の制限時間内に問題の両面に触れ、明確な提案までまとめられています。連音の明瞭度を高め、展開の切り替え時のフィラーを減らし、フォーマルな語尾を一貫して維持すればLevel 5に近づきます。",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "主要な語彙ははっきり聞き取れています。'많아졌습니다'や'불편을 겪을'のように子音がつながる表現で、より滑らかな연음（連音）を意識しましょう。",
+      fluencyPauses:
+        "48秒全体のペースは良好ですが、メリットから補足説明へ移る際にフィラーのポーズ（'음... 그리고'）が目立ちました。",
+      contentGrammar:
+        "メリット・デメリット・現実的な解決策を効果的に述べています。途中で'-습니다'から'-겠어요'に切り替えず、フォーマルな語尾を一貫させましょう。",
+    },
+    coachingTips: [
+      "'ㅎ'を弱めて'ㄴ'を滑らかに連音化し（[마나]、연음）、終声'ㅆ'を[ㄷ]で発音した後、'ㅅ'を濃音化・'ㄴ'の前で'ㅂ'を鼻音化しましょう（[젇씀니다]、끝소리 규칙·경음화·비음화）。",
+      "フィラー（'음... 그리고'）を'또한'のような接続表現に置き換えると、話の流れが安定し自信のある印象になります。",
+      "Task 6の意見発表では全体を通してフォーマルな'-ㅂ니다/습니다'体を使い、結び付近で'-어요'体が混ざらないようにしましょう。",
+    ],
+  },
+  zh: {
+    summary:
+      "你在80秒内兼顾了问题的正反两面，并提出了清晰的建议。若能提升连音清晰度、减少过渡时的停顿填充词，并保持正式语体一致，分数有望迈向Level 5。",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "大部分核心词汇发音清晰；建议在'많아졌습니다'和'불편을 겪을'等辅音衔接处加强更自然的연음（连音）。",
+      fluencyPauses:
+        "48秒的整体语速不错，但在从优点过渡到细节说明时出现了明显的填充词停顿（'음... 그리고'）。",
+      contentGrammar:
+        "有效涵盖了优点、缺点与可行方案。请避免结尾处从'-습니다'短暂切换到'-겠어요'，保持正式敬语结尾一致。",
+    },
+    coachingTips: [
+      "弱化'ㅎ'并将'ㄴ'顺畅连音（[마나]，연음），再将收音'ㅆ'读作[ㄷ]、'ㅅ'紧音化，并在'ㄴ'前将'ㅂ'鼻音化（[젇씀니다]，끝소리 규칙·경음화·비음화）。",
+      "用'또한'等事先练熟的衔接词替代迟疑的填充词（'음... 그리고'），让表达更流畅自信。",
+      "在Task 6陈述观点时全程保持正式的'-ㅂ니다/습니다'语体，避免在结尾混入随意的'-어요'。",
+    ],
+  },
+  vi: {
+    summary:
+      "Bài nói đã đề cập cả hai mặt của vấn đề và đưa ra đề xuất rõ ràng trong giới hạn 80 giây. Cải thiện độ mượt của nối âm, giảm từ đệm khi chuyển ý và giữ đuôi câu trang trọng nhất quán sẽ giúp bạn tiến gần hơn tới Level 5.",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "Hầu hết từ vựng chính được phát âm rõ ràng; hãy chú ý nối âm (연음) mượt hơn ở các cụm như '많아졌습니다' và '불편을 겪을'.",
+      fluencyPauses:
+        "Tốc độ tổng thể trong 48 giây khá tốt, tuy nhiên xuất hiện khoảng ngắt với từ đệm ('음... 그리고') khi chuyển từ ưu điểm sang chi tiết hỗ trợ.",
+      contentGrammar:
+        "Trình bày hiệu quả ưu điểm, nhược điểm và giải pháp thực tế. Hãy giữ đuôi câu trang trọng nhất quán thay vì chuyển ngắn từ '-습니다' sang '-겠어요'.",
+    },
+    coachingTips: [
+      "Lược âm 'ㅎ' và nối 'ㄴ' mượt mà ([마나], 연음), sau đó trung hòa âm cuối 'ㅆ' thành [ㄷ], căng hóa 'ㅅ' và mũi hóa 'ㅂ' trước 'ㄴ' ([젇씀니다], 끝소리 규칙·경음화·비음화).",
+      "Thay từ đệm ngập ngừng ('음... 그리고') bằng từ nối đã luyện sẵn như '또한' để mạch nói ổn định và tự tin hơn.",
+      "Duy trì thể trang trọng '-ㅂ니다/습니다' xuyên suốt Task 6; tránh xen kẽ đuôi '-어요' thân mật ở phần kết luận.",
+    ],
+  },
+  id: {
+    summary:
+      "Jawaban Anda mencakup kedua sisi isu dan memberikan saran yang jelas dalam batas 80 detik. Memperhalus kelancaran sambungan bunyi, mengurangi jeda pengisi saat transisi, dan menjaga konsistensi akhiran formal akan mendorong skor ke arah Level 5.",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "Sebagian besar kosakata utama terdengar jelas; fokuslah pada연음 (sambungan bunyi) yang lebih halus pada bentuk seperti '많아졌습니다' dan '불편을 겪을'.",
+      fluencyPauses:
+        "Ritme bicara keseluruhan selama 48 detik sudah baik, meskipun masih muncul jeda kata pengisi ('음... 그리고') saat berpindah dari kelebihan ke detail pendukung.",
+      contentGrammar:
+        "Menjelaskan kelebihan, kekurangan, dan solusi praktis secara efektif. Pertahankan akhiran formal agar konsisten dan jangan beralih sebentar dari '-습니다' ke '-겠어요'.",
+    },
+    coachingTips: [
+      "Hilangkan bunyi 'ㅎ' dan sambungkan 'ㄴ' dengan halus ([마나], 연음), lalu netralkan konsonan akhir 'ㅆ' menjadi [ㄷ], pertegas bunyi 'ㅅ', dan nasalisasi 'ㅂ' sebelum 'ㄴ' ([젇씀니다], 끝소리 규칙·경음화·비음화).",
+      "Ganti kata pengisi ragu-ragu ('음... 그리고') dengan penanda transisi yang terlatih seperti '또한' agar alur bicara tetap mantap dan percaya diri.",
+      "Pertahankan ragam formal '-ㅂ니다/습니다' di seluruh pendapat Task 6; hindari mencampurkan akhiran santai '-어요' di dekat kesimpulan.",
+    ],
+  },
+};
+
+const REMOTE_DEMO_TRANSLATIONS: SpeakingDemoTranslations = {
+  ja: {
+    summary:
+      "在宅勤務によって時間を節約できる点と、メッセージが休息を妨げる理由が分かりやすく説明されています。短い会議を開くことで返信の遅れをどう減らせるかまで補足するとさらに説得力が増します。",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "집の終声ㅂを後ろの에서の母音につなげて発音しましょう。",
+      fluencyPauses:
+        "短い間の後に반면에を使い、デメリットへの切り替えを明確に示しましょう。",
+      contentGrammar:
+        "会議の提案部分も冒頭と同じフォーマルな語尾（-습니다／좋겠습니다）に統一しましょう。",
+    },
+    coachingTips: [
+      "집の終声ㅂを後ろの에서の母音につなげて発音しましょう。",
+      "短い間の後に반면에を使い、デメリットへの切り替えを明確に示しましょう。",
+      "会議の提案部分も冒頭と同じフォーマルな語尾（-습니다／좋겠습니다）に統一しましょう。",
+    ],
+  },
+  zh: {
+    summary:
+      "你清楚说明了居家办公如何节省通勤时间，以及工作消息为何会打扰休息。若能进一步解释简短会议如何减少等待回复的延迟，论证会更充分。",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "将집的收音ㅂ与后面에서的元音自然连读。",
+      fluencyPauses:
+        "短暂换气后使用반면에，明确提示转向讨论缺点。",
+      contentGrammar:
+        "让会议建议的结尾与开头保持一致的正式语体（-습니다／좋겠습니다）。",
+    },
+    coachingTips: [
+      "将집的收音ㅂ与后面에서的元音自然连读。",
+      "短暂换气后使用반면에，明确提示转向讨论缺点。",
+      "让会议建议的结尾与开头保持一致的正式语体（-습니다／좋겠습니다）。",
+    ],
+  },
+  vi: {
+    summary:
+      "Bạn đã giải thích rõ cách làm việc từ xa tiết kiệm thời gian và lý do tin nhắn công việc ảnh hưởng đến thời gian nghỉ ngơi. Hãy làm rõ hơn cuộc họp ngắn sẽ giúp giảm độ trễ khi nhận phản hồi như thế nào.",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "Nối phụ âm cuối ㅂ của 집 với nguyên âm mở đầu của 에서.",
+      fluencyPauses:
+        "Dùng 반면에 sau một khoảng nghỉ ngắn để báo hiệu chuyển sang phần nhược điểm.",
+      contentGrammar:
+        "Giữ đề xuất họp ngắn ở cùng thể trang trọng với phần mở đầu (-습니다/좋겠습니다).",
+    },
+    coachingTips: [
+      "Nối phụ âm cuối ㅂ của 집 với nguyên âm mở đầu của 에서.",
+      "Dùng 반면에 sau một khoảng nghỉ ngắn để báo hiệu chuyển sang phần nhược điểm.",
+      "Giữ đề xuất họp ngắn ở cùng thể trang trọng với phần mở đầu (-습니다/좋겠습니다).",
+    ],
+  },
+  id: {
+    summary:
+      "Anda menjelaskan dengan baik bagaimana kerja jarak jauh menghemat waktu dan mengapa pesan kerja bisa mengganggu istirahat. Perjelas bagaimana rapat singkat dapat mengurangi keterlambatan mendapat jawaban.",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "Sambungkan konsonan akhir ㅂ pada 집 ke vokal awal pada 에서.",
+      fluencyPauses:
+        "Gunakan 반면에 setelah jeda singkat untuk menandai peralihan ke kekurangan.",
+      contentGrammar:
+        "Jaga usulan rapat tetap dalam ragam formal yang sama seperti kalimat pembuka (-습니다/좋겠습니다).",
+    },
+    coachingTips: [
+      "Sambungkan konsonan akhir ㅂ pada 집 ke vokal awal pada 에서.",
+      "Gunakan 반면에 setelah jeda singkat untuk menandai peralihan ke kekurangan.",
+      "Jaga usulan rapat tetap dalam ragam formal yang sama seperti kalimat pembuka (-습니다/좋겠습니다).",
+    ],
+  },
+};
+
+const EARLY_EDU_DEMO_TRANSLATIONS: SpeakingDemoTranslations = {
+  ja: {
+    summary:
+      "歌や毎日のテストという具体例によって賛否両面が明確に伝わっています。歌の内容を母語で話すことが子どもの言語発達をどう支えるのかも説明してみましょう。",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "많이ではㅎを落とし、ㄴを後ろの母音につなげて発音しましょう。",
+      fluencyPauses:
+        "하지만の前で短く間を取り、フィラーの어を入れずに話し続けましょう。",
+      contentGrammar:
+        "提案の残りの部分と合わせるため、フォーマルな語尾-겠습니다を使いましょう。",
+    },
+    coachingTips: [
+      "많이ではㅎを落とし、ㄴを後ろの母音につなげて発音しましょう。",
+      "하지만の前で短く間を取り、フィラーの어を入れずに話し続けましょう。",
+      "提案の残りの部分と合わせるため、フォーマルな語尾-겠습니다を使いましょう。",
+    ],
+  },
+  zh: {
+    summary:
+      "通过歌曲和每日测验的例子，你把正反两面都表达得很清楚。若能进一步说明用母语讨论歌曲如何促进孩子的语言发展，内容会更完整。",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "读많이时弱化ㅎ，并将ㄴ顺畅连到后面的元音上。",
+      fluencyPauses:
+        "在하지만前短暂停顿，去掉填充词어后自然接续。",
+      contentGrammar:
+        "使用正式结尾-겠습니다，与建议部分其余句子保持语体一致。",
+    },
+    coachingTips: [
+      "读많이时弱化ㅎ，并将ㄴ顺畅连到后面的元音上。",
+      "在하지만前短暂停顿，去掉填充词어后自然接续。",
+      "使用正式结尾-겠습니다，与建议部分其余句子保持语体一致。",
+    ],
+  },
+  vi: {
+    summary:
+      "Các ví dụ về bài hát và kiểm tra hằng ngày giúp cả hai mặt của vấn đề trở nên rõ ràng. Hãy giải thích thêm việc trò chuyện về bài hát bằng tiếng mẹ đẻ hỗ trợ phát triển ngôn ngữ cho trẻ như thế nào.",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "Lược bỏ âm ㅎ và nối ㄴ với nguyên âm phía sau trong 많이.",
+      fluencyPauses:
+        "Nghỉ ngắn trước 하지만 và tiếp tục nói mà không dùng từ đệm 어.",
+      contentGrammar:
+        "Dùng đuôi trang trọng -겠습니다 để đồng nhất với phần còn lại của đề xuất.",
+    },
+    coachingTips: [
+      "Lược bỏ âm ㅎ và nối ㄴ với nguyên âm phía sau trong 많이.",
+      "Nghỉ ngắn trước 하지만 và tiếp tục nói mà không dùng từ đệm 어.",
+      "Dùng đuôi trang trọng -겠습니다 để đồng nhất với phần còn lại của đề xuất.",
+    ],
+  },
+  id: {
+    summary:
+      "Contoh lagu dan ujian harian membuat kedua sisi isu terlihat jelas. Jelaskan bagaimana membicarakan isi lagu dalam bahasa pertama anak dapat mendukung perkembangan bahasa mereka.",
+    criteriaFeedback: {
+      pronunciationClarity:
+        "Hilangkan bunyi ㅎ dan sambungkan ㄴ ke vokal berikutnya pada 많이.",
+      fluencyPauses:
+        "Beri jeda singkat sebelum 하지만 dan lanjutkan tanpa kata pengisi 어.",
+      contentGrammar:
+        "Gunakan akhiran formal -겠습니다 agar selaras dengan sisa saran Anda.",
+    },
+    coachingTips: [
+      "Hilangkan bunyi ㅎ dan sambungkan ㄴ ke vokal berikutnya pada 많이.",
+      "Beri jeda singkat sebelum 하지만 dan lanjutkan tanpa kata pengisi 어.",
+      "Gunakan akhiran formal -겠습니다 agar selaras dengan sisa saran Anda.",
+    ],
+  },
+};
+
 function speakingSet(
   question: SpeakingQuestionData,
   demoResult: SpeakingGradeResult,
   modelAnswerBreakdown: ModelAnswerBreakdown,
+  demoTranslations: SpeakingDemoTranslations,
 ) {
   return {
     ...question,
@@ -185,6 +415,7 @@ function speakingSet(
     modelAnswer: demoResult.modelAnswer.text,
     demoResult,
     modelAnswerBreakdown,
+    demoTranslations,
   };
 }
 
@@ -234,6 +465,7 @@ export const SPEAKING_QUESTIONS = [
           "Aim for a calm ~52s rhythm and take a clear 0.5-second breath pause right before “반면에” and “따라서” so examiners hear each logical pivot cleanly.",
       },
     },
+    KIOSK_DEMO_TRANSLATIONS,
   ),
   speakingSet({
     ...SPEAKING_TASK4_QUESTION,
@@ -290,7 +522,7 @@ export const SPEAKING_QUESTIONS = [
       summary:
         "State “찬성합니다” in the first sentence, then pause ~0.5 seconds before “다만” and “이런 문제를 줄이려면” to pace a crisp 60–65s response.",
     },
-  }),
+  }, REMOTE_DEMO_TRANSLATIONS),
   speakingSet({
     ...SPEAKING_TASK4_QUESTION,
     id: "task6-early-edu",
@@ -346,8 +578,50 @@ export const SPEAKING_QUESTIONS = [
       summary:
         "Avoid simple yes/no answers by contrasting timing vs. method, and pause ~0.5 seconds before “그러나” and “그래서” to highlight your concrete recommendation.",
     },
-  }),
+  }, EARLY_EDU_DEMO_TRANSLATIONS),
 ];
+
+export function getLocalizedSpeakingDemo(
+  question: (typeof SPEAKING_QUESTIONS)[number],
+  language: FeedbackLanguage,
+  gradedAt: string = new Date().toISOString()
+): SpeakingGradeResult {
+  const base = question.demoResult;
+  if (language === "en") {
+    return {
+      ...base,
+      recordedDurationSeconds: question.sampleDurationSeconds,
+      usedSampleAudio: true,
+      gradedAt,
+    };
+  }
+  const translated = question.demoTranslations[language];
+  return {
+    ...base,
+    summary: translated.summary,
+    criteria: {
+      pronunciationClarity: {
+        ...base.criteria.pronunciationClarity,
+        feedback: translated.criteriaFeedback.pronunciationClarity,
+      },
+      fluencyPauses: {
+        ...base.criteria.fluencyPauses,
+        feedback: translated.criteriaFeedback.fluencyPauses,
+      },
+      contentGrammar: {
+        ...base.criteria.contentGrammar,
+        feedback: translated.criteriaFeedback.contentGrammar,
+      },
+    },
+    coachingItems: base.coachingItems.map((item, idx) => ({
+      ...item,
+      tip: translated.coachingTips[idx] ?? item.tip,
+    })),
+    recordedDurationSeconds: question.sampleDurationSeconds,
+    usedSampleAudio: true,
+    gradedAt,
+  };
+}
 
 export function getSpeakingQuestionById(id: string = "task6-kiosk") {
   if (id === SPEAKING_TASK4_QUESTION.id) return SPEAKING_QUESTIONS[0];

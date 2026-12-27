@@ -1,6 +1,11 @@
-export async function post<T>(url: string, body: FormData | object): Promise<T> {
+export async function post<T>(
+  url: string,
+  body: FormData | object,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
+    signal,
     ...(body instanceof FormData
       ? { body }
       : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),

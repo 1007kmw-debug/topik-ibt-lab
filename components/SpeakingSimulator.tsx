@@ -18,7 +18,10 @@ import {
 } from "lucide-react";
 import type { SpeakingGradeResult } from "@/types/speaking";
 import { post } from "@/lib/post";
-import { SPEAKING_QUESTIONS } from "@/data/mockSpeaking";
+import {
+  getLocalizedSpeakingDemo,
+  SPEAKING_QUESTIONS,
+} from "@/data/mockSpeaking";
 import type { FeedbackLanguage } from "@/components/ExamHeader";
 import { ScratchpadAccordion } from "@/components/ScratchpadAccordion";
 import { SpeakingResultsSection } from "@/components/SpeakingResultsSection";
@@ -139,6 +142,7 @@ export function SpeakingSimulator({
   // Grading state
   const [isGrading, setIsGrading] = useState(false);
   const [isRetranslating, setIsRetranslating] = useState(false);
+  const [retranslateError, setRetranslateError] = useState<string | null>(null);
   const [loadingStep, setLoadingStep] = useState(0);
   const [result, setResult] = useState<SpeakingGradeResult | null>(null);
   const [previousScore, setPreviousScore] = useState<number | null>(null);
@@ -154,6 +158,10 @@ export function SpeakingSimulator({
     questionId: string;
   } | null>(null);
   const lastGradedLanguageRef = useRef<FeedbackLanguage | null>(null);
+  const gradedResultsByLangRef = useRef<Map<FeedbackLanguage, SpeakingGradeResult>>(
+    new Map()
+  );
+  const lastSampleLanguageRef = useRef<FeedbackLanguage | null>(null);
   const recordIntervalRef = useRef<number | null>(null);
   const gradingTimersRef = useRef<number[]>([]);
   const audioUrlRef = useRef<string | null>(null);
@@ -327,8 +335,11 @@ export function SpeakingSimulator({
     gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
     setIsGrading(false);
     setIsRetranslating(false);
+    setRetranslateError(null);
     lastGradedAudioRef.current = null;
     lastGradedLanguageRef.current = null;
+    gradedResultsByLangRef.current.clear();
+    lastSampleLanguageRef.current = feedbackLanguage;
     setExamSimState(false);
     if (isRecording) {
       stopRecording();
@@ -336,12 +347,7 @@ export function SpeakingSimulator({
     }
     setMicError(null);
     setPreviousScore(null);
-    setResult({
-      ...question.demoResult,
-      recordedDurationSeconds: question.sampleDurationSeconds,
-      usedSampleAudio: true,
-      gradedAt: new Date().toISOString(),
-    });
+    setResult(getLocalizedSpeakingDemo(question, feedbackLanguage));
     window.requestAnimationFrame(() => {
       document.getElementById("speaking-results")?.scrollIntoView({ behavior: "smooth" });
     });
@@ -354,14 +360,14 @@ export function SpeakingSimulator({
     setRecordedSeconds(question.sampleDurationSeconds);
     recordedSecondsRef.current = question.sampleDurationSeconds;
   }, [
+    feedbackLanguage,
     isRecording,
     invalidateRecording,
     setExamSimState,
     stopRecording,
     stopMediaTracks,
     updateAudioUrl,
-    question.demoResult,
-    question.sampleDurationSeconds,
+    question,
   ]);
 
   const handleSelectQuestion = (nextId: string) => {
@@ -384,6 +390,7 @@ export function SpeakingSimulator({
     setStageSecondsLeft(nextQuestion.prepSeconds);
     setIsGrading(false);
     setIsRetranslating(false);
+    setRetranslateError(null);
     updateAudioUrl(null);
     setUsedSampleAudio(false);
     setRecordedSeconds(0);
@@ -394,6 +401,8 @@ export function SpeakingSimulator({
     setNotes("");
     lastGradedAudioRef.current = null;
     lastGradedLanguageRef.current = null;
+    gradedResultsByLangRef.current.clear();
+    lastSampleLanguageRef.current = null;
     setSelectedQuestionId(nextQuestion.id);
   };
 
@@ -414,6 +423,9 @@ export function SpeakingSimulator({
   const handleStartRecording = async () => {
     if (isGrading || isRecording) return;
     setMicError(null);
+    setRetranslateError(null);
+    gradedResultsByLangRef.current.clear();
+    lastSampleLanguageRef.current = null;
     setResult(null);
 
     if (
@@ -516,6 +528,9 @@ export function SpeakingSimulator({
     setRecordedSeconds(0);
     recordedSecondsRef.current = 0;
     setResult(null);
+    setRetranslateError(null);
+    gradedResultsByLangRef.current.clear();
+    lastSampleLanguageRef.current = null;
     setMicError(null);
     setStage("prep");
     stageSecondsRef.current = question.prepSeconds;
@@ -538,8 +553,11 @@ export function SpeakingSimulator({
     if (isRecording) stopRecording();
     setExamSimState(false);
     setIsRetranslating(false);
+    setRetranslateError(null);
     lastGradedAudioRef.current = null;
     lastGradedLanguageRef.current = null;
+    gradedResultsByLangRef.current.clear();
+    lastSampleLanguageRef.current = null;
     updateAudioUrl(null);
     setUsedSampleAudio(false);
     setRecordedSeconds(0);
@@ -591,6 +609,9 @@ export function SpeakingSimulator({
 
     setIsGrading(true);
     setIsRetranslating(false);
+    setRetranslateError(null);
+    gradedResultsByLangRef.current.clear();
+    lastSampleLanguageRef.current = null;
     setLoadingStep(0);
     setResult(null);
 
@@ -616,6 +637,7 @@ export function SpeakingSimulator({
         questionId: submittedQuestionId,
       };
       lastGradedLanguageRef.current = submittedLang;
+      gradedResultsByLangRef.current.set(submittedLang, grade);
       try {
         const scoreKey = speakingLastScoreKey(submittedQuestionId);
         const stored = window.localStorage.getItem(scoreKey);
@@ -656,17 +678,39 @@ export function SpeakingSimulator({
     }
   };
 
+  // Instantly localize static 1-Click Sample Speaking demos with zero API calls
+  useEffect(() => {
+    if (!result || !result.usedSampleAudio) return;
+    if (lastSampleLanguageRef.current === feedbackLanguage) return;
+    lastSampleLanguageRef.current = feedbackLanguage;
+    setResult(
+      getLocalizedSpeakingDemo(question, feedbackLanguage, result.gradedAt)
+    );
+  }, [feedbackLanguage, question, result]);
+
+  const hasLiveResult = Boolean(result && !result.usedSampleAudio);
+
   // Automatically re-translate real recorded Speaking results when feedbackLanguage changes
   useEffect(() => {
-    if (!result || result.usedSampleAudio || isGrading) return;
+    if (!hasLiveResult || isGrading) return;
     const saved = lastGradedAudioRef.current;
     if (!saved || feedbackLanguage === lastGradedLanguageRef.current) return;
 
-    const timerId = window.setTimeout(async () => {
-      const reqId = ++speakingRequestIdRef.current;
-      const version = audioVersion.current;
+    const cached = gradedResultsByLangRef.current.get(feedbackLanguage);
+    if (cached) {
+      setResult(cached);
+      lastGradedLanguageRef.current = feedbackLanguage;
+      setRetranslateError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const reqId = ++speakingRequestIdRef.current;
+    const version = audioVersion.current;
+
+    void (async () => {
       setIsRetranslating(true);
-      setMicError(null);
+      setRetranslateError(null);
       try {
         const form = new FormData();
         form.append("audio", saved.blob, "recording");
@@ -675,36 +719,65 @@ export function SpeakingSimulator({
         form.append("feedbackLanguage", feedbackLanguage);
         const translated = await post<SpeakingGradeResult>(
           "/api/grade-speaking",
-          form
+          form,
+          controller.signal
         );
         if (
-          version === audioVersion.current &&
-          reqId === speakingRequestIdRef.current
+          controller.signal.aborted ||
+          version !== audioVersion.current ||
+          reqId !== speakingRequestIdRef.current
         ) {
-          setResult(translated);
+          return;
+        }
+        const englishBase = gradedResultsByLangRef.current.get("en");
+        const fellBackToEnglish =
+          feedbackLanguage !== "en" &&
+          Boolean(englishBase) &&
+          translated.summary === englishBase!.summary &&
+          translated.criteria.pronunciationClarity.feedback ===
+            englishBase!.criteria.pronunciationClarity.feedback;
+
+        setResult(translated);
+        if (fellBackToEnglish) {
+          setRetranslateError(
+            "Translation is temporarily unavailable. Showing English feedback."
+          );
+        } else {
+          gradedResultsByLangRef.current.set(feedbackLanguage, translated);
           lastGradedLanguageRef.current = feedbackLanguage;
         }
       } catch (error) {
         if (
+          controller.signal.aborted ||
+          (error instanceof DOMException && error.name === "AbortError")
+        ) {
+          return;
+        }
+        if (
           version === audioVersion.current &&
           reqId === speakingRequestIdRef.current
         ) {
-          setMicError(
-            error instanceof Error ? error.message : "Please try again."
+          setRetranslateError(
+            error instanceof Error
+              ? error.message
+              : "Unable to translate feedback. Please try again."
           );
         }
       } finally {
         if (
+          !controller.signal.aborted &&
           version === audioVersion.current &&
           reqId === speakingRequestIdRef.current
         ) {
           setIsRetranslating(false);
         }
       }
-    }, 0);
+    })();
 
-    return () => window.clearTimeout(timerId);
-  }, [feedbackLanguage, isGrading, result]);
+    return () => {
+      controller.abort();
+    };
+  }, [feedbackLanguage, hasLiveResult, isGrading]);
 
   const displayedStageSeconds = isRecording
     ? Math.max(0, question.speakSeconds - recordedSeconds)
@@ -1351,7 +1424,7 @@ export function SpeakingSimulator({
           result={result}
           previousScore={previousScore}
           isTranslating={isRetranslating}
-          feedbackLanguage={feedbackLanguage}
+          translationError={retranslateError}
           modelAnswerBreakdown={question.modelAnswerBreakdown}
           referenceModelAnswer={question.modelAnswer}
         />

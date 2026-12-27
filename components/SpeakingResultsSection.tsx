@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  AlertCircle,
   Award,
   ArrowRight,
   BookOpen,
@@ -9,14 +10,12 @@ import {
   ChevronDown,
   Copy,
   FileAudio2,
-  Globe,
   Loader2,
   MessageSquareText,
   Square,
   Volume2,
 } from "lucide-react";
 import type { SpeakingCriterion, SpeakingGradeResult } from "@/types/speaking";
-import type { FeedbackLanguage } from "@/components/ExamHeader";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 import {
   playKoreanTts,
@@ -30,7 +29,7 @@ interface SpeakingResultsSectionProps {
   result: SpeakingGradeResult;
   previousScore?: number | null;
   isTranslating?: boolean;
-  feedbackLanguage?: FeedbackLanguage;
+  translationError?: string | null;
   modelAnswerBreakdown?: ModelAnswerBreakdown;
   referenceModelAnswer?: string;
 }
@@ -238,7 +237,7 @@ export function SpeakingResultsSection({
   result,
   previousScore = null,
   isTranslating = false,
-  feedbackLanguage = "en",
+  translationError = null,
   modelAnswerBreakdown,
   referenceModelAnswer,
 }: SpeakingResultsSectionProps) {
@@ -363,13 +362,13 @@ export function SpeakingResultsSection({
         </div>
       </div>
 
-      {result.usedSampleAudio && feedbackLanguage !== "en" && (
-        <p className="flex items-center gap-2 rounded-lg border border-[#E4E2DC] bg-white px-3.5 py-2 text-[12px] text-[#575550]">
-          <Globe className="h-3.5 w-3.5 shrink-0 text-[#575550]" strokeWidth={2} />
-          <span>
-            Sample demo is in English · Live recording grades in your selected
-            language
-          </span>
+      {translationError && (
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-[12px] font-medium text-[#991B1B]"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#DC2626]" strokeWidth={2} />
+          <span>{translationError}</span>
         </p>
       )}
 

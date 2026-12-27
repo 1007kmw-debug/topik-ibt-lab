@@ -119,6 +119,8 @@ function gradeOnce(
         return result;
       } catch {
         // Never cache an English fallback as a successful translation.
+        const { stage, status } = info as { route: string; stage?: string; status?: number };
+        console.error("[Speaking Translate]", JSON.stringify({ language, stage, status }));
         variants.delete(language);
         return base;
       }

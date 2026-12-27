@@ -11,7 +11,7 @@ registerHooks({
 });
 
 const { WRITING_QUESTIONS: writing, Q53_QUESTION } = await import("@/data/mockQuestion");
-const { SPEAKING_QUESTIONS: speaking, SPEAKING_TASK4_QUESTION } = await import("@/data/mockSpeaking");
+const { SPEAKING_QUESTIONS: speaking, SPEAKING_TASK4_QUESTION, getLocalizedSpeakingDemo } = await import("@/data/mockSpeaking");
 const { translationMask } = await import("@/lib/grading");
 const { cleanTtsText, MAX_TTS_TEXT_LENGTH } = await import("@/lib/ttsText");
 const { resolveModelAnswerBreakdown } = await import("@/lib/modelAnswerBreakdown");
@@ -158,6 +158,7 @@ const speechCards = [
 ];
 let failTranslation = false;
 let failTts = false;
+let failTranslateModel = null;
 let gradeFixture = {};
 const ttsCalls = [];
 const categoryTranslations = {
@@ -181,6 +182,11 @@ globalThis.fetch = async (url, options) => {
   const part = body.contents[0].parts[0];
   let output;
   if (prompt.startsWith("Target language:")) {
+    const requestedModel = String(url).match(/models\/([^:]+):/)?.[1];
+    if (failTranslateModel && requestedModel === failTranslateModel) {
+      failTranslateModel = null;
+      return new Response(null, { status: 503 });
+    }
     const input = JSON.parse(part.text);
     translations.push({ prompt, input });
     const retry = prompt.includes("Previous attempt");
@@ -777,3 +783,75 @@ const ttsLimited = await sendTts({ text: "반복 테스트" }, ttsRateIp);
 assert.equal(ttsLimited.status, 429);
 assert.ok(Number(ttsLimited.headers.get("retry-after")) > 0);
 console.log("PASS  TTS text cleaning, 600-char boundary, MP3 synthesis, secret redaction and 30-request limit");
+
+for (const q of speaking) {
+  assert.equal("demoTranslations" in q.prompt, false);
+  for (const lang of ["ja", "zh", "vi", "id"]) {
+    const localized = getLocalizedSpeakingDemo(q, lang);
+    assert.equal(localized.usedSampleAudio, true);
+    assert.equal(localized.totalScore, q.demoResult.totalScore);
+    assert.equal(localized.recognizedTranscript, q.sampleTranscript);
+    assert.equal(localized.modelAnswer.text, q.modelAnswer);
+    assert.notEqual(localized.summary, q.demoResult.summary);
+    nonempty(
+      localized.summary,
+      localized.criteria.pronunciationClarity.feedback,
+      localized.criteria.fluencyPauses.feedback,
+      localized.criteria.contentGrammar.feedback,
+    );
+    for (const [idx, item] of localized.coachingItems.entries()) {
+      assert.equal(item.area, q.demoResult.coachingItems[idx].area);
+      assert.equal(item.original, q.demoResult.coachingItems[idx].original);
+      assert.equal(item.improved, q.demoResult.coachingItems[idx].improved);
+      assert.notEqual(item.tip, q.demoResult.coachingItems[idx].tip);
+      nonempty(item.tip);
+    }
+    if (lang === "ja" || lang === "zh") {
+      const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+      assert.match(localized.summary, cjk);
+      for (const criterion of Object.values(localized.criteria)) {
+        assert.match(criterion.feedback, cjk);
+      }
+      for (const item of localized.coachingItems) assert.match(item.tip, cjk);
+    }
+  }
+}
+
+const directJa = await post(record, audio("task6-kiosk", "ja", "direct-ja-live"));
+assert.match(directJa.summary, /^翻訳/);
+assert.match(directJa.criteria.pronunciationClarity.feedback, /^翻訳/);
+assert.match(directJa.criteria.fluencyPauses.feedback, /^翻訳/);
+assert.match(directJa.criteria.contentGrammar.feedback, /^翻訳/);
+assert.match(directJa.coachingItems[0].tip, /\[마나젇씀니다\]/);
+assert.equal(directJa.coachingItems[0].improved, "많아졌습니다 [마나젇씀니다]");
+assert.equal(directJa.totalScore, 194);
+
+const offTopicEn = await withEvidence(record, audio("task6-remote", "en", "offtopic-ja"), {
+  recognizedTranscript: "저는 어제 야구를 봤습니다.",
+  offTopic: true,
+  criteria: undefined,
+});
+assert.equal(offTopicEn.totalScore, 0);
+const offTopicJa = await post(record, audio("task6-remote", "ja", "offtopic-ja"));
+assert.equal(offTopicJa.totalScore, 0);
+assert.match(offTopicJa.summary, /^翻訳/);
+for (const criterion of Object.values(offTopicJa.criteria)) {
+  assert.match(criterion.feedback, /^翻訳/);
+}
+for (const item of offTopicJa.coachingItems) {
+  assert.match(item.tip, /^(翻訳|再訳)/);
+}
+
+process.env.GEMINI_MODEL = "gemini-primary-test";
+failTranslateModel = "gemini-primary-test";
+try {
+  const fallbackJa = await post(record, audio("task6-early-edu", "ja", "fallback-translate-ja"));
+  assert.equal(failTranslateModel, null);
+  assert.match(fallbackJa.summary, /^翻訳/);
+  assert.match(fallbackJa.criteria.pronunciationClarity.feedback, /^翻訳/);
+  assert.match(fallbackJa.coachingItems[0].tip, /\[마나젇씀니다\]/);
+} finally {
+  failTranslateModel = null;
+  delete process.env.GEMINI_MODEL;
+}
+console.log("PASS  Speaking 5-language sample demos, live ja translation (normal/off-topic) and translate fallback");
