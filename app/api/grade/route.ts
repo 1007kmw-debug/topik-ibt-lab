@@ -158,12 +158,20 @@ function gradeOnce(
 }
 
 async function translate(base: GradeResult, language: Exclude<FeedbackLanguage, "en">, info: { route: string }) {
-  // Protect Korean examples, phonetic notation and numeric values before sending any prose.
+  // Protect all Korean snippets (quoted, bracketed, or bare) and numbers before sending prose.
   const literals: string[] = [];
   const protectedText = new RegExp([
-    /“[^”\n]*\p{Script=Hangul}[^”\n]*”/u, /‘[^’\n]*\p{Script=Hangul}[^’\n]*’/u,
-    /"[^"\n]*\p{Script=Hangul}[^"\n]*"/u, /'[^'\n]*\p{Script=Hangul}[^'\n]*'/u,
-    /\[\p{Script=Hangul}[\p{Script=Hangul} ·ː-]*\]/u, /Level [1-6]/, /-?\d+(?:[./]\d+)?%?/,
+    /“[^”\n]*\p{Script=Hangul}[^”\n]*”/u,
+    /(?<![\p{L}\p{N}])‘[^’\n]*\p{Script=Hangul}[^’\n]*’(?![\p{L}\p{N}])/u,
+    /(?<![\p{L}\p{N}])"(?!\s)[^"\n]*\p{Script=Hangul}[^"\n]*(?<!\s)"(?![\p{L}\p{N}])/u,
+    /(?<![\p{L}\p{N}])'(?!\s)[^'\n]*\p{Script=Hangul}[^'\n]*(?<!\s)'(?![\p{L}\p{N}])/u,
+    /`[^`\n]*\p{Script=Hangul}[^`\n]*`/u,
+    /「[^」\n]*\p{Script=Hangul}[^」\n]*」/u,
+    /『[^』\n]*\p{Script=Hangul}[^』\n]*』/u,
+    /\[\p{Script=Hangul}[\p{Script=Hangul} ·ː-]*\]/u,
+    /[-~]?(?:\d+(?:[./]\d+)?%?)?\p{Script=Hangul}[\p{Script=Hangul}\d·ː/%~-]*(?:\s+(?:\d+(?:[./]\d+)?%?)?\p{Script=Hangul}[\p{Script=Hangul}\d·ː/%~-]*)*/u,
+    /Level [1-6]/,
+    /-?\d+(?:[./]\d+)?%?/,
   ].map(pattern => pattern.source).join("|"), "gu");
   const protect = (value: string) =>
     value.replace(protectedText, literal => `{{${literals.push(literal) - 1}}}`);
@@ -179,43 +187,121 @@ async function translate(base: GradeResult, language: Exclude<FeedbackLanguage, 
     properties: { summary: { type: "STRING" }, rubricFeedbacks: strings, categories: strings, reasons: strings },
   };
   const instructions = `Target language: ${languages[language]}.
-Translate every English explanation string strictly into the target language. Keep Korean quoted snippets inside quotes in Korean, but never write explanation sentences in Korean.
-All protected quotes, pronunciation and numbers are represented by placeholders like {{0}}.
-Keep array order and length. Copy each placeholder once in its original field and index. Output no Hangul. Preserve checklist
-symbols and meaning. Never grade, add advice, change scores or rename keys.`;
+Translate every English string in summary, rubricFeedbacks, categories, and every element of reasons (from index 0 through the last element) strictly into ${languages[language]}.
+All Korean snippets, pronunciation notations, and numbers are already replaced by placeholders like {{0}}.
+Keep exact array order and length for rubricFeedbacks, categories, and reasons. Copy every {{N}} placeholder verbatim inside the same field and array index. Output no Hangul and leave no English sentence untranslated. Preserve checklist symbols (✓, ✗, |) and meaning. Never grade, add advice, change scores, or rename keys.`;
   const submission = { text: JSON.stringify(fields) };
+  const normalizeTokens = (value: string) => value.replace(/\{\{\s*(\d+)\s*\}\}/g, "{{$1}}");
   const tokens = (value: string) => (value.match(/\{\{\d+\}\}/g) ?? []).sort().join();
-  // Own the retry here so HTTP, network and JSON errors share a single retry budget.
-  const request = () => generate(instructions, submission, info, schema, "translate");
-  const output = await request().catch(async () => {
-    await new Promise(resolve => setTimeout(resolve, 400));
-    return request();
-  });
-
-  let complete = true;
-  function merge(original: string, masked: string, value: unknown) {
-    if (typeof value !== "string" || !value.trim() || /\p{Script=Hangul}/u.test(value)
-        || tokens(value) !== tokens(masked)) {
-      complete = false;
-      return original;
+  const isUntranslatedProse = (masked: string, candidate: string) => {
+    const maskedPlain = masked.replace(/\{\{\d+\}\}/g, " ");
+    if (!/[A-Za-z]{4,}/.test(maskedPlain)) return false;
+    if (candidate === masked.trim()) return true;
+    if ((language === "ja" || language === "zh")
+        && /[A-Za-z]{2,}\s+[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(maskedPlain)
+        && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(candidate.replace(/\{\{\d+\}\}/g, " "))) {
+      return true;
     }
-    return value.trim().replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
+    return false;
+  };
+  function restore(masked: string, value: unknown, checkProse: boolean): string | null {
+    if (typeof value !== "string") return null;
+    const normalized = normalizeTokens(value).trim();
+    if (!normalized || /\p{Script=Hangul}/u.test(normalized)
+        || tokens(normalized) !== tokens(masked)
+        || (checkProse && isUntranslatedProse(masked, normalized))) {
+      return null;
+    }
+    return normalized.replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
   }
-  function entry(key: keyof typeof fields, i: number) {
-    const list = output[key];
-    return Array.isArray(list) ? list[i] : undefined;
+  function pickEntry(list: unknown, i: number, expectedLength: number, masked: string) {
+    if (!Array.isArray(list)) return undefined;
+    if (list.length === expectedLength) return list[i];
+    const targetTokens = tokens(masked);
+    if (!targetTokens) return undefined;
+    return list.find(item => typeof item === "string" && tokens(normalizeTokens(item)) === targetTokens);
   }
 
   const result = structuredClone(base);
-  result.summary = merge(base.summary, fields.summary, output.summary);
-  Object.values(result.criteria).forEach((item, i) => {
-    item.feedback = merge(item.feedback, fields.rubricFeedbacks[i], entry("rubricFeedbacks", i));
+  const criteriaList = Object.values(result.criteria);
+  let summaryDone = false;
+  const rubricDone = criteriaList.map(() => false);
+  const categoryDone = result.corrections.map(() => false);
+  const reasonDone = result.corrections.map(() => false);
+
+  function applyOutput(output: Record<string, unknown>) {
+    if (!summaryDone) {
+      const next = restore(fields.summary, output.summary, true);
+      if (next !== null) {
+        result.summary = next;
+        summaryDone = true;
+      }
+    }
+    criteriaList.forEach((item, i) => {
+      if (rubricDone[i]) return;
+      const next = restore(
+        fields.rubricFeedbacks[i],
+        pickEntry(output.rubricFeedbacks, i, criteriaList.length, fields.rubricFeedbacks[i]),
+        true,
+      );
+      if (next !== null) {
+        item.feedback = next;
+        rubricDone[i] = true;
+      }
+    });
+    result.corrections.forEach((item, i) => {
+      if (!categoryDone[i]) {
+        const nextCat = restore(
+          fields.categories[i],
+          pickEntry(output.categories, i, result.corrections.length, fields.categories[i]),
+          false,
+        );
+        if (nextCat !== null) {
+          item.category = nextCat;
+          categoryDone[i] = true;
+        }
+      }
+      if (!reasonDone[i]) {
+        const nextReason = restore(
+          fields.reasons[i],
+          pickEntry(output.reasons, i, result.corrections.length, fields.reasons[i]),
+          true,
+        );
+        if (nextReason !== null) {
+          item.explanation = nextReason;
+          reasonDone[i] = true;
+        }
+      }
+    });
+  }
+
+  function missingSlots() {
+    const missing: string[] = [];
+    if (!summaryDone) missing.push("summary");
+    rubricDone.forEach((ok, i) => { if (!ok) missing.push(`rubricFeedbacks[${i}]`); });
+    categoryDone.forEach((ok, i) => { if (!ok) missing.push(`categories[${i}]`); });
+    reasonDone.forEach((ok, i) => { if (!ok) missing.push(`reasons[${i}]`); });
+    return missing;
+  }
+
+  // Own the retry here so HTTP, network, JSON and incomplete/untranslated items share a single retry budget.
+  let retried = false;
+  const request = (prompt = instructions) => generate(prompt, submission, info, schema, "translate");
+  const output = await request().catch(async () => {
+    retried = true;
+    await new Promise(resolve => setTimeout(resolve, 400));
+    return request();
   });
-  result.corrections.forEach((item, i) => {
-    item.category = merge(item.category, fields.categories[i], entry("categories", i));
-    item.explanation = merge(item.explanation, fields.reasons[i], entry("reasons", i));
-  });
-  return { result, complete };
+  applyOutput(output);
+
+  let remaining = missingSlots();
+  if (remaining.length > 0 && !retried) {
+    const reminder = `\nPrevious attempt missed or left untranslated: ${remaining.join(", ")}. Expected array lengths — rubricFeedbacks: ${criteriaList.length}, categories: ${result.corrections.length}, reasons: ${result.corrections.length}. Translate every item into ${languages[language]}, keep every {{N}} placeholder verbatim at the same index, and output no Hangul.`;
+    const retryOutput = await request(instructions + reminder).catch(() => null);
+    if (retryOutput) applyOutput(retryOutput);
+    remaining = missingSlots();
+  }
+  return { result, complete: remaining.length === 0 };
 }
 
 function groundTruth(essay: string) {
