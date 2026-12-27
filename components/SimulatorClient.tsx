@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FileQuestion, Mic, PenLine } from "lucide-react";
+import {
+  ChevronDown,
+  FileQuestion,
+  Mic,
+  PenLine,
+  TrendingUp,
+} from "lucide-react";
 import type { GradeResult } from "@/types/grade";
 import { post } from "@/lib/post";
 import {
@@ -20,6 +26,7 @@ import { SpeakingSimulator } from "@/components/SpeakingSimulator";
 
 const INITIAL_SECONDS = 20 * 60;
 const MIN_WRITING_SUBMIT_CHARS = 50;
+const WRITING_DRAFT_STORAGE_KEY = "maru_q53_draft";
 
 const GRADING_STEPS = [
   "Analyzing task completion & data accuracy...",
@@ -51,15 +58,21 @@ export function SimulatorClient({
   const [notes, setNotes] = useState("");
   const [essay, setEssay] = useState("");
   const [isGrading, setIsGrading] = useState(false);
+  const [isRetranslating, setIsRetranslating] = useState(false);
   const [gradeError, setGradeError] = useState("");
   const [loadingStep, setLoadingStep] = useState(0);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
+  const [isMobileDataOpen, setIsMobileDataOpen] = useState(false);
 
   // Speaking header sample trigger + mobile badge state
   const [speakingSampleTrigger, setSpeakingSampleTrigger] = useState(0);
   const [speakingHasAudio, setSpeakingHasAudio] = useState(false);
 
   const timersRef = useRef<number[]>([]);
+  const lastSubmittedEssayRef = useRef<string | null>(null);
+  const lastSubmittedElapsedRef = useRef<number>(0);
+  const lastGradedLanguageRef = useRef<FeedbackLanguage | null>(null);
+  const gradeRequestIdRef = useRef(0);
 
   // Writing countdown runs only while Writing tab is active
   useEffect(() => {
@@ -78,11 +91,39 @@ export function SimulatorClient({
     return () => window.clearInterval(id);
   }, [activeMode, isRunning, secondsLeft]);
 
-  // Cleanup grading animation timeouts on unmount
+  // Restore saved Writing draft on mount without triggering hydration mismatches
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(WRITING_DRAFT_STORAGE_KEY);
+      if (saved) {
+        queueMicrotask(() => {
+          setEssay((current) => (current === "" ? saved : current));
+        });
+      }
+    } catch {
+      // Ignore storage access errors in restricted environments
+    }
+  }, []);
+
+  // Cleanup grading animation timeouts and cancel stale async updates on unmount
   useEffect(() => {
     return () => {
+      gradeRequestIdRef.current += 1;
       timersRef.current.forEach((id) => window.clearTimeout(id));
     };
+  }, []);
+
+  const handleChangeEssay = useCallback((nextValue: string) => {
+    setEssay(nextValue);
+    try {
+      if (nextValue.length > 0) {
+        window.localStorage.setItem(WRITING_DRAFT_STORAGE_KEY, nextValue);
+      } else {
+        window.localStorage.removeItem(WRITING_DRAFT_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
   }, []);
 
   const handleChangeMode = (mode: SimulatorMode) => {
@@ -112,10 +153,53 @@ export function SimulatorClient({
 
   const handleTrySampleWriting = () => {
     if (isGrading) return;
+    gradeRequestIdRef.current += 1;
+    setIsRetranslating(false);
+    lastSubmittedEssayRef.current = null;
+    lastGradedLanguageRef.current = null;
     setGradeError("");
-    setEssay(SAMPLE_ESSAY);
+    handleChangeEssay(SAMPLE_ESSAY);
     setActiveTab("answer");
     setGradeResult(null);
+  };
+
+  const handleChangeFeedbackLanguage = async (nextLanguage: FeedbackLanguage) => {
+    setFeedbackLanguage(nextLanguage);
+    const submittedEssay = lastSubmittedEssayRef.current;
+    if (
+      activeMode !== "writing" ||
+      isGrading ||
+      !gradeResult ||
+      !submittedEssay ||
+      nextLanguage === lastGradedLanguageRef.current
+    ) {
+      return;
+    }
+
+    const requestId = ++gradeRequestIdRef.current;
+    setIsRetranslating(true);
+    setGradeError("");
+    try {
+      const translated = await post<GradeResult>("/api/grade", {
+        essay: submittedEssay,
+        questionId: Q53_QUESTION.id,
+        elapsedSeconds: lastSubmittedElapsedRef.current,
+        feedbackLanguage: nextLanguage,
+      });
+      if (requestId !== gradeRequestIdRef.current) return;
+      setGradeResult(translated);
+      lastGradedLanguageRef.current = nextLanguage;
+    } catch (error) {
+      if (requestId === gradeRequestIdRef.current) {
+        setGradeError(
+          error instanceof Error ? error.message : "Please try again."
+        );
+      }
+    } finally {
+      if (requestId === gradeRequestIdRef.current) {
+        setIsRetranslating(false);
+      }
+    }
   };
 
   const handleTrySampleSpeaking = () => {
@@ -130,10 +214,16 @@ export function SimulatorClient({
   const handleGradeWriting = async () => {
     if (essay.trim().length < MIN_WRITING_SUBMIT_CHARS || isGrading) return;
 
+    const submittedEssay = essay;
+    const submittedElapsed = INITIAL_SECONDS - secondsLeft;
+    const submittedLang = feedbackLanguage;
+    const requestId = ++gradeRequestIdRef.current;
+
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
 
     setIsGrading(true);
+    setIsRetranslating(false);
     setGradeError("");
     setLoadingStep(0);
     setGradeResult(null);
@@ -142,12 +232,18 @@ export function SimulatorClient({
     const t2 = window.setTimeout(() => setLoadingStep(2), 1700);
     timersRef.current = [t1, t2];
     try {
-      setGradeResult(await post<GradeResult>("/api/grade", {
-        essay,
+      const graded = await post<GradeResult>("/api/grade", {
+        essay: submittedEssay,
         questionId: Q53_QUESTION.id,
-        elapsedSeconds: INITIAL_SECONDS - secondsLeft,
-        feedbackLanguage,
-      }));
+        elapsedSeconds: submittedElapsed,
+        feedbackLanguage: submittedLang,
+      });
+      if (requestId !== gradeRequestIdRef.current) return;
+
+      lastSubmittedEssayRef.current = submittedEssay;
+      lastSubmittedElapsedRef.current = submittedElapsed;
+      lastGradedLanguageRef.current = submittedLang;
+      setGradeResult(graded);
 
       window.requestAnimationFrame(() => {
         const el = document.getElementById("grade-results");
@@ -156,10 +252,16 @@ export function SimulatorClient({
         }
       });
     } catch (error) {
-      setGradeError(error instanceof Error ? error.message : "Please try again.");
+      if (requestId === gradeRequestIdRef.current) {
+        setGradeError(
+          error instanceof Error ? error.message : "Please try again."
+        );
+      }
     } finally {
-      timersRef.current.forEach(id => window.clearTimeout(id));
-      setIsGrading(false);
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      if (requestId === gradeRequestIdRef.current) {
+        setIsGrading(false);
+      }
     }
   };
 
@@ -169,7 +271,7 @@ export function SimulatorClient({
         activeMode={activeMode}
         onChangeMode={handleChangeMode}
         feedbackLanguage={feedbackLanguage}
-        onChangeFeedbackLanguage={setFeedbackLanguage}
+        onChangeFeedbackLanguage={handleChangeFeedbackLanguage}
         secondsLeft={secondsLeft}
         isRunning={isRunning}
         onToggleTimer={handleToggleTimer}
@@ -330,9 +432,99 @@ export function SimulatorClient({
                     : "hidden lg:block lg:h-full"
                 }
               >
+                {/* Mobile Compact Chart & Data Summary Accordion */}
+                <div className="mb-3 overflow-hidden rounded-xl border border-[#E4E2DC] bg-white lg:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileDataOpen((prev) => !prev)}
+                    aria-expanded={isMobileDataOpen}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#FAF9F6]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-[#141413]">
+                      <TrendingUp
+                        className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]"
+                        strokeWidth={2}
+                      />
+                      <span className="truncate">
+                        View Chart &amp; Data Summary
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="font-mono text-[11px] font-medium text-[#575550] tabular-nums">
+                        {Q53_QUESTION.chartData[0].value}
+                        {Q53_QUESTION.metricUnit} →{" "}
+                        {
+                          Q53_QUESTION.chartData[
+                            Q53_QUESTION.chartData.length - 1
+                          ].value
+                        }
+                        {Q53_QUESTION.metricUnit}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-[#575550] transition-transform duration-200 ${
+                          isMobileDataOpen ? "rotate-180" : ""
+                        }`}
+                        strokeWidth={2}
+                      />
+                    </span>
+                  </button>
+
+                  {isMobileDataOpen && (
+                    <div className="space-y-2.5 border-t border-[#E4E2DC] bg-[#F5F3EE]/70 px-3.5 py-3 text-[12.5px] leading-[1.55] text-[#141413]">
+                      <p className="font-kr text-[11.5px] font-medium text-[#575550]">
+                        조사기관: {Q53_QUESTION.source}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-2.5 py-2">
+                        <span className="font-mono text-[12px] font-semibold text-[#141413] tabular-nums">
+                          {Q53_QUESTION.chartData
+                            .map(
+                              (point) =>
+                                `${point.year.replace("년", "")}: ${point.value}${Q53_QUESTION.metricUnit}`
+                            )
+                            .join(" → ")}
+                        </span>
+                        <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#1D4ED8] tabular-nums">
+                          ({Q53_QUESTION.changeSummary.split(" ")[0]})
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="font-kr text-[11.5px] font-semibold text-[#575550]">
+                          증가 원인
+                        </p>
+                        <ul className="font-kr space-y-1">
+                          {Q53_QUESTION.causes.map((cause, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span
+                                aria-hidden="true"
+                                className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#1D4ED8]"
+                              />
+                              <span>{cause}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="space-y-1 border-t border-[#E4E2DC] pt-2">
+                        <p className="font-kr text-[11.5px] font-semibold text-[#575550]">
+                          향후 전망
+                        </p>
+                        <p className="font-kr flex items-start gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#059669]"
+                          />
+                          <span>{Q53_QUESTION.outlook}</span>
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <WritingPanel
                   essay={essay}
-                  onChangeEssay={setEssay}
+                  onChangeEssay={handleChangeEssay}
                   onGrade={handleGradeWriting}
                   gradeError={gradeError}
                   isGrading={isGrading}
@@ -346,7 +538,10 @@ export function SimulatorClient({
 
             {/* Grading Results Section */}
             {gradeResult ? (
-              <GradeResultsSection result={gradeResult} />
+              <GradeResultsSection
+                result={gradeResult}
+                isTranslating={isRetranslating}
+              />
             ) : (
               <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
                 AI-estimated score for practice only. Not affiliated with NIIED.

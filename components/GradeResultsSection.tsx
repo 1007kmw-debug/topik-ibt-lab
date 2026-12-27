@@ -8,12 +8,14 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Loader2,
 } from "lucide-react";
 import type { GradeResult, GradeCriterion } from "@/types/grade";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 
 interface GradeResultsSectionProps {
   result: GradeResult;
+  isTranslating?: boolean;
 }
 
 function CriterionBar({
@@ -59,7 +61,10 @@ function CriterionBar({
   );
 }
 
-export function GradeResultsSection({ result }: GradeResultsSectionProps) {
+export function GradeResultsSection({
+  result,
+  isTranslating = false,
+}: GradeResultsSectionProps) {
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -101,9 +106,24 @@ export function GradeResultsSection({ result }: GradeResultsSectionProps) {
           </h2>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E2DC] bg-white px-3 py-1 text-[12px] font-medium text-[#575550] tabular-nums">
-          Submitted length: {result.charCountAtSubmission} chars
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {isTranslating && (
+            <span
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1 text-[12px] font-medium text-[#1D4ED8]"
+            >
+              <Loader2
+                className="animate-spin-smooth h-3.5 w-3.5 shrink-0"
+                strokeWidth={2.25}
+              />
+              Translating feedback...
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E2DC] bg-white px-3 py-1 text-[12px] font-medium text-[#575550] tabular-nums">
+            Submitted length: {result.charCountAtSubmission} chars
+          </span>
+        </div>
       </div>
 
       {/* 1. Score Hero Card */}

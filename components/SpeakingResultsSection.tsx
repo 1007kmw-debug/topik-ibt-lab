@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Award,
   ArrowRight,
@@ -10,6 +10,8 @@ import {
   Copy,
   FileAudio2,
   MessageSquareText,
+  Square,
+  Volume2,
 } from "lucide-react";
 import type { SpeakingCriterion, SpeakingGradeResult } from "@/types/speaking";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
@@ -74,11 +76,106 @@ const AREA_BADGE_STYLES: Record<string, string> = {
   Grammar: "border-[#E4E2DC] bg-[#F5F3EE] text-[#575550]",
 };
 
+const noopSubscribe = () => () => {};
+
+function useSpeechSynthesisSupported(): boolean {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () =>
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof window.SpeechSynthesisUtterance !== "undefined",
+    () => false
+  );
+}
+
+function toSpeakableKorean(raw: string): string {
+  return raw.replace(/\s*\[[^\]]*\]/g, "").trim() || raw.trim();
+}
+
 export function SpeakingResultsSection({
   result,
 }: SpeakingResultsSectionProps) {
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const ttsSupported = useSpeechSynthesisSupported();
+  const [playbackRate, setPlaybackRate] = useState<1 | 0.8>(1);
+  const [activeSpeak, setActiveSpeak] = useState<{
+    id: string;
+    gradedAt: string;
+  } | null>(null);
+  const speakTokenRef = useRef(0);
+
+  const activeSpeakId =
+    activeSpeak?.gradedAt === result.gradedAt ? activeSpeak.id : null;
+
+  useEffect(() => {
+    return () => {
+      speakTokenRef.current += 1;
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [result.gradedAt]);
+
+  const stopSpeech = () => {
+    speakTokenRef.current += 1;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setActiveSpeak(null);
+  };
+
+  const speakKorean = (
+    id: string,
+    rawText: string,
+    rate: 1 | 0.8 = playbackRate
+  ) => {
+    if (!ttsSupported) return;
+    window.speechSynthesis.cancel();
+    const token = ++speakTokenRef.current;
+
+    const utterance = new SpeechSynthesisUtterance(toSpeakableKorean(rawText));
+    utterance.lang = "ko-KR";
+    utterance.rate = rate;
+    const voices = window.speechSynthesis.getVoices();
+    const koVoice =
+      voices.find((v) => v.lang.toLowerCase() === "ko-kr") ??
+      voices.find((v) => v.lang.toLowerCase().startsWith("ko"));
+    if (koVoice) {
+      utterance.voice = koVoice;
+    }
+
+    utterance.onend = () => {
+      if (speakTokenRef.current === token) {
+        setActiveSpeak(null);
+      }
+    };
+    utterance.onerror = () => {
+      if (speakTokenRef.current === token) {
+        setActiveSpeak(null);
+      }
+    };
+
+    setActiveSpeak({ id, gradedAt: result.gradedAt });
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleToggleSpeak = (id: string, rawText: string) => {
+    if (activeSpeakId === id) {
+      stopSpeech();
+      return;
+    }
+    speakKorean(id, rawText, playbackRate);
+  };
+
+  const handleToggleRate = () => {
+    const nextRate: 1 | 0.8 = playbackRate === 1 ? 0.8 : 1;
+    setPlaybackRate(nextRate);
+    if (activeSpeakId === "model-answer") {
+      speakKorean("model-answer", result.modelAnswer.text, nextRate);
+    }
+  };
 
   const handleCopyModel = async () => {
     try {
@@ -245,9 +342,38 @@ export function SpeakingResultsSection({
                 </span>
 
                 <div className="flex-1 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5">
-                  <span className="mb-1 block text-[10.5px] font-semibold tracking-[0.04em] text-[#059669] uppercase">
-                    Native Coaching
-                  </span>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="block text-[10.5px] font-semibold tracking-[0.04em] text-[#059669] uppercase">
+                      Native Coaching
+                    </span>
+                    {ttsSupported && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSpeak(item.id, item.improved)}
+                        aria-label={
+                          activeSpeakId === item.id
+                            ? `Stop ${item.area} coaching audio`
+                            : `Listen to ${item.area} coaching phrase`
+                        }
+                        title={
+                          activeSpeakId === item.id
+                            ? "Stop audio"
+                            : "Listen in Korean"
+                        }
+                        className={`inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#059669] ${
+                          activeSpeakId === item.id
+                            ? "border-[#059669] bg-[#059669] text-white"
+                            : "border-[#A7F3D0] bg-white text-[#065F46] hover:border-[#059669]"
+                        }`}
+                      >
+                        {activeSpeakId === item.id ? (
+                          <Square className="h-2.5 w-2.5 fill-current" />
+                        ) : (
+                          <Volume2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        )}
+                      </button>
+                    )}
+                  </div>
                   <p className="font-kr text-[14.5px] leading-[1.6] font-semibold text-[#065F46]">
                     {item.improved}
                   </p>
@@ -264,17 +390,17 @@ export function SpeakingResultsSection({
 
       {/* 4. Native Model Answer Accordion */}
       <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
-        <button
-          type="button"
-          onClick={() => setIsModelOpen((prev) => !prev)}
-          aria-expanded={isModelOpen}
-          className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-[#FAF9F6] sm:px-5"
-        >
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAF9F6] sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+          <button
+            type="button"
+            onClick={() => setIsModelOpen((prev) => !prev)}
+            aria-expanded={isModelOpen}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413]"
+          >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E4E2DC] bg-[#F5F3EE] text-[#141413]">
               <BookOpen className="h-4 w-4" strokeWidth={2} />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-[14.5px] font-semibold text-[#141413]">
                 Native Model Answer (Level 5–6 Reference)
               </p>
@@ -283,15 +409,82 @@ export function SpeakingResultsSection({
                 Formal (-ㅂ니다/습니다) register
               </p>
             </div>
-          </div>
+            {!ttsSupported && (
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-[#575550] transition-transform duration-200 ${
+                  isModelOpen ? "rotate-180" : ""
+                }`}
+                strokeWidth={2}
+              />
+            )}
+          </button>
 
-          <ChevronDown
-            className={`h-4 w-4 shrink-0 text-[#575550] transition-transform duration-200 ${
-              isModelOpen ? "rotate-180" : ""
-            }`}
-            strokeWidth={2}
-          />
-        </button>
+          {ttsSupported && (
+            <div className="flex shrink-0 items-center justify-between gap-2 pl-11 sm:justify-end sm:pl-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleToggleSpeak("model-answer", result.modelAnswer.text)
+                  }
+                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+                    activeSpeakId === "model-answer"
+                      ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]"
+                      : "border-[#E4E2DC] bg-[#F5F3EE] text-[#141413] hover:border-[#141413]/40"
+                  }`}
+                >
+                  {activeSpeakId === "model-answer" ? (
+                    <>
+                      <Square className="h-3 w-3 shrink-0 fill-current" />
+                      <span>Stop</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2
+                        className="h-3.5 w-3.5 shrink-0 text-[#141413]"
+                        strokeWidth={2}
+                      />
+                      <span className="tabular-nums">
+                        Listen ({playbackRate === 1 ? "1.0x" : "0.8x"})
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleRate}
+                  aria-label="Toggle Korean playback speed"
+                  aria-pressed={playbackRate === 0.8}
+                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border px-2 font-mono text-[11.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+                    playbackRate === 0.8
+                      ? "border-[#141413] bg-[#141413] text-white"
+                      : "border-[#E4E2DC] bg-white text-[#575550] hover:border-[#141413]/40 hover:text-[#141413]"
+                  }`}
+                >
+                  0.8x
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsModelOpen((prev) => !prev)}
+                aria-label={
+                  isModelOpen ? "Collapse model answer" : "Expand model answer"
+                }
+                aria-expanded={isModelOpen}
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#575550] transition-colors hover:bg-[#F5F3EE] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#141413]"
+              >
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                    isModelOpen ? "rotate-180" : ""
+                  }`}
+                  strokeWidth={2}
+                />
+              </button>
+            </div>
+          )}
+        </div>
 
         {isModelOpen && (
           <div className="border-t border-[#E4E2DC] bg-[#F5F3EE] px-4 py-4 sm:px-5 sm:py-5">
