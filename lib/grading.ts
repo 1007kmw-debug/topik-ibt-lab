@@ -168,7 +168,8 @@ Translate every English string in ${Object.keys(fields).join(", ")} including ev
 All Korean snippets, pronunciation notations and numbers are masked. Copy each {{N}} placeholder
 verbatim in the same field and index. Output no Hangul. Leave no English sentence untranslated.
 Return all fields in order. Expected array lengths: ${lengths}. Preserve checklist symbols (✓, ✗, |)
-and meaning. Never grade, add advice, change scores, or rename keys.`;
+and meaning. Never grade, add advice, change scores, or rename keys.
+In linguistics/TOPIK context, translate "register" as style/formality level (in Japanese: "文体" or "敬語レベル", never "登録").`;
   const submission = { text: JSON.stringify(fields) };
 
   // Network errors and invalid slots share one retry. Never overwrite accepted translations.

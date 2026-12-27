@@ -1093,3 +1093,65 @@ const retriedAfterFailure = await post(grade, { questionId: ebook.id, essay: fai
 assert.equal(retriedAfterFailure.totalScore, 30);
 
 console.log("PASS  Writing Q53 Hangul gate, off-topic 0/30, numeric spelling filter and retry/fallback");
+
+const insufficientMsg = "Insufficient speech / Off-topic: Please speak in Korean addressing the prompt.";
+const greetingResult = await withEvidence(record, audio("task6-kiosk", "en", "ultra-short-greeting"), {
+  recognizedTranscript: "안녕하세요.",
+  offTopic: false,
+  criteria: {
+    pronunciationClarity: { met: ["Clear"], deductions: [{ reason: "Too short", points: 25 }] },
+    fluencyPauses: { met: [], deductions: [{ reason: "Too short", points: 35 }] },
+    contentGrammar: { met: [], deductions: [{ reason: "No content", points: 70 }] },
+  },
+});
+assert.equal(greetingResult.totalScore, 0);
+assert.equal(greetingResult.criteria.pronunciationClarity.score, 0);
+assert.equal(greetingResult.criteria.fluencyPauses.score, 0);
+assert.equal(greetingResult.criteria.contentGrammar.score, 0);
+assert.equal(greetingResult.estimatedLevel, "Below Level 1");
+assert.equal(greetingResult.modelAnswer.text, speaking[0].modelAnswer);
+assert.ok(greetingResult.summary.includes(insufficientMsg));
+for (const domain of Object.values(greetingResult.criteria)) {
+  assert.ok(domain.feedback.includes(insufficientMsg), domain.feedback);
+}
+
+const shortWithCredits = await withEvidence(record, audio("task6-kiosk", "en", "ultra-short-nonzero"), {
+  recognizedTranscript: "안녕하세요.",
+  offTopic: false,
+  criteria: {
+    pronunciationClarity: { met: ["Clear"], deductions: [] },
+    fluencyPauses: { met: ["Fluent"], deductions: [] },
+    contentGrammar: { met: ["Greeting"], deductions: [{ reason: "Brief", points: 20 }] },
+  },
+});
+assert.equal(shortWithCredits.totalScore, 0);
+assert.equal(shortWithCredits.estimatedLevel, "Below Level 1");
+assert.ok(shortWithCredits.summary.includes(insufficientMsg));
+
+const zeroContentFullSpeech = await withEvidence(record, audio("task6-kiosk", "en", "zero-content-full"), {
+  recognizedTranscript: "오늘 날씨가 아주 좋습니다. 저는 공원에서 산책을 오래 했습니다.",
+  offTopic: false,
+  criteria: {
+    pronunciationClarity: { met: ["Clear"], deductions: [{ reason: "Minor", points: 25 }] },
+    fluencyPauses: { met: ["Steady"], deductions: [{ reason: "Minor", points: 35 }] },
+    contentGrammar: { met: [], deductions: [{ reason: "No relevant content", points: 70 }] },
+  },
+});
+assert.equal(zeroContentFullSpeech.totalScore, 0);
+assert.equal(zeroContentFullSpeech.criteria.pronunciationClarity.score, 0);
+assert.equal(zeroContentFullSpeech.criteria.fluencyPauses.score, 0);
+assert.equal(zeroContentFullSpeech.criteria.contentGrammar.score, 0);
+assert.equal(zeroContentFullSpeech.estimatedLevel, "Below Level 1");
+assert.ok(zeroContentFullSpeech.summary.includes(insufficientMsg));
+for (const domain of Object.values(zeroContentFullSpeech.criteria)) {
+  assert.ok(domain.feedback.includes(insufficientMsg), domain.feedback);
+}
+
+const greetingJa = await post(record, audio("task6-kiosk", "ja", "ultra-short-greeting"));
+assert.equal(greetingJa.totalScore, 0);
+assert.match(greetingJa.summary, /^翻訳/);
+assert.ok(translations.at(-1).prompt.includes("文体"));
+assert.ok(translations.at(-1).prompt.includes("敬語レベル"));
+assert.ok(translations.at(-1).prompt.includes("登録"));
+
+console.log("PASS  Speaking ultra-short/zero-content 0/200 guard and Japanese register translation prompt");

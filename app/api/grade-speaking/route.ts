@@ -134,6 +134,7 @@ function gradeOnce(
 }
 
 const offTopicReason = "Off-topic: Response does not address the selected prompt";
+const insufficientReason = "Insufficient speech / Off-topic: Please speak in Korean addressing the prompt.";
 
 function isOffTopic(id: string, transcript: string, modelFlag: unknown) {
   const speech = excerptKey(transcript);
@@ -395,22 +396,39 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
   if (typeof raw !== "string") throw new Error("Missing transcript");
   const transcript = raw.trim().normalize("NFC");
   if (!/[가-힣]/.test(transcript)) throw new NoSpeech();
+  const hangulCount = (transcript.match(/[가-힣]/g) ?? []).length;
+  const insufficientSpeech = hangulCount < 15;
   const speech = excerptKey(transcript);
   const contentKey = question.id + ":" + transcript.replace(/\s+/gu, " ");
   const prior = contentGrades.get(contentKey);
   const offTopic = prior?.offTopic ?? isOffTopic(question.id, transcript, data.offTopic);
   // MARU treats a clearly unrelated response as a non-attempt, while still coaching the speech.
   // Do not report delivery errors or require numeric evidence for an unscored attempt.
-  const c = offTopic ? {} : object(data.criteria, "criteria");
+  const c = (offTopic || insufficientSpeech) ? {} : object(data.criteria, "criteria");
+  const rawContentGrammar = prior?.contentGrammar ?? criterion(
+    offTopic
+      ? { score: 0, feedback: "✗ " + offTopicReason + " (-70 pt)" }
+      : insufficientSpeech
+        ? { score: 0, feedback: "✗ " + insufficientReason + " (-70 pt)" }
+        : speakingCheck(c.contentGrammar, t.content, 70, speech),
+    "content_grammar", t.grammar, "내용 및 문법", 70,
+  );
+  const nonAttempt = !offTopic && (insufficientSpeech || rawContentGrammar.score === 0);
+  const contentGrammar = nonAttempt
+    ? criterion({ score: 0, feedback: "✗ " + insufficientReason + " (-70 pt)" },
+        "content_grammar", t.grammar, "내용 및 문법", 70)
+    : rawContentGrammar;
   const unscored = { score: 0, feedback: "✗ Off-topic: No delivery credit because the selected task was not attempted." };
-  const pronunciationClarity = criterion(offTopic ? unscored : speakingCheck(c.pronunciationClarity, t.pronunciation, 65, speech),
+  const pronunciationClarity = criterion(
+    offTopic ? unscored
+      : nonAttempt ? { score: 0, feedback: "✗ " + insufficientReason + " (-65 pt)" }
+        : speakingCheck(c.pronunciationClarity, t.pronunciation, 65, speech),
     "pronunciation_clarity", t.clarity, "발음 및 명료도", 65);
-  const fluencyPauses = criterion(offTopic ? unscored : speakingCheck(c.fluencyPauses, t.fluency, 65, speech),
+  const fluencyPauses = criterion(
+    offTopic ? unscored
+      : nonAttempt ? { score: 0, feedback: "✗ " + insufficientReason + " (-65 pt)" }
+        : speakingCheck(c.fluencyPauses, t.fluency, 65, speech),
     "fluency_pauses", t.pauses, "유창성 및 휴지", 65);
-  const contentGrammar = prior?.contentGrammar ?? criterion(offTopic
-    ? { score: 0, feedback: "✗ " + offTopicReason + " (-70 pt)" }
-    : speakingCheck(c.contentGrammar, t.content, 70, speech),
-    "content_grammar", t.grammar, "내용 및 문법", 70);
   if (!prior) {
     contentGrades.set(contentKey, { offTopic, contentGrammar });
     if (contentGrades.size > 128) contentGrades.delete(contentGrades.keys().next().value!);
@@ -419,12 +437,15 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
   const answer = data.modelAnswer && typeof data.modelAnswer === "object" && !Array.isArray(data.modelAnswer)
     ? object(data.modelAnswer, "modelAnswer") : {};
   const duration = typeof answer.estimatedSeconds === "string" ? Number(answer.estimatedSeconds) : answer.estimatedSeconds;
-  const modelAnswer = !offTopic && typeof answer.text === "string" && /[가-힣]/.test(answer.text) && typeof duration === "number"
+  const modelAnswer = !(offTopic || nonAttempt) && typeof answer.text === "string" && /[가-힣]/.test(answer.text) && typeof duration === "number"
       && Number.isFinite(duration) && duration >= 1 && duration <= question.speakSeconds
     ? { text: answer.text.trim(), estimatedSeconds: Math.round(duration) } : question.demoResult.modelAnswer;
-  const summary = offTopic ? offTopicReason + ". No task credit was awarded. Use the delivery tips and try “" + question.titleKo + "” again."
-    : !prior && typeof data.summary === "string" && data.summary.trim() && supported(data.summary, speech)
-      ? data.summary.trim() : "Review your delivery and the task checklist below, then practise the highlighted phrases.";
+  const summary = offTopic
+    ? offTopicReason + ". No task credit was awarded. Use the delivery tips and try “" + question.titleKo + "” again."
+    : nonAttempt
+      ? insufficientReason + " No task credit was awarded. Try “" + question.titleKo + "” again."
+      : !prior && typeof data.summary === "string" && data.summary.trim() && supported(data.summary, speech)
+        ? data.summary.trim() : "Review your delivery and the task checklist below, then practise the highlighted phrases.";
   const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);
   // SpeakingResultsSection.SPEAKING_LEVEL_CUTOFFS
   const level = [20, 50, 90, 110, 130, 160].filter(cutoff => totalScore >= cutoff).length;
