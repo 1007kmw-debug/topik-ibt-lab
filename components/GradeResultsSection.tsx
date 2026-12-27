@@ -10,7 +10,6 @@ import {
   Award,
   BookOpen,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 import type { GradeResult, GradeCriterion } from "@/types/grade";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
@@ -315,22 +314,29 @@ export function GradeResultsSection({
         )}
 
         {result.totalScore === 30 && (
-          <div className="flex flex-col gap-3 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="flex items-start gap-2.5 sm:items-center">
-              <Sparkles
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] sm:mt-0"
-                strokeWidth={2}
-              />
-              <p className="text-[13px] leading-[1.5] font-semibold text-[#065F46]">
-                Perfect 30/30 — You accurately reported all figures and maintained
-                formal academic style.
+          <div className="flex flex-col gap-3.5 rounded-2xl border border-[#2C2A26] bg-[#161513] px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300"
+                />
+                <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-amber-300 uppercase tabular-nums">
+                  FULL MARKS · 30/30
+                </p>
+              </div>
+              <p className="font-display text-[21px] leading-[1.2] font-normal tracking-[-0.015em] text-white sm:text-[23px]">
+                Flawless Q53 response.
+              </p>
+              <p className="text-xs leading-[1.5] text-white/65">
+                Every figure verified, optimal length, consistent formal style.
               </p>
             </div>
             {onSelectNextSet && (
               <button
                 type="button"
                 onClick={onSelectNextSet}
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#141413] px-4 text-[12.5px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413]"
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[12.5px] font-semibold whitespace-nowrap text-[#161513] transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <span>Try Next Set</span>
                 <span aria-hidden="true">→</span>
