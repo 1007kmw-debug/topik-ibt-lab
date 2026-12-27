@@ -120,6 +120,16 @@ console.log("PASS  " + literals.length + " masked literals, contractions, spaced
 process.env.GEMINI_API_KEY = "offline-test";
 process.env.WAITLIST_WEBHOOK_URL = "https://formspree.io/f/offline";
 const webhooks = [], prompts = [], translations = [];
+const coachingRepairs = [];
+const speech = "키오스크가 많아졌습니다. 음... 그런데 주문은 간편합니다. 그리고 안내가 필요해요.";
+const speechCards = [
+  { area: "Pronunciation", original: "많아졌습니다", improved: "많아졌습니다 [마나젇씀니다]",
+    tip: "Practise the tense consonant and nasal sound in [마나젇씀니다]." },
+  { area: "Fluency", original: "음... 그런데", improved: "반면에",
+    tip: "Replace the filler with “반면에” to signal a contrast." },
+  { area: "Grammar", original: "안내가 필요해요", improved: "안내가 필요합니다",
+    tip: "Use “필요합니다” to keep the same register." },
+];
 let failTranslation = false;
 let gradeFixture = {};
 const categoryTranslations = {
@@ -156,6 +166,9 @@ globalThis.fetch = async (url, options) => {
     const key = input.tips ? "tips" : "reasons";
     if (input[key].length && (!retry || failTranslation)) output[key][0] = input[key][0];
     if (!retry && input.tips) output.tips.pop();
+  } else if (prompt.startsWith("Complete the missing coaching areas")) {
+    coachingRepairs.push(JSON.parse(part.text));
+    output = { coachingItems: [speechCards[0]] };
   } else {
     prompts.push({ prompt, part, config: body.generationConfig });
     if (part.text) {
@@ -175,11 +188,9 @@ globalThis.fetch = async (url, options) => {
     } else {
       const criterion = { met: ["Clear speech"], deductions: [{ points: 2, reason: "Short pause" }] };
       output = {
-        recognizedTranscript: "한국어 발화", estimatedLevel: "Level 5", summary: "Good pacing for 20대.",
+        recognizedTranscript: speech, estimatedLevel: "Level 5", summary: "Good pacing for 20대.",
         criteria: { pronunciationClarity: criterion, fluencyPauses: criterion, contentGrammar: criterion },
-        coachingItems: ["Pronunciation", "Fluency", "Grammar"].map((area, i) => ({
-          area, original: "발화", improved: "발음", tip: "Practise saying 많이 [마니] " + i,
-        })),
+        coachingItems: speechCards,
         modelAnswer: { text: "답변", estimatedSeconds: 60 },
       };
     }
@@ -263,6 +274,11 @@ for (const q of speaking) {
   const { prompt } = prompts.at(-1);
   assert.ok(prompt.includes(JSON.stringify(q.prompt)));
   assert.ok(!prompt.includes(q.sampleTranscript));
+  assert.match(prompt, /at most 45\/70/);
+  for (const issue of ["단점 있어요", "직원 있으면", "늙은 아저씨들", "short, undeveloped"]) {
+    assert.ok(prompt.includes(issue));
+  }
+  assert.deepEqual(result.coachingItems.map(item => item.id), ["spk-pronunciation", "spk-fluency", "spk-grammar"]);
 }
 assert.equal(prompts.length, initial + 3);
 const count = prompts.length;
@@ -273,8 +289,10 @@ const translated = await post(record, audio("task6-remote", "ja"));
 assert.equal(translations.length, 2);
 assert.match(translations[1].prompt, /tips\[0\], tips\[2\]/);
 assert.match(translated.summary, /^翻訳 .*20대/);
-assert.equal(translated.recognizedTranscript, "한국어 발화");
-assert.ok(translated.coachingItems.every(item => item.tip.includes("많이 [마니]")));
+assert.equal(translated.recognizedTranscript, speech);
+assert.match(translated.coachingItems[0].tip, /\[마나젇씀니다\]/);
+assert.match(translated.coachingItems[1].tip, /반면에/);
+assert.match(translated.coachingItems[2].tip, /필요합니다/);
 assert.deepEqual(translated.coachingItems.map(item => item.tip.slice(0, 2)), ["再訳", "翻訳", "再訳"]);
 await post(record, audio("task6-remote", "ja"));
 assert.equal(translations.length, 2);
@@ -337,6 +355,100 @@ for (const [score, level] of [
   assert.equal(result.estimatedLevel, level ? "Level " + level : "Below Level 1");
 }
 console.log("PASS  Writing and Speaking level boundaries despite conflicting model levels");
+
+const delivery = { met: ["Clear speech"], deductions: [{ reason: "Uneven delivery", points: 10 }] };
+function speakingCriteria(loss) {
+  return {
+    pronunciationClarity: delivery, fluencyPauses: delivery,
+    contentGrammar: {
+      met: ["Explains a benefit", "Consistent formal register"],
+      deductions: loss ? [{ reason: "Limited support", points: loss }] : [],
+    },
+  };
+}
+for (const ending of ["편해.", "준비해!", "돼.", "좋아?", "있어.", "없어。", "그럴 거야", "그래야 돼\n그래서 찬성합니다."]) {
+  const result = await withEvidence(record, audio("task6-kiosk", "en", "casual-" + ending), {
+    recognizedTranscript: speech + " " + ending, criteria: speakingCriteria(2),
+  });
+  const content = result.criteria.contentGrammar;
+  assert.equal(content.score, 45, ending);
+  assert.match(content.feedback, /Limited support \(-2 pt\).*casual sentence ending .* \(-23 pt\)/);
+  assert.doesNotMatch(content.feedback, /formal register/);
+  assert.equal(result.totalScore, 155);
+  assert.equal(result.estimatedLevel, "Level 5");
+}
+for (const loss of [0, 25, 32]) {
+  const result = await withEvidence(record, audio("task6-remote", "en", "loss-" + loss), {
+    recognizedTranscript: "집이 편해. " + speech, criteria: speakingCriteria(loss),
+  });
+  const content = result.criteria.contentGrammar;
+  assert.equal(content.score, Math.min(45, 70 - loss));
+  assert.equal([...content.feedback.matchAll(/\(-(\d+) pt\)/g)].reduce((sum, m) => sum + Number(m[1]), 0), 70 - content.score);
+  assert.doesNotMatch(content.feedback, /\(-0 pt\)/);
+}
+const polite = await withEvidence(record, audio("task6-early-edu", "en", "polite"), {
+  recognizedTranscript: speech + " 편해요. 도움이 돼요. 배워야\n합니다. “좋아.”라고 말했습니다. 좋아…요. 아이를 위해 노력합니다.",
+  criteria: speakingCriteria(2),
+});
+assert.equal(polite.criteria.contentGrammar.score, 68);
+assert.equal(polite.totalScore, 178);
+assert.equal(polite.estimatedLevel, "Level 6");
+console.log("PASS  Speaking casual endings, quoted and polite speech, deductions, total and level after cap");
+
+for (const q of speaking) {
+  const result = await withEvidence(record, audio(q.id, "en", "demo-cards"), {
+    recognizedTranscript: q.sampleTranscript, coachingItems: q.demoResult.coachingItems,
+  });
+  assert.deepEqual(result.coachingItems.map(item => item.improved), q.demoResult.coachingItems.map(item => item.improved));
+  assert.equal(result.criteria.contentGrammar.score, 68);
+}
+const extraSpeech = " 정말 편해. 그리고 단점 있어요. 늙은 아저씨들은 불편합니다. 그래서 직원 있으면 좋겠어요.";
+const extraCards = [
+  { area: "Grammar", original: "정말 편해", improved: "정말 편합니다", tip: "Avoid the casual ending “편해”." },
+  { area: "Grammar", original: "그리고 단점 있어요", improved: "하지만 단점도 있습니다", tip: "Mark the contrast with “도”." },
+  { area: "Grammar", original: "늙은 아저씨들은", improved: "어르신들은", tip: "Use the respectful term “어르신”." },
+  { area: "Grammar", original: "직원 있으면", improved: "직원이 있으면", tip: "Add the subject marker “이”." },
+];
+const duplicate = { ...speechCards[1], original: "늙은  아저씨들은." };
+const original = "키오스크가 많아졌습니다";
+const copied = { ...speechCards[0], original, improved: original };
+for (const [n, expected] of [[2, 4], [3, 5], [4, 5]]) {
+  const bytes = "coaching-" + n;
+  const result = await withEvidence(record, audio("task6-kiosk", "en", bytes), {
+    recognizedTranscript: speech + extraSpeech,
+    coachingItems: [copied, ...(n >= 3 ? [duplicate] : []), speechCards[1], ...extraCards.slice(0, n)],
+  });
+  const items = result.coachingItems;
+  assert.equal(items.length, expected);
+  assert.equal(new Set(items.map(item => item.id)).size, expected);
+  assert.deepEqual(items.map(item => item.original), [original, "음... 그런데", ...extraCards.slice(0, expected - 2).map(item => item.original)]);
+  assert.notEqual(items[0].improved, items[0].original);
+  assert.equal(items[0].improved, original + " [마나젇씀니다]");
+  if (n === 3) {
+    const ja = await post(record, audio("task6-kiosk", "ja", bytes));
+    assert.deepEqual(ja.coachingItems.map(item => item.improved), items.map(item => item.improved));
+    assert.match(ja.coachingItems[4].tip, /^再訳 .*어르신/);
+    assert.match(translations.at(-1).prompt, /tips\[0\], tips\[4\]/);
+    assert.equal(ja.totalScore, result.totalScore);
+  }
+}
+const validGuide = "간편합니다 [간편함니다]";
+const guided = await withEvidence(record, audio("task6-kiosk", "en", "valid-guide"), {
+  coachingItems: [{ ...speechCards[0], original: "간편합니다", improved: validGuide }, ...speechCards.slice(1)],
+});
+assert.equal(guided.coachingItems[0].improved, validGuide);
+assert.equal(coachingRepairs.length, 0);
+for (const improved of ["간편합니다", "간편합니다 [간편합니다]", "간편합니다 [invalid]"]) {
+  const result = await withEvidence(record, audio("task6-kiosk", "en", "repair-" + improved), {
+    coachingItems: [{ ...speechCards[0], original: "간편합니다", improved }, ...speechCards.slice(1)],
+  });
+  assert.equal(result.coachingItems.length, 3);
+  assert.equal(result.coachingItems[0].improved, speechCards[0].improved);
+  assert.deepEqual(coachingRepairs.at(-1), { transcript: speech, missing: ["Pronunciation"], used: ["음... 그런데", "안내가 필요해요"] });
+  assert.equal(result.totalScore, 194);
+}
+assert.equal(coachingRepairs.length, 3);
+console.log("PASS  Distinct 3–5 speaking cards, bracketed pronunciation, targeted repair and five-tip translation");
 
 function assertRegister(result) {
   const language = result.criteria.naturalnessGrammar;
