@@ -100,8 +100,10 @@ device access or portability making reading easier; subscription requires monthl
 costs; outlook requires a forecast of increasing usage. For opinionOrTitle quote an unsupported
 personal opinion or a title (-1 once). No separate deduction for omitted percentage-point change.
 Structure /7: quote each present stage (introduction, figures showing change, causes, outlook).
-Deduct 1 per missing stage, awkward transition (including out-of-order stages) or repeated ending
-after its first occurrence (e.g. 추세이다). Put offending spans in transitions and repetitions.
+Deduct 1 per missing stage, distinct awkward transition (including out-of-order stages) or distinct
+repeated ending. In transitions and repetitions, list each issue type and expression only once,
+regardless of frequency. Quote only the repeated ending itself: three uses of 추세이다 yield
+repetitions: ["추세이다"] and a single 1-point deduction. Never list the same issue in both arrays.
 Language /16: syntax includes malformed clauses and subject–predicate mismatches (-2 each);
 register includes -요, -습니다 and colloquial 고작 ...밖에 (-2 each); spelling includes spacing
 (-1 each). Count each language error once. Quote enough context to distinguish repeated errors.
@@ -224,11 +226,14 @@ function checklist(data: Record<string, unknown>, essay: string, facts: Record<s
     [t.subscription]: present("subscription"),
     [t.outlook]: outlook,
   }, present("opinionOrTitle") ? [t.opinion] : [], "missing");
+  const structureIssues = new Set([
+    ...errors("transitions", t.transition, 1),
+    ...errors("repetitions", t.repetition, 1),
+  ].map(issue => issue.label));
   const structure = evaluate({
     [t.intro]: present("introduction"), [t.figures]: present("figures"),
     [t.causes]: present("causes"), [t.outlook]: outlook,
-  }, [...errors("transitions", t.transition, 1), ...errors("repetitions", t.repetition, 1)]
-    .map(issue => issue.label), "issue");
+  }, [...structureIssues], "issue");
 
   const groups = [
     ["syntax", t.syntax, 2], ["register", t.register, 2], ["spelling", t.spelling, 1],
@@ -285,12 +290,13 @@ Essay:
 ${essay}`;
   const t = feedback[feedbackLanguage];
   const instructions = rubric + `
-Write all explanatory text, including summary, feedback, checklist items, deduction reasons,
-correction categories, explanations and coaching tips, naturally in ${t.name}.
-Keep JSON keys, area identifiers (Pronunciation, Fluency, Grammar) and level codes unchanged.
-Keep all evidence, original quotes, corrected and improved sentences, modelAnswer.text,
-recognizedTranscript and Korean pronunciation notation such as [마나젇씀니다] in Korean.
-Never translate or romanize them, even inside explanations.`;
+Mandatory feedbackLanguage (${feedbackLanguage}): write all explanatory text naturally in ${t.name}.
+Every corrections[].explanation and corrections[].category must be entirely in ${t.name}.
+Never write explanatory sentences in Korean. Only short verbatim Korean examples inside quotation
+marks are allowed within explanations. Explain the error and the fix in ${t.name}, even for grammar.
+Keep corrections[].original, corrections[].corrected, evidence spans and modelAnswer.text in Korean.
+Before returning JSON, check every card and rewrite any noncompliant explanation or category
+in ${t.name}. Preserve JSON keys and level codes.`;
   const data = await generate(instructions, { text: prompt }, info, writingSchema);
   const c = checklist(data, essay, facts, t);
   const criteria = {

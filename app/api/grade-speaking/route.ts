@@ -175,12 +175,14 @@ class NoSpeech extends Error {}
 async function gradeAudio(bytes: ArrayBuffer, mime: string, seconds: number, feedbackLanguage: FeedbackLanguage, info: { route: string }) {
   const t = feedback[feedbackLanguage];
   const instructions = rubric + `
-Write all explanatory text, including summary, feedback, checklist items, deduction reasons,
-correction categories, explanations and coaching tips, naturally in ${t.name}.
-Keep JSON keys, area identifiers (Pronunciation, Fluency, Grammar) and level codes unchanged.
-Keep all evidence, original quotes, corrected and improved sentences, modelAnswer.text,
-recognizedTranscript and Korean pronunciation notation such as [마나젇씀니다] in Korean.
-Never translate or romanize them, even inside explanations.`;
+Mandatory feedbackLanguage (${feedbackLanguage}): write all explanatory text naturally in ${t.name}.
+Every coachingItems[].tip, summary, criteria.*.met[] and criteria.*.deductions[].reason must be
+entirely in ${t.name}, including pronunciation advice, strengths and suggestions for improvement.
+Never write explanatory sentences in Korean. Within explanations, allow Korean only in short
+verbatim quotes inside quotation marks or bracketed pronunciation notation such as [마나젇씀니다].
+Keep recognizedTranscript, coachingItems[].original, coachingItems[].improved and modelAnswer.text
+in Korean. Preserve JSON keys, level codes and coachingItems[].area (Pronunciation, Fluency, Grammar).
+Before returning JSON, check every tip and checklist item and rewrite any noncompliant prose in ${t.name}.`;
   const data = await generate(instructions, {
     inline_data: { mime_type: mime, data: toBase64(bytes) },
   }, info);
