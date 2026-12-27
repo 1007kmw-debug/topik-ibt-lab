@@ -3,38 +3,15 @@ import { criterion, gradingError, object, score, text, toBase64 } from "@/lib/ge
 import { rateLimit } from "@/lib/rateLimit";
 import type { SpeakingGradeResult } from "@/types/speaking";
 
-const feedback = {
-  en: {
-    name: "English", met: "Met", none: "none", deductions: "Deductions", pt: " pt",
-    pronunciation: "Delivery (pronunciation)", fluency: "Delivery (fluency)",
-    content: "Content & task / Language", clarity: "Pronunciation & Clarity",
-    pauses: "Fluency & Pauses", grammar: "Content & Grammar",
-  },
-  ja: {
-    name: "日本語", met: "達成", none: "なし", deductions: "減点項目", pt: "点", pronunciation: "発話の伝わりやすさ（発音）",
-    fluency: "発話の伝わりやすさ（流暢さ）", content: "内容・課題達成／言語使用", clarity: "発音と明瞭さ", pauses: "流暢さと間の取り方",
-    grammar: "内容と文法",
-  },
-  zh: {
-    name: "简体中文", met: "已达标", none: "无", deductions: "扣分项", pt: "分", pronunciation: "口语表达（发音）",
-    fluency: "口语表达（流利度）", content: "内容与任务完成度／语言运用", clarity: "发音与清晰度", pauses: "流利度与停顿",
-    grammar: "内容与语法",
-  },
-  vi: {
-    name: "Tiếng Việt", met: "Đạt", none: "không có", deductions: "Điểm trừ", pt: " điểm",
-    pronunciation: "Khả năng truyền đạt (phát âm)", fluency: "Khả năng truyền đạt (độ trôi chảy)",
-    content: "Nội dung và thực hiện nhiệm vụ / Sử dụng ngôn ngữ", clarity: "Phát âm và độ rõ ràng",
-    pauses: "Độ trôi chảy và ngắt nghỉ", grammar: "Nội dung và ngữ pháp",
-  },
-  id: {
-    name: "Bahasa Indonesia", met: "Terpenuhi", none: "tidak ada", deductions: "Pengurangan nilai",
-    pt: " poin", pronunciation: "Penyampaian (pelafalan)", fluency: "Penyampaian (kelancaran)",
-    content: "Isi dan pemenuhan tugas / Penggunaan bahasa", clarity: "Pelafalan dan kejelasan",
-    pauses: "Kelancaran dan jeda", grammar: "Isi dan tata bahasa",
-  },
-};
+const languages = { en: "English", ja: "日本語", zh: "简体中文", vi: "Tiếng Việt", id: "Bahasa Indonesia" };
+type FeedbackLanguage = keyof typeof languages;
 
-type FeedbackLanguage = keyof typeof feedback;
+const english = {
+  met: "Met", none: "none", deductions: "Deductions", pt: " pt",
+  pronunciation: "Delivery (pronunciation)", fluency: "Delivery (fluency)",
+  content: "Content & task / Language", clarity: "Pronunciation & Clarity",
+  pauses: "Fluency & Pauses", grammar: "Content & Grammar",
+};
 
 function parseFeedbackLanguage(value: unknown): FeedbackLanguage {
   return value === "ja" || value === "zh" || value === "vi" || value === "id" ? value : "en";
@@ -102,21 +79,80 @@ async function generate(
   throw new Error("Gemini unavailable");
 }
 
-// Share simultaneous submissions and retain only successful grades in this worker.
-const grades = new Map<string, Promise<SpeakingGradeResult>>();
-function gradeOnce(key: string, compute: () => Promise<SpeakingGradeResult>) {
-  const hit = grades.get(key);
+// Keep each translation with its own English source so eviction cannot mix grading runs.
+type Variants = Map<FeedbackLanguage, Promise<SpeakingGradeResult>>;
+const grades = new Map<string, Variants>();
+function gradeOnce(
+  key: string, language: FeedbackLanguage, compute: () => Promise<SpeakingGradeResult>, info: { route: string },
+): Promise<SpeakingGradeResult> {
+  let variants = grades.get(key);
+  if (!variants) {
+    variants = new Map();
+    grades.set(key, variants);
+    if (grades.size > 128) grades.delete(grades.keys().next().value!);
+  }
+  const hit = variants.get(language);
   if (hit) return hit;
-  const pending = compute();
-  grades.set(key, pending);
-  if (grades.size > 128) grades.delete(grades.keys().next().value!);
+  const pending = language === "en" ? compute()
+    : gradeOnce(key, "en", compute, info).then(base => translate(base, language, info));
+  variants.set(language, pending);
   pending.catch(() => {
-    if (grades.get(key) === pending) grades.delete(key);
+    variants.delete(language);
+    if (!variants.size && grades.get(key) === variants) grades.delete(key);
   });
   return pending;
 }
 
-function speakingCheck(value: unknown, domain: string, maximum: number, t: typeof feedback[FeedbackLanguage]) {
+async function translate(base: SpeakingGradeResult, language: Exclude<FeedbackLanguage, "en">, info: { route: string }) {
+  const fields: Record<string, string> = { summary: base.summary };
+  for (const [key, criterion] of Object.entries(base.criteria)) fields[key] = criterion.feedback;
+  base.coachingItems.forEach((item, i) => { fields[`tip${i}`] = item.tip; });
+
+  // Protect Korean examples, phonetic notation and numeric values before sending any prose.
+  const literals: string[] = [];
+  const protectedText = new RegExp([
+    /“[^”\n]*\p{Script=Hangul}[^”\n]*”/u, /‘[^’\n]*\p{Script=Hangul}[^’\n]*’/u,
+    /"[^"\n]*\p{Script=Hangul}[^"\n]*"/u, /'[^'\n]*\p{Script=Hangul}[^'\n]*'/u,
+    /\[\p{Script=Hangul}[\p{Script=Hangul} ·ː-]*\]/u, /Level [1-6]/, /-?\d+(?:[./]\d+)?%?/,
+  ].map(pattern => pattern.source).join("|"), "gu");
+  const keys = Object.keys(fields);
+  for (const key of keys) {
+    fields[key] = fields[key].replace(protectedText, value => `{{${literals.push(value) - 1}}}`);
+  }
+  const schema = {
+    type: "OBJECT", required: keys,
+    properties: Object.fromEntries(keys.map(key => [key, { type: "STRING" }])),
+  };
+  const instructions = `Target language: ${languages[language]}.
+Translate every English explanation string strictly into the target language. Keep Korean quoted snippets inside quotes in Korean, but never write explanation sentences in Korean.
+All protected quotes, pronunciation and numbers are represented by placeholders like {{0}}.
+Copy each placeholder exactly once in its original field. Output no Hangul. Preserve checklist
+symbols and meaning. Never grade, add advice, change scores or rename keys.`;
+  const submission = { text: JSON.stringify(fields) };
+  const tokens = (value: string) => (value.match(/\{\{\d+\}\}/g) ?? []).sort().join();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const reminder = attempt ? "\nCorrect the previous format error: no Hangul and no missing or extra placeholders." : "";
+    const output = await generate(instructions + reminder, submission, info, schema);
+    const translated: Record<string, string> = {};
+    for (const key of keys) {
+      const value = output[key];
+      if (typeof value !== "string" || !value.trim() || /\p{Script=Hangul}/u.test(value)
+          || tokens(value) !== tokens(fields[key])) break;
+      translated[key] = value.trim().replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
+    }
+    if (Object.keys(translated).length !== keys.length) continue;
+
+    // Only these text fields are writable. Never merge model-provided objects into a grade.
+    const result = structuredClone(base);
+    result.summary = translated.summary;
+    for (const [key, criterion] of Object.entries(result.criteria)) criterion.feedback = translated[key];
+    result.coachingItems.forEach((item, i) => { item.tip = translated[`tip${i}`]; });
+    return result;
+  }
+  throw new Error("Invalid feedback translation");
+}
+
+function speakingCheck(value: unknown, domain: string, maximum: number, t: typeof english) {
   const item = object(value, domain);
   if (!Array.isArray(item.met) || !Array.isArray(item.deductions)) {
     throw new Error("Invalid checklist: " + domain);
@@ -159,8 +195,8 @@ export async function POST(request: Request) {
     const bytes = await audio.arrayBuffer();
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const feedbackLanguage = parseFeedbackLanguage(form?.get("feedbackLanguage"));
-    const cacheKey = `${feedbackLanguage}:${mime}:${toBase64(digest)}`;
-    const result = await gradeOnce(cacheKey, () => gradeAudio(bytes, mime, seconds, feedbackLanguage, info));
+    const cacheKey = `${mime}:${toBase64(digest)}`;
+    const result = await gradeOnce(cacheKey, feedbackLanguage, () => gradeAudio(bytes, mime, seconds, info), info);
     return Response.json({ ...result, recordedDurationSeconds: seconds });
   } catch (error) {
     if (error instanceof NoSpeech) {
@@ -172,17 +208,18 @@ export async function POST(request: Request) {
 
 class NoSpeech extends Error {}
 
-async function gradeAudio(bytes: ArrayBuffer, mime: string, seconds: number, feedbackLanguage: FeedbackLanguage, info: { route: string }) {
-  const t = feedback[feedbackLanguage];
+async function gradeAudio(bytes: ArrayBuffer, mime: string, seconds: number, info: { route: string }) {
+  const t = english;
   const instructions = rubric + `
-Mandatory feedbackLanguage (${feedbackLanguage}): write all explanatory text naturally in ${t.name}.
+Grade once in English. Write estimatedLevel exactly as "Level N" with N from 1 to 6.
+Write all explanatory text naturally in English.
 Every coachingItems[].tip, summary, criteria.*.met[] and criteria.*.deductions[].reason must be
-entirely in ${t.name}, including pronunciation advice, strengths and suggestions for improvement.
+entirely in English, including pronunciation advice, strengths and suggestions for improvement.
 Never write explanatory sentences in Korean. Within explanations, allow Korean only in short
 verbatim quotes inside quotation marks or bracketed pronunciation notation such as [마나젇씀니다].
 Keep recognizedTranscript, coachingItems[].original, coachingItems[].improved and modelAnswer.text
 in Korean. Preserve JSON keys, level codes and coachingItems[].area (Pronunciation, Fluency, Grammar).
-Before returning JSON, check every tip and checklist item and rewrite any noncompliant prose in ${t.name}.`;
+Before returning JSON, check every tip and checklist item and rewrite any noncompliant prose in English.`;
   const data = await generate(instructions, {
     inline_data: { mime_type: mime, data: toBase64(bytes) },
   }, info);

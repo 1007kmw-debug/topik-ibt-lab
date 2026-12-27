@@ -3,61 +3,19 @@ import { criterion, gradingError, object, text } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rateLimit";
 import type { GradeResult } from "@/types/grade";
 
-const feedback = {
-  en: {
-    name: "English", met: "Met", none: "none", deductions: "Deductions", pt: " pt",
-    missing: "Missing", issue: "Issue", mobile: "mobile access & convenience",
-    subscription: "subscription savings", outlook: "outlook", opinion: "personal opinion or title",
-    intro: "introduction", figures: "figures", causes: "causes", transition: "transition",
-    repetition: "repeated ending", syntax: "sentence structure", register: "formal style",
-    spelling: "spelling/spacing", cap: "cap reached", task: "Task completion",
-    structure: "Structure", language: "Naturalness & Grammar", length: "Length", unit: " characters",
-    below: "below range", above: "above range", within: "within range",
-  },
-  ja: {
-    name: "日本語", met: "達成", none: "なし", deductions: "減点項目", pt: "点", missing: "不足項目", issue: "問題点",
-    mobile: "モバイル端末の普及と利便性", subscription: "月額制による費用軽減", outlook: "今後の見通し", opinion: "個人的な意見またはタイトル",
-    intro: "導入", figures: "数値の推移", causes: "原因", transition: "不自然なつながり", repetition: "文末表現の繰り返し",
-    syntax: "文の構造", register: "文体の適切さ", spelling: "正書法・分かち書き", cap: "減点上限", task: "課題の達成度",
-    structure: "文章構成", language: "自然さと文法", length: "文字数", unit: "字", below: "規定未満", above: "規定超過",
-    within: "規定内",
-  },
-  zh: {
-    name: "简体中文", met: "已达标", none: "无", deductions: "扣分项", pt: "分", missing: "缺失项", issue: "问题",
-    mobile: "移动设备的普及与便利性", subscription: "包月订阅节省费用", outlook: "未来展望", opinion: "个人观点或标题",
-    intro: "引言", figures: "数据变化", causes: "原因", transition: "衔接不自然", repetition: "句尾重复",
-    syntax: "句子结构", register: "正式文体", spelling: "拼写与空格", cap: "已达扣分上限", task: "任务完成度",
-    structure: "篇章结构", language: "自然度与语法", length: "字数", unit: "字", below: "低于规定字数", above: "超过规定字数",
-    within: "符合字数要求",
-  },
-  vi: {
-    name: "Tiếng Việt", met: "Đạt", none: "không có", deductions: "Điểm trừ", pt: " điểm",
-    missing: "Còn thiếu", issue: "Vấn đề", mobile: "sự phổ biến và tiện lợi của thiết bị di động",
-    subscription: "tiết kiệm chi phí nhờ thuê bao tháng", outlook: "triển vọng",
-    opinion: "ý kiến cá nhân hoặc tiêu đề", intro: "mở bài", figures: "sự thay đổi số liệu",
-    causes: "nguyên nhân", transition: "chuyển ý chưa tự nhiên", repetition: "lặp đuôi câu",
-    syntax: "cấu trúc câu", register: "văn phong trang trọng",
-    spelling: "chính tả và khoảng cách từ", cap: "đã đạt mức trừ tối đa",
-    task: "Mức độ hoàn thành nhiệm vụ", structure: "Bố cục", language: "Độ tự nhiên và ngữ pháp",
-    length: "Độ dài", unit: " ký tự", below: "dưới mức quy định", above: "vượt mức quy định",
-    within: "trong phạm vi quy định",
-  },
-  id: {
-    name: "Bahasa Indonesia", met: "Terpenuhi", none: "tidak ada", deductions: "Pengurangan nilai",
-    pt: " poin", missing: "Belum terpenuhi", issue: "Masalah",
-    mobile: "ketersediaan dan kemudahan perangkat seluler",
-    subscription: "penghematan biaya lewat langganan bulanan", outlook: "prospek",
-    opinion: "pendapat pribadi atau judul", intro: "pendahuluan", figures: "perubahan angka",
-    causes: "penyebab", transition: "transisi kurang alami",
-    repetition: "pengulangan akhiran kalimat", syntax: "struktur kalimat", register: "ragam formal",
-    spelling: "ejaan dan spasi", cap: "batas pengurangan tercapai", task: "Pemenuhan tugas",
-    structure: "Struktur", language: "Kealamian bahasa dan tata bahasa", length: "Panjang",
-    unit: " karakter", below: "di bawah batas minimum", above: "di atas batas maksimum",
-    within: "sesuai ketentuan",
-  },
-};
+const languages = { en: "English", ja: "日本語", zh: "简体中文", vi: "Tiếng Việt", id: "Bahasa Indonesia" };
+type FeedbackLanguage = keyof typeof languages;
 
-type FeedbackLanguage = keyof typeof feedback;
+const english = {
+  met: "Met", none: "none", deductions: "Deductions", pt: " pt",
+  missing: "Missing", issue: "Issue", mobile: "mobile access & convenience",
+  subscription: "subscription savings", outlook: "outlook", opinion: "personal opinion or title",
+  intro: "introduction", figures: "figures", causes: "causes", transition: "transition",
+  repetition: "repeated ending", syntax: "sentence structure", register: "formal style",
+  spelling: "spelling/spacing", cap: "cap reached", task: "Task completion",
+  structure: "Structure", language: "Naturalness & Grammar", length: "Length", unit: " characters",
+  below: "below range", above: "above range", within: "within range",
+};
 
 function parseFeedbackLanguage(value: unknown): FeedbackLanguage {
   return value === "ja" || value === "zh" || value === "vi" || value === "id" ? value : "en";
@@ -164,18 +122,83 @@ async function generate(
   throw new Error("Gemini unavailable");
 }
 
-// Share simultaneous submissions and retain only successful grades in this worker.
-const grades = new Map<string, Promise<GradeResult>>();
-function gradeOnce(key: string, compute: () => Promise<GradeResult>) {
-  const hit = grades.get(key);
+// Keep each translation with its own English source so eviction cannot mix grading runs.
+type Variants = Map<FeedbackLanguage, Promise<GradeResult>>;
+const grades = new Map<string, Variants>();
+function gradeOnce(
+  key: string, language: FeedbackLanguage, compute: () => Promise<GradeResult>, info: { route: string },
+): Promise<GradeResult> {
+  let variants = grades.get(key);
+  if (!variants) {
+    variants = new Map();
+    grades.set(key, variants);
+    if (grades.size > 128) grades.delete(grades.keys().next().value!);
+  }
+  const hit = variants.get(language);
   if (hit) return hit;
-  const pending = compute();
-  grades.set(key, pending);
-  if (grades.size > 128) grades.delete(grades.keys().next().value!);
+  const pending = language === "en" ? compute()
+    : gradeOnce(key, "en", compute, info).then(base => translate(base, language, info));
+  variants.set(language, pending);
   pending.catch(() => {
-    if (grades.get(key) === pending) grades.delete(key);
+    variants.delete(language);
+    if (!variants.size && grades.get(key) === variants) grades.delete(key);
   });
   return pending;
+}
+
+async function translate(base: GradeResult, language: Exclude<FeedbackLanguage, "en">, info: { route: string }) {
+  const fields: Record<string, string> = { summary: base.summary };
+  for (const [key, criterion] of Object.entries(base.criteria)) fields[key] = criterion.feedback;
+  base.corrections.forEach((item, i) => {
+    fields[`category${i}`] = item.category;
+    fields[`explanation${i}`] = item.explanation;
+  });
+
+  // Protect Korean examples, phonetic notation and numeric values before sending any prose.
+  const literals: string[] = [];
+  const protectedText = new RegExp([
+    /“[^”\n]*\p{Script=Hangul}[^”\n]*”/u, /‘[^’\n]*\p{Script=Hangul}[^’\n]*’/u,
+    /"[^"\n]*\p{Script=Hangul}[^"\n]*"/u, /'[^'\n]*\p{Script=Hangul}[^'\n]*'/u,
+    /\[\p{Script=Hangul}[\p{Script=Hangul} ·ː-]*\]/u, /Level [1-6]/, /-?\d+(?:[./]\d+)?%?/,
+  ].map(pattern => pattern.source).join("|"), "gu");
+  const keys = Object.keys(fields);
+  for (const key of keys) {
+    fields[key] = fields[key].replace(protectedText, value => `{{${literals.push(value) - 1}}}`);
+  }
+  const schema = {
+    type: "OBJECT", required: keys,
+    properties: Object.fromEntries(keys.map(key => [key, { type: "STRING" }])),
+  };
+  const instructions = `Target language: ${languages[language]}.
+Translate every English explanation string strictly into the target language. Keep Korean quoted snippets inside quotes in Korean, but never write explanation sentences in Korean.
+All protected quotes, pronunciation and numbers are represented by placeholders like {{0}}.
+Copy each placeholder exactly once in its original field. Output no Hangul. Preserve checklist
+symbols and meaning. Never grade, add advice, change scores or rename keys.`;
+  const submission = { text: JSON.stringify(fields) };
+  const tokens = (value: string) => (value.match(/\{\{\d+\}\}/g) ?? []).sort().join();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const reminder = attempt ? "\nCorrect the previous format error: no Hangul and no missing or extra placeholders." : "";
+    const output = await generate(instructions + reminder, submission, info, schema);
+    const translated: Record<string, string> = {};
+    for (const key of keys) {
+      const value = output[key];
+      if (typeof value !== "string" || !value.trim() || /\p{Script=Hangul}/u.test(value)
+          || tokens(value) !== tokens(fields[key])) break;
+      translated[key] = value.trim().replace(/\{\{(\d+)\}\}/g, (_, index) => literals[Number(index)]);
+    }
+    if (Object.keys(translated).length !== keys.length) continue;
+
+    // Only these text fields are writable. Never merge model-provided objects into a grade.
+    const result = structuredClone(base);
+    result.summary = translated.summary;
+    for (const [key, criterion] of Object.entries(result.criteria)) criterion.feedback = translated[key];
+    result.corrections.forEach((item, i) => {
+      item.category = translated[`category${i}`];
+      item.explanation = translated[`explanation${i}`];
+    });
+    return result;
+  }
+  throw new Error("Invalid feedback translation");
 }
 
 function groundTruth(essay: string) {
@@ -186,7 +209,7 @@ function groundTruth(essay: string) {
   return Object.fromEntries(facts);
 }
 
-function checklist(data: Record<string, unknown>, essay: string, facts: Record<string, boolean>, t: typeof feedback[FeedbackLanguage]) {
+function checklist(data: Record<string, unknown>, essay: string, facts: Record<string, boolean>, t: typeof english) {
   function present(key: string) {
     const span = data[key];
     if (typeof span !== "string") throw new Error("Invalid evidence: " + key);
@@ -218,10 +241,10 @@ function checklist(data: Record<string, unknown>, essay: string, facts: Record<s
 
   const outlook = present("outlook");
   const task = evaluate({
-    한국독서연구소: facts.한국독서연구소,
-    "2021년 28%": facts["2021"] && facts["28"],
-    "2023년 44%": facts["2023"] && facts["44"],
-    "2025년 63%": facts["2025"] && facts["63"],
+    "“한국독서연구소”": facts.한국독서연구소,
+    "2021 28%": facts["2021"] && facts["28"],
+    "2023 44%": facts["2023"] && facts["44"],
+    "2025 63%": facts["2025"] && facts["63"],
     [t.mobile]: present("mobile"),
     [t.subscription]: present("subscription"),
     [t.outlook]: outlook,
@@ -271,14 +294,14 @@ export async function POST(request: Request) {
   const info = { route: "grade" };
   try {
     const feedbackLanguage = parseFeedbackLanguage(body.feedbackLanguage);
-    const result = await gradeOnce(`${feedbackLanguage}:${essay}`, () => gradeEssay(essay, feedbackLanguage, info));
+    const result = await gradeOnce(essay, feedbackLanguage, () => gradeEssay(essay, info), info);
     return Response.json(result);
   } catch (error) {
     return gradingError(info, error);
   }
 }
 
-async function gradeEssay(essay: string, feedbackLanguage: FeedbackLanguage, info: { route: string }) {
+async function gradeEssay(essay: string, info: { route: string }) {
   const charCount = essay.length;
   const facts = groundTruth(essay);
   const lengthVerdict = charCount < question.minChars ? "below"
@@ -288,15 +311,16 @@ Server length verdict: ${lengthVerdict} range.
 ${Object.entries(facts).map(([key, found]) => key + ": " + (found ? "PRESENT" : "MISSING")).join("\n")}
 Essay:
 ${essay}`;
-  const t = feedback[feedbackLanguage];
+  const t = english;
   const instructions = rubric + `
-Mandatory feedbackLanguage (${feedbackLanguage}): write all explanatory text naturally in ${t.name}.
-Every corrections[].explanation and corrections[].category must be entirely in ${t.name}.
+Grade once in English. Write estimatedLevel exactly as "Level N" with N from 1 to 6.
+Write all explanatory text naturally in English.
+Every corrections[].explanation and corrections[].category must be entirely in English.
 Never write explanatory sentences in Korean. Only short verbatim Korean examples inside quotation
-marks are allowed within explanations. Explain the error and the fix in ${t.name}, even for grammar.
+marks are allowed within explanations. Explain the error and the fix in English, even for grammar.
 Keep corrections[].original, corrections[].corrected, evidence spans and modelAnswer.text in Korean.
 Before returning JSON, check every card and rewrite any noncompliant explanation or category
-in ${t.name}. Preserve JSON keys and level codes.`;
+in English. Preserve JSON keys and level codes.`;
   const data = await generate(instructions, { text: prompt }, info, writingSchema);
   const c = checklist(data, essay, facts, t);
   const criteria = {
