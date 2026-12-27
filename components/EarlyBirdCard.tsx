@@ -2,7 +2,19 @@
 
 import React, { useState } from "react";
 import { post } from "@/lib/post";
-import { CheckCircle2, Mail, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
+
+const FEATURE_INTERESTS = [
+  "Writing Q54 (50 pts)",
+  "Speaking Tasks 1–6",
+  "1:1 Level 6 Rewrite",
+] as const;
+
+const PASS_HIGHLIGHTS = [
+  "10 full TOPIK Speaking mock sets (Tasks 1–6)",
+  "10 IBT Writing sets (Q53 Graph + Q54 Essay)",
+  "1:1 Level 6 rewrite & 5-language rubric feedback",
+] as const;
 
 interface EarlyBirdCardProps {
   idPrefix?: string;
@@ -10,7 +22,7 @@ interface EarlyBirdCardProps {
 
 export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
   const [email, setEmail] = useState("");
-  const [notifySpeaking, setNotifySpeaking] = useState(true);
+  const [selectedInterest, setSelectedInterest] = useState<string | null>(null);
   const [emailError, setEmailError] = useState("");
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
@@ -28,8 +40,10 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
     setSubmitting(true);
     try {
       await post("/api/waitlist", {
-        email: trimmed, notifySpeaking,
+        email: trimmed,
+        notifySpeaking: true,
         sourceMode: idPrefix.startsWith("speaking-") ? "speaking" : "writing",
+        ...(selectedInterest ? { interest: selectedInterest } : {}),
       });
       setSubmittedEmail(trimmed);
     } catch (error) {
@@ -43,39 +57,68 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-[#141413] p-6 text-white sm:p-8">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-10">
-          <div className="space-y-3">
-            <span className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-[0.04em] text-[#E4E2DC] uppercase">
-              2027 IBT Launch Offer
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1B1A18] via-[#141413] to-[#211C16] p-6 text-[#F5F3EE] shadow-[0_20px_50px_-24px_rgba(20,20,19,0.55)] sm:p-8">
+        {/* Subtle Warm Amber Radial Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(217,167,96,0.18)_0%,rgba(217,167,96,0.06)_45%,transparent_72%)] blur-2xl"
+        />
+
+        <div className="relative z-10 grid grid-cols-1 gap-7 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-10">
+          {/* Left Column: Editorial Pricing & Value Hierarchy */}
+          <div>
+            <span className="inline-flex items-center rounded-full border border-[#D9A760]/30 bg-[#D9A760]/15 px-3 py-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[#E8C58E] uppercase">
+              2027 LAUNCH OFFER · SAVE 25%
             </span>
 
-            <h3 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-white sm:text-[26px]">
-              <span className="tabular-nums">$29</span> Early-Bird One-Time Pass{" "}
-              <span className="text-[16px] font-medium text-[#A8A49C] line-through tabular-nums sm:text-[18px]">
+            {/* Separated Price Block */}
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+              <span className="font-display text-4xl leading-none font-normal tracking-[-0.02em] text-[#F5F3EE] tabular-nums sm:text-5xl">
+                $29
+              </span>
+              <span className="text-[16px] font-medium text-white/45 line-through tabular-nums sm:text-[18px]">
                 Reg. $39
               </span>
+              <span className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-[#E4E2DC]">
+                One-Time Pass · No Subscription
+              </span>
+            </div>
+
+            {/* Title */}
+            <h3 className="mt-3 text-lg font-medium tracking-[-0.015em] text-[#F5F3EE] sm:text-xl">
+              MARU Early-Bird Exam Pass
             </h3>
 
-            <p className="max-w-lg text-[13.5px] leading-[1.6] text-[#A8A49C]">
-              No subscription — unlock 10 full TOPIK Speaking mock sets (Tasks 1–6),
-              10 IBT Writing sets, and detailed native rubric feedback.
-            </p>
-            <p className="max-w-lg text-[13px] leading-[1.6] text-[#E4E2DC]">
-              Launching January 2027 · No payment today — reserve your $29 early-bird rate.
+            {/* 3-Line Scannable Checklist */}
+            <ul className="mt-4 space-y-2 text-[13.5px] leading-[1.55] text-[#D6D3CB]">
+              {PASS_HIGHLIGHTS.map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <Check
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#E8C58E]"
+                    strokeWidth={2.5}
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-4 text-[12px] leading-[1.5] text-white/55">
+              Launching January 2027 · No payment today — reserve your $29 rate.
             </p>
           </div>
 
+          {/* Right Column: Translucent Glass Form Card + Feature Interest Chips */}
           <div>
             {submittedEmail ? (
-              <div className="rounded-xl border border-[#059669]/40 bg-[#059669]/15 p-5">
+              <div className="rounded-2xl border border-[#059669]/40 bg-[#059669]/15 p-5">
                 <div className="flex items-start gap-3">
                   <CheckCircle2
                     className="mt-0.5 h-5 w-5 shrink-0 text-[#34D399]"
                     strokeWidth={2}
                   />
                   <div className="space-y-1.5">
-                    <p className="text-[15px] font-semibold text-white">
+                    <p className="text-[15px] font-semibold text-[#F5F3EE]">
                       You&apos;re on the early-bird list!
                     </p>
                     <p className="text-[13px] leading-[1.55] text-[#D1FAE5]">
@@ -83,8 +126,8 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
                       <span className="font-semibold text-white">
                         {submittedEmail}
                       </span>
-                      {notifySpeaking
-                        ? ", including updates for TOPIK Speaking."
+                      {selectedInterest
+                        ? ` — noted your top pick: ${selectedInterest}.`
                         : "."}
                     </p>
                     <button
@@ -101,8 +144,46 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
               <form
                 onSubmit={handleEarlyBirdSubmit}
                 noValidate
-                className="space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 sm:p-5"
+                className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5"
               >
+                {/* 1-Click Paid Feature Interest Voting Chips */}
+                <div className="space-y-2">
+                  <p className="text-[12px] font-medium text-[#E4E2DC]">
+                    Which paid feature do you need most?{" "}
+                    <span className="text-white/45">(optional)</span>
+                  </p>
+                  <div
+                    role="group"
+                    aria-label="Preferred paid feature"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {FEATURE_INTERESTS.map((feature) => {
+                      const active = selectedInterest === feature;
+                      return (
+                        <button
+                          key={feature}
+                          type="button"
+                          disabled={submitting}
+                          aria-pressed={active}
+                          onClick={() =>
+                            setSelectedInterest((prev) =>
+                              prev === feature ? null : feature
+                            )
+                          }
+                          className={`cursor-pointer rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8C58E] disabled:cursor-not-allowed disabled:opacity-50 ${
+                            active
+                              ? "border-[#E8C58E] bg-[#D9A760]/20 text-[#F5E6CC]"
+                              : "border-white/15 bg-white/[0.03] text-[#D6D3CB] hover:border-white/30 hover:bg-white/[0.07] hover:text-white"
+                          }`}
+                        >
+                          {feature}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Email Input + Ivory CTA */}
                 <div>
                   <label
                     htmlFor={inputId}
@@ -126,36 +207,27 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
                           if (emailError) setEmailError("");
                         }}
                         placeholder="you@university.edu"
-                        className="h-10 w-full rounded-lg border border-white/15 bg-[#1F1F1D] pr-3 pl-9 text-[13.5px] text-white placeholder:text-[#8C8982] focus:border-[#F5F3EE]/60 focus:ring-2 focus:ring-[#F5F3EE]/20 focus:outline-none"
+                        className="h-10 w-full rounded-lg border border-white/15 bg-[#1F1F1D] pr-3 pl-9 text-[13.5px] text-white placeholder:text-[#8C8982] focus:border-[#E8C58E]/70 focus:ring-2 focus:ring-[#D9A760]/20 focus:outline-none"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="h-10 shrink-0 cursor-pointer rounded-full bg-[#F5F3EE] px-5 text-[13.5px] font-semibold text-[#141413] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#F5F3EE] px-5 text-[13px] font-semibold whitespace-nowrap text-[#141413] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Join Waitlist
+                      <span>
+                        {submitting ? "Reserving..." : "Reserve $29 Pass →"}
+                      </span>
                     </button>
                   </div>
                   {emailError && (
-                    <p className="mt-1.5 text-[12px] text-[#FCA5A5]">
+                    <p role="alert" className="mt-1.5 text-[12px] text-[#FCA5A5]">
                       {emailError}
                     </p>
                   )}
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2.5 pt-0.5 text-[13px] text-[#D6D3CB] select-none">
-                  <input
-                    type="checkbox"
-                    disabled={submitting}
-                    checked={notifySpeaking}
-                    onChange={(e) => setNotifySpeaking(e.target.checked)}
-                    className="h-4 w-4 rounded border-white/25 bg-[#1F1F1D] accent-[#1D4ED8]"
-                  />
-                  <span>Notify me for TOPIK Speaking too</span>
-                </label>
-
-                <p className="flex items-center gap-1.5 text-[11.5px] text-[#A8A49C]">
+                <p className="flex items-center gap-1.5 text-[11.5px] text-white/55">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                   No payment required now. Unsubscribe anytime.
                 </p>
