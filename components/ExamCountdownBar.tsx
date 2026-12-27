@@ -45,7 +45,9 @@ export function ExamCountdownBar() {
         href: exam.href,
         subtext:
           exam.session && exam.shortDate
-            ? `${exam.session.round} · ${exam.shortDate}`
+            ? exam.type === "speaking"
+              ? `${exam.session.round} · ${exam.shortDate} · Korea`
+              : `${exam.session.round} · ${exam.shortDate}`
             : "2027 Complete",
         badge: exam.dDayLabel ?? "2028 TBD",
         isReady: exam.dDayLabel !== null,
@@ -54,7 +56,7 @@ export function ExamCountdownBar() {
         type: track.type,
         label: track.label,
         href: track.href,
-        subtext: "2027 NIIED",
+        subtext: track.type === "speaking" ? "2027 NIIED · Korea" : "2027 NIIED",
         badge: "D-—",
         isReady: false,
       }));

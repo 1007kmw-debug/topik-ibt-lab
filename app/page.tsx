@@ -150,7 +150,7 @@ export default function HomePage() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.65] text-white/75 sm:mt-6 sm:text-[17.5px]">
-            Practice real 2027 TOPIK Speaking &amp; IBT Writing graded on{" "}
+            Practice exam-style 2027 TOPIK Speaking &amp; IBT Writing graded on{" "}
             <span className="font-medium text-amber-200 underline decoration-amber-300/40 underline-offset-4">
               official NIIED rubrics
             </span>
@@ -416,7 +416,7 @@ export default function HomePage() {
                         </div>
                       </div>
                       <span className="inline-flex shrink-0 items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669]">
-                        Level 6
+                        Est. Level 6 (Q53)
                       </span>
                     </div>
 
