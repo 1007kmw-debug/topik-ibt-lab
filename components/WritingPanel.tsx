@@ -17,6 +17,7 @@ interface WritingPanelProps {
   onGrade: () => void;
   gradeError?: string;
   isGrading: boolean;
+  submitHint: string;
   loadingStep: number;
   loadingSteps: readonly string[];
   minTarget: number;
@@ -32,6 +33,7 @@ export function WritingPanel({
   onGrade,
   gradeError,
   isGrading,
+  submitHint,
   loadingStep,
   loadingSteps,
   minTarget,
@@ -40,7 +42,7 @@ export function WritingPanel({
   const [showGuide, setShowGuide] = useState(false);
   const hasRawText = essay.length > 0;
   const charCount = essay.trim().length;
-  const canSubmit = charCount >= MIN_SUBMIT_CHARS && !isGrading;
+  const canSubmit = charCount >= MIN_SUBMIT_CHARS && !isGrading && !submitHint;
 
   // Progress bar state (matches server scoring: leading/trailing whitespace trimmed)
   const isUnder = charCount > 0 && charCount < minTarget;
@@ -326,7 +328,7 @@ export function WritingPanel({
                 </span>
               ) : (
                 <span className="text-[#059669]">
-                  Ready to evaluate · AI IBT report
+                  {submitHint || "Ready to evaluate · AI IBT report"}
                 </span>
               )}
               <span className="hidden text-[#8C8982] sm:inline">

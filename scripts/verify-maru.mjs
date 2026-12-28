@@ -203,7 +203,9 @@ const categoryTranslations = {
   Register: "文体", Grammar: "文法", Spacing: "分かち書き", Syntax: "構文",
   "Task Completion": "課題遂行", "Data Accuracy": "データの正確性",
 };
+let fetchCount = 0;
 globalThis.fetch = async (url, options) => {
+  fetchCount++;
   const body = JSON.parse(options.body);
   if (String(url).startsWith("https://texttospeech.googleapis.com/v1/text:synthesize")) {
     ttsCalls.push({ url: String(url), body });
@@ -305,6 +307,59 @@ async function post(handler, body, status = 200, ip = "192.0.2." + ++sequence) {
   return response.json();
 }
 
+// Check every precomputed response with no API key. Neither grading nor translation may fetch.
+const sampleFetches = fetchCount;
+delete process.env.GEMINI_API_KEY;
+for (const [index, q] of writing.entries()) {
+  const summaries = new Set();
+  const reasons = [new Set(), new Set(), new Set()];
+  for (const lang of ["en", "ja", "zh", "vi", "id"]) {
+    const result = await post(grade, { questionId: q.id, essay: " \n" + q.sampleEssay + "\t ", feedbackLanguage: lang });
+    assert.equal(result.totalScore, [24, 25, 25][index]);
+    assert.equal(result.estimatedLevel, "Level 5");
+    assert.equal(result.charCountAtSubmission, q.sampleEssay.length);
+    assert.equal(result.modelAnswer.text, q.modelAnswer);
+    assert.equal(result.modelAnswer.charCount, q.modelAnswer.length);
+    assert.ok(Number.isFinite(Date.parse(result.gradedAt)));
+    assert.equal(result.corrections.length, 3);
+    if (lang === "en") checkScore(result, 30);
+    if (lang === "ja") assert.doesNotMatch(JSON.stringify(result), /登録/);
+    summaries.add(result.summary);
+    const criteria = Object.values(result.criteria);
+    assert.equal(criteria.reduce((total, c) => total + c.score, 0), result.totalScore);
+    for (const c of criteria) {
+      assert.match(c.feedback, /^✓/);
+      const lost = [...c.feedback.matchAll(/\(-(\d+) pt\)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+      assert.equal(c.maxScore - c.score, lost);
+    }
+    result.corrections.forEach((card, i) => {
+      nonempty(card.original, card.corrected, card.explanation, card.category);
+      assert.ok(q.sampleEssay.includes(card.original));
+      assert.ok(criteria.some(c => c.feedback.includes(card.original)));
+      assert.notEqual(card.original, card.corrected);
+      reasons[i].add(card.explanation);
+    });
+  }
+  assert.equal(summaries.size, 5);
+  assert.ok(reasons.every(set => set.size === 5));
+}
+await post(grade, { essay: writing[0].sampleEssay });
+await post(grade, { essay: writing[0].sampleEssay, questionId: Q53_QUESTION.id });
+assert.equal(fetchCount, sampleFetches);
+process.env.GEMINI_API_KEY = "offline-test";
+for (const q of writing) {
+  const before = fetchCount;
+  const edited = q.sampleEssay.replace(" ", "  ");
+  assert.equal(edited.length, q.sampleEssay.length + 1);
+  await post(grade, { questionId: q.id, essay: edited });
+  assert.equal(fetchCount, before + 1);
+  assert.ok(prompts.at(-1).part.text.endsWith(edited));
+}
+const wrongSetCalls = fetchCount;
+await post(grade, { questionId: writing[1].id, essay: writing[0].sampleEssay });
+assert.equal(fetchCount, wrongSetCalls + 1);
+console.log("PASS  15 localized sample grades, zero fetches, exact trimmed match, one-character edit and wrong set");
+
 for (const [i, q] of writing.entries()) {
   const check = async (essay, task = 7, structure = 7) => {
     const result = await post(grade, { essay, questionId: q.id });
@@ -316,7 +371,8 @@ for (const [i, q] of writing.entries()) {
     return result;
   };
   for (const essay of [q.sampleEssay, q.modelAnswer]) {
-    await check(essay);
+    // Send an edited sample through the live rubric so all original evidence is still checked.
+    await check(essay === q.sampleEssay ? essay + "가" : essay);
     const { prompt, part } = prompts.at(-1);
     assert.ok(prompt.includes(JSON.stringify(q.prompt)));
     assert.ok(!part.text.split("\nEssay:\n")[0].includes("MISSING"));
@@ -391,11 +447,11 @@ assert.match(translated.coachingItems[2].tip, /필요합니다/);
 assert.deepEqual(translated.coachingItems.map(item => item.tip.slice(0, 2)), ["再訳", "翻訳", "再訳"]);
 await post(record, audio("task6-remote", "ja"));
 assert.equal(translations.length, 2);
-const written = await post(grade, { essay: ebook.sampleEssay, feedbackLanguage: "ja" });
+const written = await post(grade, { essay: ebook.modelAnswer, feedbackLanguage: "ja" });
 assert.equal(translations.length, 4);
 assert.match(translations[3].prompt, /reasons\[0\]/);
 assert.match(written.corrections[0].explanation, /^再訳 .*때문에이다/);
-assert.equal(written.modelAnswer.text, ebook.sampleEssay);
+assert.equal(written.modelAnswer.text, ebook.modelAnswer);
 failTranslation = true;
 const partial = await post(record, audio("task6-kiosk", "zh"));
 assert.equal(translations.length, 6);
@@ -406,7 +462,47 @@ assert.equal(translations.length, 8);
 assert.equal(prompts.length, count);
 assert.ok(prompts.every(p => p.config.temperature === 0));
 assert.ok(translations.every(t => !/\p{Script=Hangul}/u.test(JSON.stringify(t.input))));
-console.log("PASS  Speaking inputs and prompts, cache isolation, recovery and single retry budget");
+console.log("PASS  Speaking inputs and prompts, cache isolation, targeted translation retry");
+
+// Drive both rolling windows through production handlers with the same IP and a controlled clock.
+const realNow = Date.now;
+const limiterIp = "203.0.113.60";
+const start = realNow();
+let now = start;
+const rapidMessage = "You're submitting too quickly. Please wait a moment and try again.";
+try {
+  Date.now = () => now;
+  const sendWriting = (status = 200) => post(grade, { essay: ebook.modelAnswer }, status, limiterIp);
+  const sendSpeaking = (status = 200) => post(record, audio("task6-kiosk"), status, limiterIp);
+  for (let i = 0; i < 15; i++) {
+    await post(grade, { essay: ebook.sampleEssay, feedbackLanguage: "ja" }, 200, limiterIp);
+  }
+  for (let minute = 0; minute < 3; minute++) {
+    now = start + minute * 60_000;
+    for (let i = 0; i < 4; i++) await sendWriting();
+    for (let i = 0; i < 3; i++) await sendSpeaking();
+    now += 59_999;
+    assert.equal((await sendWriting(429)).error, rapidMessage);
+    assert.equal((await sendSpeaking(429)).error, rapidMessage);
+  }
+  now = start + 180_000;
+  await sendSpeaking();
+  const blockedCalls = fetchCount;
+  assert.equal((await sendWriting(429)).error, rapidMessage);
+  assert.equal((await sendSpeaking(429)).error, rapidMessage);
+  now = start + 599_999;
+  await sendWriting(429);
+  await sendSpeaking(429);
+  await post(grade, { essay: ebook.sampleEssay }, 200, limiterIp);
+  await post(grade, { essay: ebook.modelAnswer }, 200, "203.0.113.61");
+  assert.equal(fetchCount, blockedCalls);
+  now++;
+  await sendWriting();
+  await sendSpeaking();
+} finally {
+  Date.now = realNow;
+}
+console.log("PASS  IP limits 4/12 and 3/10, separate buckets, exempt samples, 429 and exact window expiry");
 
 // Override model evidence only. All totals and displayed levels must come from the handlers.
 async function withEvidence(handler, body, evidence) {
@@ -655,7 +751,7 @@ assert.equal(recovered.recognizedTranscript, speaking[1].sampleTranscript + " �
 assert.deepEqual(recovered.modelAnswer, speaking[1].demoResult.modelAnswer);
 assert.deepEqual(recovered.coachingItems.map(item => item.area), ["Pronunciation", "Fluency", "Grammar"]);
 assert.ok(recovered.coachingItems.every(item => recovered.recognizedTranscript.includes(item.original)));
-console.log("PASS  Single retry for upstream errors, broken JSON, missing grades or empty ASR, partial report recovery");
+console.log("PASS  Speaking recovers on the first retry, checks silent audio once and preserves partial reports");
 
 function assertRegister(result) {
   const language = result.criteria.naturalnessGrammar;
@@ -928,7 +1024,7 @@ try {
   failTranslateModel = null;
   delete process.env.GEMINI_MODEL;
 }
-console.log("PASS  Speaking 5-language sample demos, live ja translation (normal/off-topic) and translate fallback");
+console.log("PASS  Speaking 5-language sample demos, live ja translation (normal/off-topic) and translation retry");
 
 assert.equal(TOPIK_SCHEDULE_2027.length, 15);
 assert.deepEqual(
@@ -1120,6 +1216,37 @@ assert.equal(keepsRealSpelling.criteria.naturalnessGrammar.score, 15);
 assert.match(keepsRealSpelling.criteria.naturalnessGrammar.feedback, /19%로늘었다/);
 assert.doesNotMatch(keepsRealSpelling.criteria.naturalnessGrammar.feedback, /“35%”/);
 
+// Observe the requested delays without sleeping during simulated outages.
+const realTimeout = globalThis.setTimeout;
+const delays = [];
+try {
+  globalThis.setTimeout = (callback, delay, ...args) => {
+    if (delay === 900 || delay === 1800) {
+      delays.push(delay);
+      return realTimeout(callback, 0, ...args);
+    }
+    return realTimeout(callback, delay, ...args);
+  };
+  for (const [handler, failures] of [[grade, gradeFailures], [record, audioFailures]]) {
+    for (const [i, [errors, expected]] of [
+      [[408, 429], 200], [[503, "bad-json"], 200], [["bad-json", 500, 502], 502], [[403], 502],
+    ].entries()) {
+      const body = handler === grade ? { essay: ebook.modelAnswer + " 오류검사" + i }
+        : audio("task6-kiosk", "en", "outage-" + i);
+      const before = fetchCount;
+      delays.length = 0;
+      failures.push(...errors);
+      await post(handler, body, expected);
+      assert.equal(failures.length, 0);
+      assert.equal(fetchCount - before, i === 3 ? 1 : 3);
+      assert.deepEqual(delays, i === 3 ? [] : [900, 1800]);
+    }
+  }
+} finally {
+  globalThis.setTimeout = realTimeout;
+}
+console.log("PASS  Both routes retry 408/429/5xx and malformed JSON twice with 900/1800 ms backoff, no 403 retry");
+
 const fallbackBefore = prompts.length;
 const modelsBefore = gradeModels.length;
 process.env.GEMINI_MODEL = "gemini-primary-test";
@@ -1129,7 +1256,7 @@ try {
   assert.equal(recoveredFallback.totalScore, 30);
   assert.equal(gradeFailures.length, 0);
   assert.equal(prompts.length, fallbackBefore + 2);
-  assert.deepEqual(gradeModels.slice(modelsBefore), ["gemini-primary-test", "gemini-3.5-flash-lite"]);
+  assert.deepEqual(gradeModels.slice(modelsBefore), ["gemini-primary-test", "gemini-primary-test"]);
 } finally {
   gradeFailures.length = 0;
   delete process.env.GEMINI_MODEL;
@@ -1143,14 +1270,14 @@ assert.equal(gradeFailures.length, 0);
 assert.equal(prompts.length, badJsonBefore + 2);
 
 const failedEssay = ebook.modelAnswer + "다".repeat(10);
-gradeFailures.push(503, 503);
+gradeFailures.push(503, 503, 503);
 const failedResp = await post(grade, { questionId: ebook.id, essay: failedEssay }, 502);
 assert.equal(failedResp.error, "Grading is unavailable. Please try again later.");
 assert.equal(gradeFailures.length, 0);
 const retriedAfterFailure = await post(grade, { questionId: ebook.id, essay: failedEssay }, 200);
 assert.equal(retriedAfterFailure.totalScore, 30);
 
-console.log("PASS  Writing Q53 Hangul gate, off-topic 0/30, numeric spelling filter and retry/fallback");
+console.log("PASS  Writing Q53 Hangul gate, off-topic 0/30, numeric spelling filter and configured model retries");
 
 const insufficientMsg = "Insufficient speech / Off-topic: Please speak in Korean addressing the prompt.";
 const greetingResult = await withEvidence(record, audio("task6-kiosk", "en", "ultra-short-greeting"), {

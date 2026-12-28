@@ -9,7 +9,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { GradeResult } from "@/types/grade";
-import { post } from "@/lib/post";
+import { post, useGradingGuard } from "@/lib/post";
 import { WRITING_QUESTIONS } from "@/data/mockQuestion";
 import {
   ExamHeader,
@@ -77,6 +77,7 @@ export function SimulatorClient({
   );
   const [notes, setNotes] = useState("");
   const [essay, setEssay] = useState("");
+  const guard = useGradingGuard();
   const [isGrading, setIsGrading] = useState(false);
   const [isRetranslating, setIsRetranslating] = useState(false);
   const [gradeError, setGradeError] = useState("");
@@ -207,6 +208,11 @@ export function SimulatorClient({
 
   const handleTrySampleWriting = () => {
     if (isGrading) return;
+    if (gradeResult && lastGradedEssay?.trim() === activeWritingQuestion.sampleEssay.trim()) {
+      handleChangeEssay(activeWritingQuestion.sampleEssay);
+      setActiveTab("answer");
+      return;
+    }
     gradeRequestIdRef.current += 1;
     setIsRetranslating(false);
     lastSubmittedEssayRef.current = null;
@@ -268,8 +274,13 @@ export function SimulatorClient({
     setSpeakingHasAudio(hasAudio);
   }, []);
 
+  const unchanged = gradeResult !== null && lastGradedEssay?.trim() === essay.trim();
+  const submitHint = unchanged ? "Edit your essay to grade again"
+    : guard.coolingDown ? "Please wait a few seconds"
+    : isRetranslating ? "Translating feedback..." : "";
+
   const handleGradeWriting = async () => {
-    if (essay.trim().length < MIN_WRITING_SUBMIT_CHARS || isGrading) return;
+    if (essay.trim().length < MIN_WRITING_SUBMIT_CHARS || isGrading || submitHint || !guard.begin()) return;
 
     const submittedEssay = essay;
     const submittedQuestionId = activeWritingQuestion.id;
@@ -333,7 +344,9 @@ export function SimulatorClient({
         );
       }
     } finally {
-      timersRef.current.forEach((id) => window.clearTimeout(id));
+      guard.finish();
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
       if (requestId === gradeRequestIdRef.current) {
         setIsGrading(false);
       }
@@ -351,7 +364,7 @@ export function SimulatorClient({
   const isEssayEditedSinceGrade =
     gradeResult !== null &&
     lastGradedEssay !== null &&
-    essay !== lastGradedEssay;
+    !unchanged;
   const handleSelectNextWritingSet = nextWritingSet
     ? () => {
         handleSelectWritingSet(nextWritingSet.id);
@@ -676,6 +689,7 @@ export function SimulatorClient({
                   onGrade={handleGradeWriting}
                   gradeError={gradeError}
                   isGrading={isGrading}
+                  submitHint={submitHint}
                   loadingStep={loadingStep}
                   loadingSteps={GRADING_STEPS}
                   minTarget={activeWritingQuestion.minChars}

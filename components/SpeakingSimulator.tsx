@@ -18,7 +18,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { SpeakingGradeResult } from "@/types/speaking";
-import { post } from "@/lib/post";
+import { post, useGradingGuard } from "@/lib/post";
 import {
   getLocalizedSpeakingDemo,
   SPEAKING_QUESTIONS,
@@ -141,6 +141,7 @@ export function SpeakingSimulator({
   const [micError, setMicError] = useState<string | null>(null);
 
   // Grading state
+  const guard = useGradingGuard();
   const [isGrading, setIsGrading] = useState(false);
   const [isRetranslating, setIsRetranslating] = useState(false);
   const [retranslateError, setRetranslateError] = useState<string | null>(null);
@@ -593,11 +594,16 @@ export function SpeakingSimulator({
     setStageRunning(true);
   };
 
+  const submitDisabled = !audioUrl || isRecording || isGrading || isRetranslating || guard.coolingDown;
   const handleGradeSpeaking = async () => {
-    if (!audioUrl || isGrading || isRecording) return;
-    if (usedSampleAudio) return handleLoadSample();
+    if (submitDisabled) return;
+    if (usedSampleAudio) {
+      if (!guard.begin()) return;
+      guard.finish();
+      return handleLoadSample();
+    }
     const audio = recordingRef.current;
-    if (!audio) return;
+    if (!audio || !guard.begin()) return;
     const version = audioVersion.current;
     const reqId = ++speakingRequestIdRef.current;
     const submittedLang = feedbackLanguage;
@@ -668,6 +674,7 @@ export function SpeakingSimulator({
         setMicError(error instanceof Error ? error.message : "Please try again.");
       }
     } finally {
+      guard.finish();
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       if (
@@ -777,6 +784,7 @@ export function SpeakingSimulator({
 
     return () => {
       controller.abort();
+      setIsRetranslating(false);
     };
   }, [feedbackLanguage, hasLiveResult, isGrading]);
 
@@ -1390,7 +1398,7 @@ export function SpeakingSimulator({
                 <button
                   type="button"
                   onClick={handleGradeSpeaking}
-                  disabled={!audioUrl || isRecording}
+                  disabled={submitDisabled}
                   className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#141413] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] disabled:cursor-not-allowed disabled:bg-[#E4E2DC] disabled:text-[#8C8982]"
                 >
                   <span>Grade My Speaking (Free)</span>
@@ -1400,7 +1408,8 @@ export function SpeakingSimulator({
                 <div className="flex items-center justify-between text-[11.5px] text-[#575550]">
                   {audioUrl ? (
                     <span className="text-[#059669]">
-                      {usedSampleAudio ? "Sample coaching report" : "Audio ready · AI coaching report"}
+                      {guard.coolingDown ? "Please wait a few seconds"
+                        : usedSampleAudio ? "Sample coaching report" : "Audio ready · AI coaching report"}
                     </span>
                   ) : (
                     <span>

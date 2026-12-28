@@ -1,4 +1,4 @@
-import { getWritingQuestionById } from "@/data/mockQuestion";
+import { getWritingQuestionById, WRITING_QUESTIONS } from "@/data/mockQuestion";
 import { resolveWritingModelAnswer } from "@/lib/modelAnswerBreakdown";
 import { criterion, object, text } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rateLimit";
@@ -425,15 +425,22 @@ function checklist(
 }
 
 export async function POST(request: Request) {
-  const limited = rateLimit(request);
-  if (limited) return limited;
   const body = await request.json().catch(() => null);
   const question = getWritingQuestionById(body?.questionId);
   const essay = typeof body?.essay === "string" ? body.essay.trim() : "";
   const charCount = essay.length;
+  const sample = question && essay === question.sampleEssay.trim() ? sampleGrades.get(question.id) : undefined;
+  if (!sample) {
+    const limited = rateLimit(request, "writing");
+    if (limited) return limited;
+  }
   if (!question || charCount < 50 || charCount > 1000 ||
       (body.elapsedSeconds !== undefined && (!Number.isInteger(body.elapsedSeconds) || body.elapsedSeconds < 0))) {
     return Response.json({ error: "Provide a valid question and an essay of 50–1000 characters." }, { status: 400 });
+  }
+  const feedbackLanguage = parseFeedbackLanguage(body.feedbackLanguage);
+  if (sample) {
+    return Response.json({ ...sample[feedbackLanguage], gradedAt: new Date().toISOString() });
   }
   const nonSpace = essay.normalize("NFC").replace(/\s+/g, "");
   const hangulCount = (nonSpace.match(/[가-힣]/g) ?? []).length;
@@ -446,7 +453,6 @@ export async function POST(request: Request) {
 
   const info: { route: string; stage?: string; status?: number; model?: string; attempt?: number } = { route: "grade" };
   try {
-    const feedbackLanguage = parseFeedbackLanguage(body.feedbackLanguage);
     const result = await gradeOnce(`${question.id}:${essay}`, feedbackLanguage, () => gradeEssay(question, essay, info), info);
     return Response.json(result);
   } catch {
@@ -481,7 +487,7 @@ marks are allowed within explanations. Explain the error and the fix in English,
 Keep corrections[].original, corrections[].corrected, evidence spans and modelAnswer.text in Korean.
 Before returning JSON, check every card and rewrite any noncompliant explanation or category
 in English. Preserve JSON keys.`;
-  const data = await generate(instructions, { text: prompt }, info, writingSchema(question));
+  const data = await generate(instructions, { text: prompt }, info, result => result, "grade", writingSchema(question));
   const corrections = readCorrections(data, essay);
   const t = english;
   if (isWritingOffTopic(question.id, essay, data.offTopic)) {
@@ -531,15 +537,13 @@ in English. Preserve JSON keys.`;
     question.maxChars
   );
   const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);
-  // GradeResultsSection.WRITING_LEVEL_CUTOFFS starts at Level 3.
-  const bands = [12, 16, 21, 26].filter(cutoff => totalScore >= cutoff).length;
   // Every card has a fixed "High impact" badge. Keep unscored edits in the translated summary.
   const suggestions = corrections.filter(item => item.impact === "low")
     .map(({ card }) => "Optional style suggestion (low impact, no deduction): “" + card.original + "” → “" + card.corrected + "”. " + card.explanation);
   const result: GradeResult = {
     totalScore,
     maxScore: 30,
-    estimatedLevel: bands ? "Level " + (bands + 2) : "Below Level 3",
+    estimatedLevel: writingLevel(totalScore),
     summary: [`${t.task} ${c.taskCompletion.score}/7, ${t.structure} ${c.structure.score}/7, ${t.language} ${c.naturalnessGrammar.score}/16. ${t.length}: ${charCount}${t.unit} (${t[lengthVerdict]}).`, ...suggestions].join(" "),
     criteria,
     corrections: corrections.filter(item => item.impact === "high").map(item => item.card),
@@ -552,3 +556,197 @@ in English. Preserve JSON keys.`;
   };
   return result;
 }
+
+// Server-only feedback for the exact, unedited Try Sample Essay texts.
+// Keep the evidence and scoring shared across locales. Only explanations change.
+function localized(en: string, ja: string, zh: string, vi: string, id: string) {
+  return { en, ja, zh, vi, id };
+}
+
+const sampleCategories = {
+  Syntax: localized("Syntax", "構文", "句法", "Cấu trúc câu", "Struktur kalimat"),
+  Grammar: localized("Grammar", "文法", "语法", "Ngữ pháp", "Tata bahasa"),
+  Register: localized("Register", "文体", "语体", "Văn phong", "Ragam bahasa"),
+};
+const sampleMet = localized("Met: ", "達成：", "已做到：", "Đạt: ", "Terpenuhi: ");
+const sampleSpelling = localized("spelling and spacing", "正書法と分かち書き", "拼写和分词空格",
+  "chính tả và khoảng cách giữa các từ", "ejaan dan spasi");
+const sampleReports = {
+  "q53-ebook": {
+    summary: localized(
+      "You covered the full trend. Pair 이용률 with 상승하다 and finish the forecast in an objective report style.",
+      "推移はすべて示せています。이용률 には 상승하다 を使い、最後は客観的な見通しで締めましょう。",
+      "趋势描述完整。用 상승하다 搭配 이용률，结尾以客观的报告语气说明前景。",
+      "Bạn đã nêu đủ diễn biến. Hãy dùng 상승하다 với 이용률 và kết bài bằng một dự báo khách quan.",
+      "Trennya lengkap. Pasangkan 이용률 dengan 상승하다 dan tutup laporan dengan proyeksi yang objektif."),
+    task: localized(
+      "The three rates, mobile access, subscription savings and the outlook are all present.",
+      "3時点の利用率、携帯端末の普及、定額制による負担軽減、見通しを網羅しています。",
+      "涵盖三个年份的使用率、移动设备普及、订阅减负及未来趋势。",
+      "Đủ ba mốc tỷ lệ, sự phổ biến của thiết bị di động, lợi ích tiết kiệm từ thuê bao và dự báo.",
+      "Ketiga angka, akses lewat perangkat seluler, penghematan biaya berlangganan, dan proyeksi sudah lengkap."),
+    structure: localized(
+      "The timeline leads into two numbered causes (첫째, 둘째) and a forecast (향후).",
+      "時系列の後に 첫째、둘째 で原因を整理し、향후 で見通しに移っています。",
+      "先按时间顺序列数据，再用 첫째、둘째 列出原因，最后用 향후 引出展望。",
+      "Sau các mốc thời gian, bạn dùng 첫째, 둘째 để nêu nguyên nhân và 향후 để dự báo.",
+      "Urutan waktu diikuti dua sebab dengan 첫째 dan 둘째, lalu proyeksi dengan 향후."),
+    edits: [
+      { category: "Syntax", original: "63%까지 많아졌다", corrected: "63%까지 상승하였다",
+        reason: localized(
+          "이용률 is a rate. Use 상승하다 for a rising percentage and 많아지다 for a growing count.",
+          "이용률 は割合なので 상승하다 を使います。많아지다 は人数などの増加に適しています。",
+          "이용률 是比率，上升用 상승하다。많아지다 更适合人数等数量的增加。",
+          "이용률 là tỷ lệ nên dùng 상승하다. 많아지다 phù hợp khi số người hoặc số lượng tăng.",
+          "Gunakan 상승하다 untuk kenaikan persentase 이용률. 많아지다 lebih tepat untuk pertambahan jumlah.") },
+      { category: "Grammar", original: "있기 때문에이다", corrected: "있기 때문이다",
+        reason: localized(
+          "Attach 이다 to 때문 directly. In a sentence ending, drop the particle 에 from 때문에.",
+          "文末では 때문에 の助詞 에 を外し、때문 に直接 이다 を付けます。",
+          "在句末去掉 때문에 中的助词 에，把 이다 直接接在 때문 后。",
+          "Ở cuối câu, bỏ tiểu từ 에 trong 때문에 rồi gắn 이다 trực tiếp vào 때문.",
+          "Di akhir kalimat, hilangkan partikel 에 dari 때문에 dan tambahkan 이다 langsung ke 때문.") },
+      { category: "Register", original: "앞으로도 계속 올라갈 것 같다", corrected: "지속적으로 상승할 전망이다",
+        reason: localized(
+          "향후 already signals the future. Remove 앞으로도 and replace the personal guess with a forecast.",
+          "향후 があるので 앞으로도 は不要です。個人的な推測を 전망이다 で客観的に示します。",
+          "향후 已表示将来，删去重复的 앞으로도，用 전망이다 表达客观预测。",
+          "향후 đã chỉ tương lai. Bỏ 앞으로도 và dùng 전망이다 để dự báo khách quan.",
+          "향후 sudah menunjukkan masa depan. Hapus 앞으로도 dan gunakan 전망이다 untuk proyeksi objektif.") },
+    ],
+  },
+  "q53-lunch": {
+    summary: localized(
+      "The figures are accurate. Make the unit explicit and separate rising costs from the two social trends.",
+      "数値は正確です。割合を主語にし、外食費の上昇と二つの社会的変化を分けて説明しましょう。",
+      "数据准确。明确变化的是比例，并把外食成本上升与两种社会趋势分开说明。",
+      "Số liệu chính xác. Hãy nêu rõ tỷ lệ và tách chi phí ăn ngoài tăng khỏi hai xu hướng xã hội.",
+      "Angkanya akurat. Perjelas bahwa yang berubah adalah persentase dan pisahkan kenaikan biaya dari kedua tren sosial."),
+    task: localized(
+      "All six rates, food costs, solo dining, health awareness and the outlook are included.",
+      "6つの数値、食費、一人での食事、健康意識、今後の見通しを押さえています。",
+      "六项数据、餐费、独自用餐、健康意识和展望都已写到。",
+      "Có đủ sáu tỷ lệ, chi phí ăn uống, thói quen ăn một mình, ý thức sức khỏe và dự báo.",
+      "Keenam angka, biaya makan, kebiasaan makan sendiri, kesadaran kesehatan, dan proyeksi sudah tercakup."),
+    structure: localized(
+      "The decline comes before the two increases.",
+      "減少した項目の後に増加した2項目を示しています。",
+      "先写下降项，再写两项增长。",
+      "Bạn nêu mục giảm trước hai mục tăng.",
+      "Penurunan dibahas lebih dulu, disusul dua kenaikan."),
+    edits: [
+      { category: "Syntax", original: "식당에서 밥을 먹는 사람은", corrected: "식당에서 식사하는 비율은",
+        reason: localized(
+          "68% and 45% describe a share of workers. Use 비율 as the subject to match the unit.",
+          "68%と45%は職場で働く人の割合です。単位に合わせて 비율 を主語にします。",
+          "68%和45%表示职员所占比例。用 비율 作主语，让主语与单位一致。",
+          "68% và 45% là tỷ lệ người đi làm. Dùng 비율 làm chủ ngữ để khớp với đơn vị.",
+          "68% dan 45% menunjukkan persentase pekerja. Gunakan 비율 sebagai subjek agar sesuai dengan satuannya.") },
+      { category: "Syntax", structure: true, original: "문화가 퍼지면서 건강에도 관심이 많아졌기 때문이다",
+        corrected: "문화가 확산된 데다 건강 관리에 대한 관심도 커졌기 때문이다",
+        reason: localized(
+          "퍼지면서 can suggest that eating alone led to health awareness. Use 데다 to present parallel reasons.",
+          "퍼지면서 では一人での食事が健康意識を高めたように読めます。데다 で二つの要因を並べます。",
+          "퍼지면서 容易让人以为独自用餐带来了健康意识的提高。用 데다 并列两个原因。",
+          "퍼지면서 dễ khiến người đọc hiểu ăn một mình làm tăng ý thức sức khỏe. Dùng 데다 để nêu hai yếu tố song song.",
+          "퍼지면서 bisa menyiratkan bahwa makan sendiri meningkatkan kesadaran kesehatan. Gunakan 데다 untuk menyejajarkan dua faktor.") },
+      { category: "Register", original: "보내는 사람이 늘 것 같다", corrected: "보내는 사람이 늘어날 전망이다",
+        reason: localized(
+          "Use 전망이다 to report the survey forecast without adding a personal impression.",
+          "調査の見通しは、個人の感想を交えず 전망이다 で示します。",
+          "用 전망이다 陈述调查中的预测，避免加入个人猜测。",
+          "Dùng 전망이다 để trình bày dự báo của khảo sát một cách khách quan.",
+          "Gunakan 전망이다 untuk menyatakan proyeksi survei secara objektif.") },
+    ],
+  },
+  "q53-travel": {
+    summary: localized(
+      "The changes are clear. Name the group behind each percentage and highlight how food tours overtook shopping.",
+      "変化は明確です。割合の対象を示し、グルメ・カフェ巡りが買い物を上回った点を強調しましょう。",
+      "变化很清楚。说明比例对应的人群，并突出美食探店反超购物这一变化。",
+      "Bạn đã nêu rõ biến động. Hãy chỉ rõ nhóm du khách tương ứng và nhấn mạnh việc khám phá ẩm thực vượt mua sắm.",
+      "Perubahannya jelas. Sebutkan kelompok wisatawan yang dimaksud dan tekankan bahwa wisata kuliner mengungguli belanja."),
+    task: localized(
+      "All three activities, both years, social media, Korean films and dramas, and the outlook are covered.",
+      "3種類の活動、両年の数値、SNS、韓国映画・ドラマ、見通しを網羅しています。",
+      "涵盖三类活动、两年的数据、社交媒体、韩国影视作品和展望。",
+      "Đủ ba hoạt động, số liệu hai năm, mạng xã hội, phim Hàn Quốc và dự báo.",
+      "Ketiga kegiatan, data dua tahun, media sosial, film dan drama Korea, serta proyeksi sudah tercakup."),
+    structure: localized(
+      "반면 introduces the contrast with shopping.",
+      "반면 で買い物との対比を示しています。",
+      "用 반면 引出与购物的对比。",
+      "반면 giúp đối chiếu với hoạt động mua sắm.",
+      "반면 menandai perbandingan dengan belanja."),
+    edits: [
+      { category: "Syntax", original: "쇼핑을 가장 좋아하는 비율은", corrected: "쇼핑을 가장 선호하는 사람의 비율은",
+        reason: localized(
+          "Insert 사람의 so the reader knows whose preference the percentage measures.",
+          "割合が誰の好みを示すかが分かるように 사람의 を補います。",
+          "补上 사람의，明确该比例指的是偏爱购物的人。",
+          "Thêm 사람의 để làm rõ đây là tỷ lệ người thích mua sắm nhất.",
+          "Tambahkan 사람의 untuk memperjelas bahwa persentase itu mengacu pada orang yang paling menyukai belanja.") },
+      { category: "Syntax", structure: true, original: "42%로 늘었고", corrected: "42%로 늘어 쇼핑을 앞질렀으며",
+        reason: localized(
+          "Avoid repeating 늘었다. Link 42% to shopping at 34% with 앞질렀으며 to show the ranking change.",
+          "늘었다 の繰り返しを避け、앞질렀으며 で42%が買い物の34%を上回ったことを示します。",
+          "避免重复 늘었다。用 앞질렀으며 点明42%超过购物的34%，突出排名变化。",
+          "Tránh lặp 늘었다. Dùng 앞질렀으며 để cho thấy mức 42% đã vượt mức 34% của mua sắm.",
+          "Hindari pengulangan 늘었다. Pakai 앞질렀으며 untuk menunjukkan bahwa 42% melampaui angka belanja sebesar 34%.") },
+      { category: "Register", original: "여행이 더 늘 것 같다", corrected: "여행의 비중이 계속 늘어날 전망이다",
+        reason: localized(
+          "비중 specifies the share of trips. 전망이다 presents the trend as a forecast.",
+          "비중 で旅行の割合を明示し、전망이다 で今後の傾向を客観的に述べます。",
+          "비중 明确指旅行占比，전망이다 用来客观预测趋势。",
+          "비중 chỉ rõ tỷ trọng các chuyến đi. 전망이다 diễn đạt xu hướng dưới dạng dự báo.",
+          "비중 memperjelas proporsi perjalanan. 전망이다 menyatakan tren sebagai proyeksi.") },
+    ],
+  },
+} as const;
+
+// GradeResultsSection.WRITING_LEVEL_CUTOFFS starts at Level 3.
+function writingLevel(total: number) {
+  const bands = [12, 16, 21, 26].filter(cutoff => total >= cutoff).length;
+  return bands ? "Level " + (bands + 2) : "Below Level 3";
+}
+
+function sampleGrade(question: WritingSet, lang: FeedbackLanguage): Omit<GradeResult, "gradedAt"> {
+  const report = sampleReports[question.id as keyof typeof sampleReports];
+  const met = "✓ " + sampleMet[lang];
+  const figures = question.groundTruth.figures
+    .map(p => [p.category, p.year, p.value + "%"].filter(Boolean).join(" ")).join(", ");
+  const task = met + question.source + " · " + figures + " · " + report.task[lang];
+  const structure = { score: 7, feedback: met + report.structure[lang] };
+  const language = { score: 16, feedback: met + sampleSpelling[lang] };
+  const corrections = report.edits.map((edit, index) => {
+    const category = sampleCategories[edit.category][lang];
+    const structural = "structure" in edit && edit.structure;
+    const domain = structural ? structure : language;
+    const points = structural ? 1 : 2;
+    domain.score -= points;
+    domain.feedback += ` | ✗ ${category} “${edit.original}” (-${points} pt)`;
+    return { id: `corr-${index}`, category, original: edit.original, corrected: edit.corrected,
+      explanation: edit.reason[lang] };
+  });
+  const totalScore = 7 + structure.score + language.score;
+  return {
+    totalScore, maxScore: 30, estimatedLevel: writingLevel(totalScore),
+    summary: report.summary[lang],
+    criteria: {
+      taskCompletion: criterion({ score: 7, feedback: task }, "task_completion", english.task, "과제 수행", 7),
+      structure: criterion(structure, "structure", english.structure, "글의 구성", 7),
+      naturalnessGrammar: criterion(language, "naturalness_grammar", english.language, "언어 사용", 16),
+    },
+    corrections,
+    modelAnswer: { text: question.modelAnswer, charCount: question.modelAnswer.length },
+    charCountAtSubmission: question.sampleEssay.trim().length,
+  };
+}
+
+// Build the 15 immutable response templates once per worker, outside the live-grade LRU.
+const sampleGrades = new Map(WRITING_QUESTIONS.filter(q => Object.hasOwn(sampleReports, q.id)).map(q => [
+  q.id, {
+    en: sampleGrade(q, "en"), ja: sampleGrade(q, "ja"), zh: sampleGrade(q, "zh"),
+    vi: sampleGrade(q, "vi"), id: sampleGrade(q, "id"),
+  },
+]));
