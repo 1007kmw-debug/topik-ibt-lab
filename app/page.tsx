@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 import { ExamCountdownBar } from "@/components/ExamCountdownBar";
 
 const WAVEFORM_BARS = [
@@ -475,7 +476,7 @@ export default function HomePage() {
         <section
           id="exam-rooms"
           aria-labelledby="section-exam-rooms"
-          className="mx-auto w-full max-w-[1080px] px-5 pb-16 sm:px-8 sm:pb-24"
+          className="mx-auto w-full max-w-[1080px] px-5 pb-14 sm:px-8 sm:pb-20"
         >
           <div className="border-t border-[#E4E2DC] pt-14 sm:pt-20">
             <div className="mb-8 sm:mb-10">
@@ -658,6 +659,37 @@ export default function HomePage() {
               </div>
             </Link>
           </div>
+          </div>
+        </section>
+
+        {/* Section 04: Early-Bird Pass Waitlist */}
+        <section
+          id="early-bird"
+          aria-labelledby="section-early-bird"
+          className="mx-auto w-full max-w-[1080px] px-5 pb-16 sm:px-8 sm:pb-24"
+        >
+          <div className="border-t border-[#E4E2DC] pt-14 sm:pt-20">
+            <div className="mb-8 sm:mb-10">
+              <p className="font-mono text-[11.5px] font-semibold tracking-[0.14em] text-[#575550] uppercase">
+                04 · EARLY-BIRD ACCESS
+              </p>
+              <h2
+                id="section-early-bird"
+                className="mt-3 font-display text-[32px] leading-[1.1] font-normal tracking-[-0.025em] text-[#141413] sm:text-[42px] lg:text-[48px]"
+              >
+                Lock in the full 2027 exam pack.
+              </h2>
+              <p className="mt-3.5 max-w-[620px] text-[15px] leading-[1.65] text-[#575550] sm:text-[16px]">
+                Practice the 6 free sets today, or reserve the 2027 launch pass
+                for full Q54 essays and Speaking Tasks 1–6.
+              </p>
+            </div>
+
+            <EarlyBirdCard
+              idPrefix="landing-early-bird"
+              source="landing"
+              showDisclaimer={false}
+            />
           </div>
         </section>
       </main>

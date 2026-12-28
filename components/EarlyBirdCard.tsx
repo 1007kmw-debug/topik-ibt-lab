@@ -18,9 +18,15 @@ const PASS_HIGHLIGHTS = [
 
 interface EarlyBirdCardProps {
   idPrefix?: string;
+  source?: string;
+  showDisclaimer?: boolean;
 }
 
-export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
+export function EarlyBirdCard({
+  idPrefix = "early-bird",
+  source,
+  showDisclaimer = true,
+}: EarlyBirdCardProps) {
   const [email, setEmail] = useState("");
   const [selectedInterest, setSelectedInterest] = useState<string | null>(null);
   const [emailError, setEmailError] = useState("");
@@ -43,6 +49,7 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
         email: trimmed,
         notifySpeaking: true,
         sourceMode: idPrefix.startsWith("speaking-") ? "speaking" : "writing",
+        ...(source ? { source } : {}),
         ...(selectedInterest ? { interest: selectedInterest } : {}),
       });
       setSubmittedEmail(trimmed);
@@ -192,6 +199,36 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
                   </div>
                 </div>
 
+                {/* Tutor Cost Comparison */}
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-white/10 pt-3.5 text-[11.5px] leading-[1.5] text-[#A8A49C] sm:text-[12px]">
+                  <span className="inline-flex flex-wrap items-baseline gap-x-1">
+                    <span>1:1 TOPIK tutor (1 hr):</span>
+                    <span className="font-mono whitespace-nowrap text-[#D6D3CB] tabular-nums">
+                      $35–$50
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="hidden text-white/25 sm:inline lg:hidden"
+                  >
+                    ·
+                  </span>
+                  <span className="inline-flex flex-wrap items-baseline gap-x-1 text-[#E4E2DC]">
+                    <span className="whitespace-nowrap">
+                      <span className="font-brand font-bold tracking-[-0.02em] text-[#E8C58E]">
+                        MARU.
+                      </span>{" "}
+                      Early-Bird Pass:
+                    </span>
+                    <span className="whitespace-nowrap">
+                      <span className="font-mono font-semibold text-[#F5F3EE] tabular-nums">
+                        $29
+                      </span>{" "}
+                      one-time (90 days)
+                    </span>
+                  </span>
+                </div>
+
                 {/* Email Input + Ivory CTA */}
                 <div>
                   <label
@@ -247,9 +284,11 @@ export function EarlyBirdCard({ idPrefix = "early-bird" }: EarlyBirdCardProps) {
       </div>
 
       {/* Disclaimer */}
-      <p className="pb-6 text-center text-[12px] text-[#575550]">
-        AI-estimated score for practice only. Not affiliated with NIIED.
-      </p>
+      {showDisclaimer && (
+        <p className="pb-6 text-center text-[12px] text-[#575550]">
+          AI-estimated score for practice only. Not affiliated with NIIED.
+        </p>
+      )}
     </div>
   );
 }
