@@ -10,9 +10,11 @@ import {
   Award,
   BookOpen,
   Loader2,
+  Lock,
 } from "lucide-react";
 import type { GradeResult, GradeCriterion } from "@/types/grade";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
+import { ExamGoalBanner } from "@/components/ExamGoalBanner";
 import {
   resolveWritingModelAnswer,
   type ModelAnswerBreakdown,
@@ -37,6 +39,16 @@ const WRITING_LEVEL_CUTOFFS = [
   { level: "Level 5", cutoff: 21 },
   { level: "Level 6", cutoff: 26 },
 ] as const;
+
+const BLURRED_REWRITE_DUMMY_TEXT =
+  "이러한 변화는 크게 두 가지 요인에 기인한 것으로 분석된다. 첫째, 생활 환경의 변화와 이용 편의성 증대가 관련 수요를 크게 끌어올렸기 때문이다. 둘째, 합리적인 비용 구조와 접근성 개선으로 참여층이 지속적으로 확대된 데 따른 결과이다. 향후 기술 발전과 맞춤형 서비스 도입이 이어지면서 이러한 증가 추세는 꾸준히 지속될 전망이다.";
+
+function getFirstSentence(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  const match = trimmed.match(/^.+?[.!?。](?=\s|$)/);
+  return match ? match[0].trim() : trimmed;
+}
 
 function getWritingLevelProgress(score: number) {
   let prevCutoff = 0;
@@ -232,6 +244,17 @@ export function GradeResultsSection({
     result.modelAnswer.text,
     referenceModelAnswer
   );
+  const firstCorrectionText = result.corrections[0]?.corrected?.trim() ?? "";
+  const previewFirstSentence =
+    firstCorrectionText.length >= 18
+      ? getFirstSentence(firstCorrectionText)
+      : getFirstSentence(resolvedModelAnswer.text);
+
+  const scrollToEarlyBird = () => {
+    document
+      .getElementById("writing-early-bird-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const handleCopyModel = async () => {
     try {
@@ -580,8 +603,77 @@ export function GradeResultsSection({
       </div>
       </div>
 
-      {/* 4. Dark Ink Early-Bird Card (#141413) + Disclaimer */}
-      <EarlyBirdCard idPrefix="writing-early-bird" />
+      {/* 4. 1:1 Level 6 Rewrite Teaser Card */}
+      <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
+        <div className="h-1 w-full bg-gradient-to-r from-[#D9A760]/70 via-[#E8C58E] to-[#D9A760]/40" />
+        <div className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#D9A760]/35 bg-[#FAF4E8] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.1em] text-[#805C22] uppercase">
+                  <Lock className="h-2.5 w-2.5 shrink-0" strokeWidth={2.25} />
+                  Early-Bird Pass
+                </span>
+                <h3 className="text-[15.5px] font-bold tracking-[-0.015em] text-[#141413] sm:text-[16px]">
+                  1:1 Level 6 Rewrite of YOUR Essay
+                </h3>
+              </div>
+              <p className="mt-1 text-[12.5px] text-[#575550]">
+                Sentence-by-sentence upgrade preserving your structure and
+                arguments
+              </p>
+            </div>
+          </div>
+
+          {/* Unblurred Sentence 1 Preview */}
+          <div className="mt-3.5 rounded-lg border border-[#E4E2DC] bg-[#FAF9F5] px-4 py-3">
+            <p className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#805C22] uppercase">
+              Preview · Sentence 1
+            </p>
+            <p className="font-kr mt-1.5 text-[14.5px] leading-[1.85] text-[#141413]">
+              {previewFirstSentence}
+            </p>
+          </div>
+
+          {/* Blurred Continuation + Unlock Overlay */}
+          <div className="relative mt-3 min-h-[156px] overflow-hidden rounded-lg border border-[#E4E2DC]/80 bg-[#FAF9F5] p-4 sm:min-h-[136px]">
+            <p
+              aria-hidden="true"
+              className="font-kr pointer-events-none text-[14px] leading-[1.85] text-[#575550] blur-sm select-none"
+            >
+              {BLURRED_REWRITE_DUMMY_TEXT}
+            </p>
+
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-gradient-to-b from-[#FAF9F5]/35 via-[#FAF9F5]/80 to-[#FAF9F5]/95 p-4 text-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2C2A26] bg-[#141413] px-2.5 py-0.5 text-[11px] font-medium text-[#E8C58E]">
+                <Lock className="h-3 w-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                Remaining paragraphs locked
+              </span>
+              <button
+                type="button"
+                onClick={scrollToEarlyBird}
+                className="group inline-flex min-h-10 max-w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#141413] px-4 py-2 text-center text-[12.5px] leading-snug font-semibold text-[#F5F3EE] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:px-5 sm:text-[13px] sm:whitespace-nowrap"
+              >
+                <span>Unlock Full 1:1 Rewrite with Early-Bird Pass</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-block shrink-0 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                >
+                  →
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Score Gap + Official 2027 D-Day Goal Banner */}
+      <ExamGoalBanner mode="writing" totalScore={result.totalScore} />
+
+      {/* 6. Dark Ink Early-Bird Card (#141413) + Disclaimer */}
+      <div id="writing-early-bird-section" className="scroll-mt-24">
+        <EarlyBirdCard idPrefix="writing-early-bird" />
+      </div>
     </section>
   );
 }

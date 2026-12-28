@@ -10,6 +10,7 @@ import {
   Clock,
   Headphones,
   Loader2,
+  Lock,
   Mic,
   Pause,
   Play,
@@ -26,6 +27,8 @@ import {
 import type { FeedbackLanguage } from "@/components/ExamHeader";
 import { ScratchpadAccordion } from "@/components/ScratchpadAccordion";
 import { SpeakingResultsSection } from "@/components/SpeakingResultsSection";
+import { EarlyBirdCard } from "@/components/EarlyBirdCard";
+import { LockedPreviewOverlay } from "@/components/LockedPreviewOverlay";
 
 interface SpeakingSimulatorProps {
   activeMobileTab: "question" | "answer";
@@ -45,6 +48,8 @@ const SPEAKING_SET_LABELS: Record<string, string> = {
   "task6-remote": "Set 2 · Remote Work",
   "task6-early-edu": "Set 3 · Early Language",
 };
+
+const LOCKED_SPEAKING_IDS = new Set(["task6-early-edu"]);
 
 const SPEAKING_LOADING_STEPS = [
   "Listening to Korean audio...",
@@ -117,9 +122,12 @@ export function SpeakingSimulator({
   const [selectedQuestionId, setSelectedQuestionId] = useState(
     SPEAKING_QUESTIONS[0].id
   );
+  const [lockedTeaser, setLockedTeaser] = useState<"tasks-1-5" | null>(null);
   const question =
     SPEAKING_QUESTIONS.find((q) => q.id === selectedQuestionId) ??
     SPEAKING_QUESTIONS[0];
+  const isLocked =
+    LOCKED_SPEAKING_IDS.has(question.id) || lockedTeaser !== null;
 
   // Stage timer (Prep 70s -> Speak 80s)
   const [stage, setStage] = useState<Stage>("prep");
@@ -332,9 +340,17 @@ export function SpeakingSimulator({
   }, [clearRecordInterval, setExamSimState, stopMediaTracks]);
 
   const handleLoadSample = useCallback(() => {
+    const targetQuestion = isLocked ? SPEAKING_QUESTIONS[0] : question;
     speakingRequestIdRef.current += 1;
     invalidateRecording();
     gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
+    setLockedTeaser(null);
+    if (isLocked) {
+      setSelectedQuestionId(targetQuestion.id);
+      setStage("prep");
+      stageSecondsRef.current = targetQuestion.prepSeconds;
+      setStageSecondsLeft(targetQuestion.prepSeconds);
+    }
     setIsGrading(false);
     setIsRetranslating(false);
     setRetranslateError(null);
@@ -349,7 +365,7 @@ export function SpeakingSimulator({
     }
     setMicError(null);
     setPreviousScore(null);
-    setResult(getLocalizedSpeakingDemo(question, feedbackLanguage));
+    setResult(getLocalizedSpeakingDemo(targetQuestion, feedbackLanguage));
     window.requestAnimationFrame(() => {
       document.getElementById("speaking-results")?.scrollIntoView({ behavior: "smooth" });
     });
@@ -359,10 +375,11 @@ export function SpeakingSimulator({
     const url = URL.createObjectURL(wavBlob);
     updateAudioUrl(url);
     setUsedSampleAudio(true);
-    setRecordedSeconds(question.sampleDurationSeconds);
-    recordedSecondsRef.current = question.sampleDurationSeconds;
+    setRecordedSeconds(targetQuestion.sampleDurationSeconds);
+    recordedSecondsRef.current = targetQuestion.sampleDurationSeconds;
   }, [
     feedbackLanguage,
+    isLocked,
     isRecording,
     invalidateRecording,
     setExamSimState,
@@ -373,7 +390,7 @@ export function SpeakingSimulator({
   ]);
 
   const handleSelectQuestion = (nextId: string) => {
-    if (nextId === selectedQuestionId) return;
+    if (nextId === selectedQuestionId && lockedTeaser === null) return;
     const nextQuestion =
       SPEAKING_QUESTIONS.find((q) => q.id === nextId) ?? SPEAKING_QUESTIONS[0];
     speakingRequestIdRef.current += 1;
@@ -385,6 +402,7 @@ export function SpeakingSimulator({
     } else {
       stopMediaTracks();
     }
+    setLockedTeaser(null);
     setExamSimState(false);
     setStageRunning(false);
     setStage("prep");
@@ -408,6 +426,49 @@ export function SpeakingSimulator({
     setSelectedQuestionId(nextQuestion.id);
   };
 
+  const handleSelectTasksTeaser = () => {
+    const previewQuestion =
+      SPEAKING_QUESTIONS.find((q) => q.id === "task6-early-edu") ??
+      SPEAKING_QUESTIONS[SPEAKING_QUESTIONS.length - 1];
+    speakingRequestIdRef.current += 1;
+    invalidateRecording();
+    gradingTimersRef.current.forEach((id) => window.clearTimeout(id));
+    gradingTimersRef.current = [];
+    if (isRecording) {
+      stopRecording();
+    } else {
+      stopMediaTracks();
+    }
+    setExamSimState(false);
+    setStageRunning(false);
+    setStage("prep");
+    stageSecondsRef.current = previewQuestion.prepSeconds;
+    setStageSecondsLeft(previewQuestion.prepSeconds);
+    setIsGrading(false);
+    setIsRetranslating(false);
+    setRetranslateError(null);
+    updateAudioUrl(null);
+    setUsedSampleAudio(false);
+    setRecordedSeconds(0);
+    recordedSecondsRef.current = 0;
+    setResult(null);
+    setPreviousScore(null);
+    setMicError(null);
+    setNotes("");
+    lastGradedAudioRef.current = null;
+    lastGradedLanguageRef.current = null;
+    gradedResultsByLangRef.current.clear();
+    lastSampleLanguageRef.current = null;
+    setSelectedQuestionId(previewQuestion.id);
+    setLockedTeaser("tasks-1-5");
+  };
+
+  const scrollToSpeakingEarlyBird = () => {
+    document
+      .getElementById("speaking-early-bird-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   // Listen to header "Try Sample Speaking" trigger
   useEffect(() => {
     if (
@@ -423,7 +484,7 @@ export function SpeakingSimulator({
   }, [sampleTriggerCount, handleLoadSample]);
 
   const handleStartRecording = async () => {
-    if (isGrading || isRecording) return;
+    if (isLocked || isGrading || isRecording) return;
     setMicError(null);
     setRetranslateError(null);
     gradedResultsByLangRef.current.clear();
@@ -522,7 +583,7 @@ export function SpeakingSimulator({
   });
 
   const handleStartExamSimulation = () => {
-    if (isGrading || isRecording) return;
+    if (isLocked || isGrading || isRecording) return;
     unlockAudioContext();
     invalidateRecording();
     updateAudioUrl(null);
@@ -594,9 +655,9 @@ export function SpeakingSimulator({
     setStageRunning(true);
   };
 
-  const submitDisabled = !audioUrl || isRecording || isGrading || isRetranslating || guard.coolingDown;
+  const submitDisabled = isLocked || !audioUrl || isRecording || isGrading || isRetranslating || guard.coolingDown;
   const handleGradeSpeaking = async () => {
-    if (submitDisabled) return;
+    if (isLocked || submitDisabled) return;
     if (usedSampleAudio) {
       if (!guard.begin()) return;
       guard.finish();
@@ -804,8 +865,73 @@ export function SpeakingSimulator({
 
   return (
     <div className="space-y-6">
-      {/* 50:50 Desktop Split */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
+      {/* Unblurred Speaking Set Selector Bar + Tasks 1–5 Teaser Chip */}
+      <div
+        role="tablist"
+        aria-label="Speaking practice sets"
+        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E4E2DC] bg-white px-3.5 py-2.5 sm:px-4"
+      >
+        {SPEAKING_QUESTIONS.map((item, idx) => {
+          const locked = LOCKED_SPEAKING_IDS.has(item.id);
+          const active = item.id === selectedQuestionId && lockedTeaser === null;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => handleSelectQuestion(item.id)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+                active
+                  ? "bg-[#141413] text-white shadow-xs"
+                  : "border border-[#E4E2DC] bg-white text-[#575550] hover:border-[#141413]/35 hover:text-[#141413]"
+              }`}
+            >
+              {locked && (
+                <Lock
+                  aria-hidden="true"
+                  className={`h-3 w-3 shrink-0 ${
+                    active ? "text-[#E8C58E]" : "text-[#8C8982]"
+                  }`}
+                  strokeWidth={2.2}
+                />
+              )}
+              <span>{SPEAKING_SET_LABELS[item.id] ?? `Set ${idx + 1}`}</span>
+            </button>
+          );
+        })}
+
+        <span
+          aria-hidden="true"
+          className="hidden h-4 w-px bg-[#E4E2DC] sm:mx-0.5 sm:block"
+        />
+
+        <button
+          type="button"
+          aria-pressed={lockedTeaser === "tasks-1-5"}
+          onClick={handleSelectTasksTeaser}
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
+            lockedTeaser === "tasks-1-5"
+              ? "border-[#141413] bg-[#141413] text-[#E8C58E] shadow-xs"
+              : "border-[#D9A760]/45 bg-[#FAF4E8] text-[#805C22] hover:border-[#B48A45] hover:bg-[#F5EBD6]"
+          }`}
+        >
+          <Lock aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.2} />
+          <span>Tasks 1–5 Full Mock</span>
+        </button>
+      </div>
+
+      {/* 50:50 Desktop Split (blurred when locked) */}
+      <div className="relative">
+      <div
+        aria-hidden={isLocked || undefined}
+        inert={isLocked || undefined}
+        className={`grid grid-cols-1 items-start gap-5 transition-[filter] duration-200 lg:grid-cols-2 lg:gap-6 ${
+          isLocked
+            ? "pointer-events-none min-h-[360px] blur-sm select-none"
+            : ""
+        }`}
+      >
         {/* LEFT PANEL: Task 6 Prompt + 2-Stage Timer + Scratchpad */}
         <section
           aria-label="Speaking question prompt"
@@ -816,33 +942,6 @@ export function SpeakingSimulator({
           }
         >
           <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
-            {/* Compact 3-Set Selector Tabs */}
-            <div
-              role="tablist"
-              aria-label="Speaking practice sets"
-              className="flex flex-wrap items-center gap-1.5 border-b border-[#E4E2DC] bg-[#F5F3EE]/70 px-3.5 py-2.5 sm:px-5"
-            >
-              {SPEAKING_QUESTIONS.map((item, idx) => {
-                const active = item.id === selectedQuestionId;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => handleSelectQuestion(item.id)}
-                    className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] ${
-                      active
-                        ? "bg-[#141413] text-white shadow-xs"
-                        : "border border-[#E4E2DC] bg-white text-[#575550] hover:border-[#141413]/35 hover:text-[#141413]"
-                    }`}
-                  >
-                    {SPEAKING_SET_LABELS[item.id] ?? `Set ${idx + 1}`}
-                  </button>
-                );
-              })}
-            </div>
-
             {/* Metadata Header */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
@@ -1428,8 +1527,26 @@ export function SpeakingSimulator({
         </div>
       </div>
 
+      {isLocked && (
+        <LockedPreviewOverlay
+          badgeLabel={
+            lockedTeaser === "tasks-1-5"
+              ? "TASKS 1–5 FULL MOCK"
+              : "SET 3 PREVIEW"
+          }
+          title={
+            lockedTeaser === "tasks-1-5"
+              ? "Complete Tasks 1–6 Mock"
+              : "Set 3 · Early Language"
+          }
+          onReserveClick={scrollToSpeakingEarlyBird}
+          onBackToFree={() => handleSelectQuestion(SPEAKING_QUESTIONS[0].id)}
+        />
+      )}
+      </div>
+
       {/* Results Section */}
-      {result ? (
+      {result && !isLocked ? (
         <SpeakingResultsSection
           result={result}
           previousScore={previousScore}
@@ -1439,6 +1556,13 @@ export function SpeakingSimulator({
           modelAnswerBreakdown={question.modelAnswerBreakdown}
           referenceModelAnswer={question.modelAnswer}
         />
+      ) : isLocked ? (
+        <div id="speaking-early-bird-section" className="mt-8 scroll-mt-24">
+          <EarlyBirdCard
+            idPrefix="speaking-early-bird"
+            source="practice-speaking-locked"
+          />
+        </div>
       ) : (
         <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
           AI-estimated score for practice only. Not affiliated with NIIED.

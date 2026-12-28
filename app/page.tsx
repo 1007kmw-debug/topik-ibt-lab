@@ -184,7 +184,7 @@ export default function HomePage() {
           </div>
 
           <p className="mt-4 text-xs tracking-wide text-white/75 sm:mt-5 sm:text-sm">
-            6 Free Practice Sets{" "}
+            4 Free Practice Sets{" "}
             <span aria-hidden="true" className="mx-0.5 text-amber-300/80">
               ·
             </span>{" "}
@@ -680,7 +680,7 @@ export default function HomePage() {
                 Lock in the full 2027 exam pack.
               </h2>
               <p className="mt-3.5 max-w-[620px] text-[15px] leading-[1.65] text-[#575550] sm:text-[16px]">
-                Practice the 6 free sets today, or reserve the 2027 launch pass
+                Practice the 4 free sets today, or reserve the 2027 launch pass
                 for full Q54 essays and Speaking Tasks 1–6.
               </p>
             </div>
