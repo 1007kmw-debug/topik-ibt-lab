@@ -917,7 +917,7 @@ export function SpeakingSimulator({
           }`}
         >
           <Lock aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.2} />
-          <span>Tasks 1–5 Full Mock</span>
+          <span>Tasks 1–6 Full Mock</span>
         </button>
       </div>
 
@@ -1531,7 +1531,7 @@ export function SpeakingSimulator({
         <LockedPreviewOverlay
           badgeLabel={
             lockedTeaser === "tasks-1-5"
-              ? "TASKS 1–5 FULL MOCK"
+              ? "TASKS 1–6 FULL MOCK"
               : "SET 3 PREVIEW"
           }
           title={
