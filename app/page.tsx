@@ -128,7 +128,7 @@ export default function HomePage() {
                 strokeWidth="0.85"
               />
             </svg>
-            <span>TOPIK Speaking · IBT Writing Q53 · Free AI Rubric</span>
+            <span>TOPIK Speaking · IBT Writing · Free AI Rubric</span>
           </div>
 
           <h1 className="font-display text-[36px] leading-[1.03] font-normal tracking-[-0.03em] text-[#F5F3EE]/90 sm:text-[60px] md:text-[74px] lg:text-[88px]">
