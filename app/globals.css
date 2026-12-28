@@ -153,16 +153,149 @@ body {
   animation: ebStarPulse 7.8s ease-in-out 2.1s infinite;
 }
 
+.eb-sky-mask {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+}
+
+@keyframes ebFireworkTrail {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.78;
+  }
+  12% {
+    stroke-dashoffset: -102;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: -102;
+    opacity: 0;
+  }
+}
+
+.animate-eb-fw-trail {
+  stroke-dasharray: 34 140;
+  stroke-dashoffset: 34;
+  opacity: 0;
+  animation: ebFireworkTrail var(--eb-fw-dur, 5.8s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--eb-fw-delay, 0s) infinite;
+}
+
+@keyframes ebFireworkCore {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  13% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+  24% {
+    opacity: 0.48;
+    transform: scale(0.95);
+  }
+  36%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.animate-eb-fw-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ebFireworkCore var(--eb-fw-dur, 5.8s) ease-out var(--eb-fw-delay, 0s) infinite;
+}
+
+@keyframes ebFireworkRay {
+  0%,
+  10% {
+    stroke-dashoffset: 38;
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.95;
+  }
+  34% {
+    opacity: 0.68;
+  }
+  52%,
+  100% {
+    stroke-dashoffset: -104;
+    opacity: 0;
+  }
+}
+
+.animate-eb-fw-ray {
+  stroke-dasharray: 38 140;
+  stroke-dashoffset: 38;
+  opacity: 0;
+  animation: ebFireworkRay var(--eb-fw-dur, 5.8s) cubic-bezier(0.16, 1, 0.3, 1) var(--eb-fw-delay, 0s) infinite;
+}
+
+@keyframes ebFireworkSparks {
+  0%,
+  19% {
+    opacity: 0;
+    transform: translateY(0) scale(0.75);
+  }
+  26% {
+    opacity: 0.92;
+    transform: translateY(0) scale(1);
+  }
+  42% {
+    opacity: 0.45;
+    transform: translateY(3px) scale(0.92);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.65);
+  }
+}
+
+.animate-eb-fw-sparks {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ebFireworkSparks var(--eb-fw-dur, 5.8s) ease-out var(--eb-fw-delay, 0s) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-eb-twinkle,
   .animate-eb-glow,
   .animate-eb-star,
-  .animate-eb-star-delayed {
+  .animate-eb-star-delayed,
+  .animate-eb-fw-trail,
+  .animate-eb-fw-core,
+  .animate-eb-fw-ray,
+  .animate-eb-fw-sparks {
     animation: none;
   }
 
-  .animate-eb-sheen {
+  .animate-eb-sheen,
+  .animate-eb-fw-trail {
     animation: none;
     opacity: 0;
+  }
+
+  .animate-eb-fw-ray {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: 0.34;
+  }
+
+  .animate-eb-fw-core {
+    opacity: 0.35;
+    transform: none;
+  }
+
+  .animate-eb-fw-sparks {
+    opacity: 0.45;
+    transform: none;
   }
 }

@@ -16,6 +16,173 @@ const PASS_HIGHLIGHTS = [
   "1:1 Level 6 rewrite & 5-language rubric feedback",
 ] as const;
 
+interface FireworkRay {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  width: number;
+}
+
+interface FireworkBurst {
+  id: string;
+  cx: number;
+  cy: number;
+  coreRadius: number;
+  duration: string;
+  delay: string;
+  trail?: { x: number; y1: number; y2: number };
+  rays: FireworkRay[];
+  sparks: { x: number; y: number; r: number }[];
+}
+
+// Precomputed coordinates avoid runtime trig and prevent hydration mismatches.
+const FIREWORK_BURSTS: readonly FireworkBurst[] = [
+  {
+    id: "hero",
+    cx: 345,
+    cy: 58,
+    coreRadius: 3.2,
+    duration: "5.4s",
+    delay: "0.2s",
+    trail: { x: 345, y1: 128, y2: 58 },
+    rays: [
+      { x1: 352, y1: 58, x2: 391, y2: 58, color: "#E8C58E", width: 1.3 },
+      { x1: 349, y1: 64, x2: 368, y2: 98, color: "#E8C58E", width: 1.3 },
+      { x1: 342, y1: 64, x2: 322, y2: 98, color: "#E8C58E", width: 1.3 },
+      { x1: 338, y1: 58, x2: 299, y2: 58, color: "#E8C58E", width: 1.3 },
+      { x1: 342, y1: 52, x2: 322, y2: 18, color: "#E8C58E", width: 1.3 },
+      { x1: 349, y1: 52, x2: 368, y2: 18, color: "#E8C58E", width: 1.3 },
+      { x1: 350, y1: 61, x2: 373, y2: 74, color: "#FFF3D1", width: 1.0 },
+      { x1: 345, y1: 64, x2: 345, y2: 90, color: "#FFF3D1", width: 1.0 },
+      { x1: 340, y1: 61, x2: 317, y2: 74, color: "#FFF3D1", width: 1.0 },
+      { x1: 340, y1: 55, x2: 317, y2: 42, color: "#FFF3D1", width: 1.0 },
+      { x1: 345, y1: 52, x2: 345, y2: 26, color: "#FFF3D1", width: 1.0 },
+      { x1: 350, y1: 55, x2: 373, y2: 42, color: "#FFF3D1", width: 1.0 },
+    ],
+    sparks: [
+      { x: 396, y: 58, r: 1.5 },
+      { x: 371, y: 102, r: 1.5 },
+      { x: 320, y: 102, r: 1.5 },
+      { x: 294, y: 58, r: 1.5 },
+      { x: 320, y: 14, r: 1.4 },
+      { x: 371, y: 14, r: 1.4 },
+    ],
+  },
+  {
+    id: "left",
+    cx: 116,
+    cy: 44,
+    coreRadius: 2.4,
+    duration: "6.0s",
+    delay: "2.5s",
+    rays: [
+      { x1: 122, y1: 44, x2: 150, y2: 44, color: "#E6C98B", width: 1.15 },
+      { x1: 118, y1: 50, x2: 127, y2: 76, color: "#E6C98B", width: 1.15 },
+      { x1: 111, y1: 48, x2: 88, y2: 64, color: "#E6C98B", width: 1.15 },
+      { x1: 111, y1: 40, x2: 88, y2: 24, color: "#E6C98B", width: 1.15 },
+      { x1: 118, y1: 38, x2: 127, y2: 12, color: "#E6C98B", width: 1.15 },
+      { x1: 120, y1: 47, x2: 134, y2: 57, color: "#D9A760", width: 0.95 },
+      { x1: 114, y1: 49, x2: 109, y2: 65, color: "#D9A760", width: 0.95 },
+      { x1: 111, y1: 44, x2: 94, y2: 44, color: "#D9A760", width: 0.95 },
+      { x1: 114, y1: 39, x2: 109, y2: 23, color: "#D9A760", width: 0.95 },
+      { x1: 120, y1: 41, x2: 134, y2: 31, color: "#D9A760", width: 0.95 },
+    ],
+    sparks: [
+      { x: 154, y: 44, r: 1.3 },
+      { x: 128, y: 80, r: 1.3 },
+      { x: 85, y: 66, r: 1.3 },
+      { x: 85, y: 22, r: 1.3 },
+      { x: 128, y: 8, r: 1.2 },
+    ],
+  },
+  {
+    id: "bridge",
+    cx: 528,
+    cy: 46,
+    coreRadius: 2.8,
+    duration: "5.8s",
+    delay: "3.7s",
+    trail: { x: 528, y1: 108, y2: 46 },
+    rays: [
+      { x1: 534, y1: 46, x2: 566, y2: 46, color: "#E8C58E", width: 1.2 },
+      { x1: 531, y1: 51, x2: 547, y2: 79, color: "#E8C58E", width: 1.2 },
+      { x1: 525, y1: 51, x2: 509, y2: 79, color: "#E8C58E", width: 1.2 },
+      { x1: 522, y1: 46, x2: 490, y2: 46, color: "#E8C58E", width: 1.2 },
+      { x1: 525, y1: 41, x2: 509, y2: 13, color: "#E8C58E", width: 1.2 },
+      { x1: 531, y1: 41, x2: 547, y2: 13, color: "#E8C58E", width: 1.2 },
+      { x1: 532, y1: 49, x2: 550, y2: 59, color: "#FFF3D1", width: 0.95 },
+      { x1: 528, y1: 51, x2: 528, y2: 71, color: "#FFF3D1", width: 0.95 },
+      { x1: 524, y1: 49, x2: 506, y2: 59, color: "#FFF3D1", width: 0.95 },
+      { x1: 524, y1: 44, x2: 506, y2: 34, color: "#FFF3D1", width: 0.95 },
+      { x1: 528, y1: 41, x2: 528, y2: 21, color: "#FFF3D1", width: 0.95 },
+      { x1: 532, y1: 44, x2: 550, y2: 34, color: "#FFF3D1", width: 0.95 },
+    ],
+    sparks: [
+      { x: 571, y: 46, r: 1.4 },
+      { x: 550, y: 83, r: 1.4 },
+      { x: 507, y: 83, r: 1.4 },
+      { x: 485, y: 46, r: 1.4 },
+      { x: 507, y: 9, r: 1.3 },
+      { x: 550, y: 9, r: 1.3 },
+    ],
+  },
+  {
+    id: "right",
+    cx: 862,
+    cy: 54,
+    coreRadius: 3.0,
+    duration: "6.4s",
+    delay: "1.4s",
+    rays: [
+      { x1: 869, y1: 54, x2: 904, y2: 54, color: "#E6C98B", width: 1.25 },
+      { x1: 866, y1: 60, x2: 883, y2: 90, color: "#E6C98B", width: 1.25 },
+      { x1: 859, y1: 60, x2: 841, y2: 90, color: "#E6C98B", width: 1.25 },
+      { x1: 855, y1: 54, x2: 820, y2: 54, color: "#E6C98B", width: 1.25 },
+      { x1: 859, y1: 48, x2: 841, y2: 18, color: "#E6C98B", width: 1.25 },
+      { x1: 866, y1: 48, x2: 883, y2: 18, color: "#E6C98B", width: 1.25 },
+      { x1: 867, y1: 57, x2: 886, y2: 68, color: "#F5E6CC", width: 1.0 },
+      { x1: 862, y1: 60, x2: 862, y2: 82, color: "#F5E6CC", width: 1.0 },
+      { x1: 857, y1: 57, x2: 838, y2: 68, color: "#F5E6CC", width: 1.0 },
+      { x1: 857, y1: 51, x2: 838, y2: 40, color: "#F5E6CC", width: 1.0 },
+      { x1: 862, y1: 48, x2: 862, y2: 26, color: "#F5E6CC", width: 1.0 },
+      { x1: 867, y1: 51, x2: 886, y2: 40, color: "#F5E6CC", width: 1.0 },
+    ],
+    sparks: [
+      { x: 909, y: 54, r: 1.5 },
+      { x: 886, y: 95, r: 1.5 },
+      { x: 839, y: 95, r: 1.5 },
+      { x: 815, y: 54, r: 1.5 },
+      { x: 839, y: 13, r: 1.4 },
+      { x: 886, y: 13, r: 1.4 },
+    ],
+  },
+];
+
+const SKY_STARLIGHTS = [
+  { d: "M48 24L49.4 28.6L54 30L49.4 31.4L48 36L46.6 31.4L42 30L46.6 28.6L48 24Z", delayed: false },
+  { d: "M212 18L213.8 23.2L219 25L213.8 26.8L212 32L210.2 26.8L205 25L210.2 23.2L212 18Z", delayed: true },
+  { d: "M438 66L439.5 70.5L444 72L439.5 73.5L438 78L436.5 73.5L432 72L436.5 70.5L438 66Z", delayed: false },
+  { d: "M642 22L643.8 27.2L649 29L643.8 30.8L642 36L640.2 30.8L635 29L640.2 27.2L642 22Z", delayed: true },
+  { d: "M742 54L743.4 58.6L748 60L743.4 61.4L742 66L740.6 61.4L736 60L740.6 58.6L742 54Z", delayed: false },
+  { d: "M944 26L945.6 30.4L950 32L945.6 33.6L944 38L942.4 33.6L938 32L942.4 30.4L944 26Z", delayed: true },
+  { d: "M264 78L265.2 81.8L269 83L265.2 84.2L264 88L262.8 84.2L259 83L262.8 81.8L264 78Z", delayed: true },
+] as const;
+
+const SKY_DUST = [
+  { x: 38, y: 74, r: 1.1, delayed: true },
+  { x: 168, y: 68, r: 1.2, delayed: false },
+  { x: 256, y: 36, r: 1.1, delayed: false },
+  { x: 408, y: 26, r: 1.3, delayed: true },
+  { x: 472, y: 84, r: 1.0, delayed: false },
+  { x: 598, y: 72, r: 1.2, delayed: true },
+  { x: 696, y: 32, r: 1.1, delayed: false },
+  { x: 786, y: 82, r: 1.3, delayed: true },
+  { x: 922, y: 88, r: 1.1, delayed: false },
+  { x: 955, y: 62, r: 1.0, delayed: true },
+] as const;
+
 interface EarlyBirdCardProps {
   idPrefix?: string;
   source?: string;
@@ -64,70 +231,108 @@ export function EarlyBirdCard({
 
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1B1A18] via-[#141413] to-[#211C16] p-6 text-[#F5F3EE] shadow-[0_20px_50px_-24px_rgba(20,20,19,0.55)] sm:p-8">
-        {/* Subtle Warm Amber Radial Glow */}
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1B1A18] via-[#141413] to-[#211C16] px-6 pt-12 pb-6 text-[#F5F3EE] shadow-[0_20px_50px_-24px_rgba(20,20,19,0.55)] sm:px-8 sm:pt-14 sm:pb-8 lg:p-8">
+        {/* Dual Warm Horizon Sky Glows */}
         <div
           aria-hidden="true"
           className="animate-eb-glow pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(217,167,96,0.18)_0%,rgba(217,167,96,0.06)_45%,transparent_72%)] blur-2xl"
         />
+        <div
+          aria-hidden="true"
+          className="animate-eb-glow pointer-events-none absolute -top-24 left-[12%] h-56 w-80 rounded-full bg-[radial-gradient(circle,rgba(232,197,142,0.12)_0%,rgba(217,167,96,0.04)_48%,transparent_74%)] blur-2xl"
+        />
 
-        {/* Minimal New Year Firework Starburst & Starlight Watermark */}
+        {/* Full-Width Top-Canopy New Year 2027 Bursting Fireworks & Starlight */}
         <svg
-          viewBox="0 0 320 220"
+          viewBox="0 0 1000 220"
+          preserveAspectRatio="xMidYMin slice"
           fill="none"
           aria-hidden="true"
-          className="pointer-events-none absolute -top-2 -right-2 h-48 w-64 text-[#E6C98B] opacity-[0.13] select-none sm:h-56 sm:w-80"
+          className="eb-sky-mask pointer-events-none absolute inset-x-0 top-0 h-44 w-full select-none sm:h-48 lg:h-52"
         >
-          {/* Primary 8-ray firework starburst */}
-          <g className="animate-eb-star" stroke="currentColor" strokeLinecap="round">
-            <line x1="228" y1="26" x2="228" y2="54" strokeWidth="1.1" />
-            <line x1="228" y1="90" x2="228" y2="118" strokeWidth="1.1" />
-            <line x1="182" y1="72" x2="210" y2="72" strokeWidth="1.1" />
-            <line x1="246" y1="72" x2="274" y2="72" strokeWidth="1.1" />
-            <line x1="201" y1="45" x2="216" y2="60" strokeWidth="1" />
-            <line x1="240" y1="84" x2="255" y2="99" strokeWidth="1" />
-            <line x1="255" y1="45" x2="240" y2="60" strokeWidth="1" />
-            <line x1="216" y1="84" x2="201" y2="99" strokeWidth="1" />
-            <circle cx="228" cy="72" r="14" strokeWidth="0.9" strokeDasharray="2 4" />
-            <circle cx="228" cy="21" r="1.3" fill="currentColor" stroke="none" />
-            <circle cx="228" cy="123" r="1.3" fill="currentColor" stroke="none" />
-            <circle cx="177" cy="72" r="1.3" fill="currentColor" stroke="none" />
-            <circle cx="279" cy="72" r="1.3" fill="currentColor" stroke="none" />
+          {/* Ambient Starlight & Golden Dust */}
+          <g className="text-[#E6C98B] opacity-[0.34]">
+            {SKY_STARLIGHTS.map((star, idx) => (
+              <path
+                key={idx}
+                d={star.d}
+                fill="currentColor"
+                className={star.delayed ? "animate-eb-star-delayed" : "animate-eb-star"}
+              />
+            ))}
+            {SKY_DUST.map((dot, idx) => (
+              <circle
+                key={idx}
+                cx={dot.x}
+                cy={dot.y}
+                r={dot.r}
+                fill="currentColor"
+                className={dot.delayed ? "animate-eb-star-delayed" : "animate-eb-star"}
+              />
+            ))}
           </g>
 
-          {/* Secondary smaller 8-ray starburst */}
-          <g className="animate-eb-star-delayed" stroke="currentColor" strokeLinecap="round">
-            <line x1="134" y1="20" x2="134" y2="36" strokeWidth="1" />
-            <line x1="134" y1="56" x2="134" y2="72" strokeWidth="1" />
-            <line x1="108" y1="46" x2="124" y2="46" strokeWidth="1" />
-            <line x1="144" y1="46" x2="160" y2="46" strokeWidth="1" />
-            <line x1="118" y1="30" x2="127" y2="39" strokeWidth="0.9" />
-            <line x1="141" y1="53" x2="150" y2="62" strokeWidth="0.9" />
-            <line x1="150" y1="30" x2="141" y2="39" strokeWidth="0.9" />
-            <line x1="127" y1="53" x2="118" y2="62" strokeWidth="0.9" />
+          {/* Staggered Bursting Champagne-Gold Fireworks */}
+          <g className="opacity-[0.72]">
+            {FIREWORK_BURSTS.map((burst) => {
+              const timing = {
+                "--eb-fw-dur": burst.duration,
+                "--eb-fw-delay": burst.delay,
+              } as React.CSSProperties;
+              return (
+                <g key={burst.id}>
+                  {burst.trail && (
+                    <line
+                      x1={burst.trail.x}
+                      y1={burst.trail.y1}
+                      x2={burst.trail.x}
+                      y2={burst.trail.y2}
+                      pathLength={100}
+                      stroke="#E8C58E"
+                      strokeWidth="1.1"
+                      strokeLinecap="round"
+                      className="animate-eb-fw-trail"
+                      style={timing}
+                    />
+                  )}
+                  <circle
+                    cx={burst.cx}
+                    cy={burst.cy}
+                    r={burst.coreRadius}
+                    fill="#FFF3D1"
+                    className="animate-eb-fw-core"
+                    style={timing}
+                  />
+                  {burst.rays.map((ray, idx) => (
+                    <line
+                      key={idx}
+                      x1={ray.x1}
+                      y1={ray.y1}
+                      x2={ray.x2}
+                      y2={ray.y2}
+                      pathLength={100}
+                      stroke={ray.color}
+                      strokeWidth={ray.width}
+                      strokeLinecap="round"
+                      className="animate-eb-fw-ray"
+                      style={timing}
+                    />
+                  ))}
+                  <g className="animate-eb-fw-sparks" style={timing}>
+                    {burst.sparks.map((spark, idx) => (
+                      <circle
+                        key={idx}
+                        cx={spark.x}
+                        cy={spark.y}
+                        r={spark.r}
+                        fill="#FFF3D1"
+                      />
+                    ))}
+                  </g>
+                </g>
+              );
+            })}
           </g>
-
-          {/* Small 4-point starlight sparkles */}
-          <path
-            className="animate-eb-star"
-            d="M276 125L278.1 131.9L285 134L278.1 136.1L276 143L273.9 136.1L267 134L273.9 131.9L276 125Z"
-            fill="currentColor"
-          />
-          <path
-            className="animate-eb-star-delayed"
-            d="M174 105L175.6 110.4L181 112L175.6 113.6L174 119L172.4 113.6L167 112L172.4 110.4L174 105Z"
-            fill="currentColor"
-          />
-          <path
-            className="animate-eb-star"
-            d="M84 66L85.4 70.6L90 72L85.4 73.4L84 78L82.6 73.4L78 72L82.6 70.6L84 66Z"
-            fill="currentColor"
-          />
-
-          {/* Subtle pinpoint dust */}
-          <circle className="animate-eb-star-delayed" cx="294" cy="48" r="1.4" fill="currentColor" />
-          <circle className="animate-eb-star" cx="192" cy="146" r="1.2" fill="currentColor" />
-          <circle className="animate-eb-star-delayed" cx="118" cy="100" r="1.1" fill="currentColor" />
         </svg>
 
         <div className="relative z-10 grid grid-cols-1 gap-7 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-10">
