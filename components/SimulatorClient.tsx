@@ -586,7 +586,12 @@ export function SimulatorClient({
             sampleTriggerCount={speakingSampleTrigger}
             feedbackLanguage={feedbackLanguage}
             onAudioReadyChange={handleSpeakingAudioChange}
-            onFocusSpeakTab={() => setActiveTab("answer")}
+            onFocusSpeakTab={() => {
+              setActiveTab("answer");
+              if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            }}
           />
         ) : (
           <>
@@ -681,6 +686,23 @@ export function SimulatorClient({
                     notes={notes}
                     onChangeNotes={setNotes}
                   />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("answer");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="group mt-4 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#141413] px-5 text-[14px] font-semibold text-[#F5F3EE] shadow-xs transition-all duration-200 hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] active:scale-[0.99] motion-reduce:transition-none lg:hidden"
+                  >
+                    <PenLine className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <span>Write Your Essay</span>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                    >
+                      →
+                    </span>
+                  </button>
                 </div>
 
               <div

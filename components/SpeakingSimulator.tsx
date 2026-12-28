@@ -263,6 +263,11 @@ export function SpeakingSimulator({
     onAudioReadyChange?.(Boolean(audioUrl), recordedSeconds);
   }, [audioUrl, recordedSeconds, onAudioReadyChange]);
 
+  const activeMobileTabRef = useRef(activeMobileTab);
+  useEffect(() => {
+    activeMobileTabRef.current = activeMobileTab;
+  }, [activeMobileTab]);
+
   // Prep -> Speak countdown interval (auto-starts recording in Exam Simulation mode)
   useEffect(() => {
     if (!stageRunning || isRecording) return;
@@ -278,6 +283,8 @@ export function SpeakingSimulator({
             playExamBeep();
             onFocusSpeakTab?.();
             void startRecordingRef.current();
+          } else if (activeMobileTabRef.current === "question") {
+            onFocusSpeakTab?.();
           }
           return;
         }
@@ -653,6 +660,9 @@ export function SpeakingSimulator({
     stageSecondsRef.current = question.speakSeconds;
     setStageSecondsLeft(question.speakSeconds);
     setStageRunning(true);
+    if (activeMobileTab === "question") {
+      onFocusSpeakTab?.();
+    }
   };
 
   const submitDisabled = isLocked || !audioUrl || isRecording || isGrading || isRetranslating || guard.coolingDown;
@@ -1121,6 +1131,21 @@ export function SpeakingSimulator({
             onChangeNotes={setNotes}
             placeholder={"Jot down your main opinion, 1 pro, 1 con, and a practical solution...\n핵심 주장, 장점, 문제점, 해결 방안을 키워드 위주로 메모하세요."}
           />
+
+          <button
+            type="button"
+            onClick={() => onFocusSpeakTab?.()}
+            className="group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#141413] px-5 text-[14px] font-semibold text-[#F5F3EE] shadow-xs transition-all duration-200 hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141413] active:scale-[0.99] motion-reduce:transition-none lg:hidden"
+          >
+            <Mic className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>Record Your Answer</span>
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+            >
+              →
+            </span>
+          </button>
         </section>
 
         {/* RIGHT PANEL: Mobile Prompt Accordion + Voice Recording Studio */}
