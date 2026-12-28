@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_KR, Syne, Instrument_Serif } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const inter = Inter({
@@ -64,6 +65,12 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#F5F3EE] font-sans text-[#141413] antialiased selection:bg-[#141413] selection:text-[#F5F3EE]">
         {children}
+        <Script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          strategy="afterInteractive"
+          data-cf-beacon='{"token": "c42b5806f7854e2eb3d1382f8a481af8"}'
+        />
       </body>
     </html>
   );
