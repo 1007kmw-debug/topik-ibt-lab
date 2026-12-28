@@ -68,14 +68,87 @@ export function EarlyBirdCard({
         {/* Subtle Warm Amber Radial Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(217,167,96,0.18)_0%,rgba(217,167,96,0.06)_45%,transparent_72%)] blur-2xl"
+          className="animate-eb-glow pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(217,167,96,0.18)_0%,rgba(217,167,96,0.06)_45%,transparent_72%)] blur-2xl"
         />
+
+        {/* Minimal New Year Firework Starburst & Starlight Watermark */}
+        <svg
+          viewBox="0 0 320 220"
+          fill="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-2 -right-2 h-48 w-64 text-[#E6C98B] opacity-[0.13] select-none sm:h-56 sm:w-80"
+        >
+          {/* Primary 8-ray firework starburst */}
+          <g className="animate-eb-star" stroke="currentColor" strokeLinecap="round">
+            <line x1="228" y1="26" x2="228" y2="54" strokeWidth="1.1" />
+            <line x1="228" y1="90" x2="228" y2="118" strokeWidth="1.1" />
+            <line x1="182" y1="72" x2="210" y2="72" strokeWidth="1.1" />
+            <line x1="246" y1="72" x2="274" y2="72" strokeWidth="1.1" />
+            <line x1="201" y1="45" x2="216" y2="60" strokeWidth="1" />
+            <line x1="240" y1="84" x2="255" y2="99" strokeWidth="1" />
+            <line x1="255" y1="45" x2="240" y2="60" strokeWidth="1" />
+            <line x1="216" y1="84" x2="201" y2="99" strokeWidth="1" />
+            <circle cx="228" cy="72" r="14" strokeWidth="0.9" strokeDasharray="2 4" />
+            <circle cx="228" cy="21" r="1.3" fill="currentColor" stroke="none" />
+            <circle cx="228" cy="123" r="1.3" fill="currentColor" stroke="none" />
+            <circle cx="177" cy="72" r="1.3" fill="currentColor" stroke="none" />
+            <circle cx="279" cy="72" r="1.3" fill="currentColor" stroke="none" />
+          </g>
+
+          {/* Secondary smaller 8-ray starburst */}
+          <g className="animate-eb-star-delayed" stroke="currentColor" strokeLinecap="round">
+            <line x1="134" y1="20" x2="134" y2="36" strokeWidth="1" />
+            <line x1="134" y1="56" x2="134" y2="72" strokeWidth="1" />
+            <line x1="108" y1="46" x2="124" y2="46" strokeWidth="1" />
+            <line x1="144" y1="46" x2="160" y2="46" strokeWidth="1" />
+            <line x1="118" y1="30" x2="127" y2="39" strokeWidth="0.9" />
+            <line x1="141" y1="53" x2="150" y2="62" strokeWidth="0.9" />
+            <line x1="150" y1="30" x2="141" y2="39" strokeWidth="0.9" />
+            <line x1="127" y1="53" x2="118" y2="62" strokeWidth="0.9" />
+          </g>
+
+          {/* Small 4-point starlight sparkles */}
+          <path
+            className="animate-eb-star"
+            d="M276 125L278.1 131.9L285 134L278.1 136.1L276 143L273.9 136.1L267 134L273.9 131.9L276 125Z"
+            fill="currentColor"
+          />
+          <path
+            className="animate-eb-star-delayed"
+            d="M174 105L175.6 110.4L181 112L175.6 113.6L174 119L172.4 113.6L167 112L172.4 110.4L174 105Z"
+            fill="currentColor"
+          />
+          <path
+            className="animate-eb-star"
+            d="M84 66L85.4 70.6L90 72L85.4 73.4L84 78L82.6 73.4L78 72L82.6 70.6L84 66Z"
+            fill="currentColor"
+          />
+
+          {/* Subtle pinpoint dust */}
+          <circle className="animate-eb-star-delayed" cx="294" cy="48" r="1.4" fill="currentColor" />
+          <circle className="animate-eb-star" cx="192" cy="146" r="1.2" fill="currentColor" />
+          <circle className="animate-eb-star-delayed" cx="118" cy="100" r="1.1" fill="currentColor" />
+        </svg>
 
         <div className="relative z-10 grid grid-cols-1 gap-7 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-10">
           {/* Left Column: Editorial Pricing & Value Hierarchy */}
           <div>
-            <span className="inline-flex items-center rounded-full border border-[#D9A760]/30 bg-[#D9A760]/15 px-3 py-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[#E8C58E] uppercase">
-              2027 NEW YEAR EARLY-BIRD · SAVE 25%
+            <span className="relative inline-flex max-w-full items-center gap-1.5 overflow-hidden rounded-full border border-[#D9A760]/30 bg-[#D9A760]/15 px-3 py-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[#E8C58E] uppercase">
+              <span
+                aria-hidden="true"
+                className="animate-eb-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-[linear-gradient(90deg,transparent,rgba(230,201,139,0.28),transparent)]"
+              />
+              <svg
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                className="animate-eb-twinkle relative z-10 h-3 w-3 shrink-0 text-[#E6C98B]"
+                fill="currentColor"
+              >
+                <path d="M8 1.25L9.45 6.55L14.75 8L9.45 9.45L8 14.75L6.55 9.45L1.25 8L6.55 6.55L8 1.25Z" />
+              </svg>
+              <span className="relative z-10">
+                2027 NEW YEAR EARLY-BIRD · SAVE 25%
+              </span>
             </span>
 
             {/* Separated Price Block */}
@@ -186,10 +259,10 @@ export function EarlyBirdCard({
                               prev === feature ? null : feature
                             )
                           }
-                          className={`cursor-pointer rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8C58E] disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`cursor-pointer rounded-full border px-3 py-1.5 text-[12px] font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8C58E] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 ${
                             active
                               ? "border-[#E8C58E] bg-[#D9A760]/20 text-[#F5E6CC]"
-                              : "border-white/15 bg-white/[0.03] text-[#D6D3CB] hover:border-white/30 hover:bg-white/[0.07] hover:text-white"
+                              : "border-white/15 bg-white/[0.03] text-[#D6D3CB] hover:border-[#E6C98B]/55 hover:bg-[#D9A760]/[0.08] hover:text-white"
                           }`}
                         >
                           {feature}
@@ -259,11 +332,17 @@ export function EarlyBirdCard({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#F5F3EE] px-5 text-[13px] font-semibold whitespace-nowrap text-[#141413] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
+                      className="group inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#F5F3EE] px-5 text-[13px] font-semibold whitespace-nowrap text-[#141413] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                     >
-                      <span>
-                        {submitting ? "Reserving..." : "Reserve $29 Pass →"}
-                      </span>
+                      <span>{submitting ? "Reserving..." : "Reserve $29 Pass"}</span>
+                      {!submitting && (
+                        <span
+                          aria-hidden="true"
+                          className="inline-block transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                        >
+                          →
+                        </span>
+                      )}
                     </button>
                   </div>
                   {emailError && (

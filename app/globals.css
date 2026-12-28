@@ -79,3 +79,90 @@ body {
   transform-origin: center;
   animation: micWave 0.9s ease-in-out infinite;
 }
+
+@keyframes ebSparkleTwinkle {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.animate-eb-twinkle {
+  transform-origin: center;
+  animation: ebSparkleTwinkle 3.8s ease-in-out infinite;
+}
+
+@keyframes ebBadgeSheen {
+  0% {
+    transform: translateX(-140%) skewX(-24deg);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.9;
+  }
+  22% {
+    transform: translateX(360%) skewX(-24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(360%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.animate-eb-sheen {
+  animation: ebBadgeSheen 5.6s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+}
+
+@keyframes ebAmbientBreathe {
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.animate-eb-glow {
+  animation: ebAmbientBreathe 7s ease-in-out infinite;
+}
+
+@keyframes ebStarPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-eb-star {
+  animation: ebStarPulse 6.8s ease-in-out infinite;
+}
+
+.animate-eb-star-delayed {
+  animation: ebStarPulse 7.8s ease-in-out 2.1s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-eb-twinkle,
+  .animate-eb-glow,
+  .animate-eb-star,
+  .animate-eb-star-delayed {
+    animation: none;
+  }
+
+  .animate-eb-sheen {
+    animation: none;
+    opacity: 0;
+  }
+}
