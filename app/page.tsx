@@ -150,17 +150,17 @@ export default function HomePage() {
             </span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.65] text-white/75 sm:mt-6 sm:text-[17.5px]">
+          <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.65] text-[#E4E2DC]/75 sm:mt-6 sm:text-[17.5px]">
             Practice exam-style 2027 TOPIK Speaking &amp; IBT Writing graded on{" "}
-            <span className="font-medium text-amber-200 underline decoration-amber-300/40 underline-offset-4">
+            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px]">
               official NIIED rubrics
             </span>
             , with feedback in{" "}
-            <span className="font-medium text-amber-200 underline decoration-amber-300/40 underline-offset-4">
+            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px]">
               5 languages
             </span>{" "}
             and{" "}
-            <span className="font-medium text-amber-200 underline decoration-amber-300/40 underline-offset-4">
+            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px]">
               instant native corrections
             </span>
             .
@@ -185,11 +185,11 @@ export default function HomePage() {
 
           <p className="mt-4 text-xs tracking-wide text-white/75 sm:mt-5 sm:text-sm">
             4 Free Practice Sets{" "}
-            <span aria-hidden="true" className="mx-0.5 text-amber-300/80">
+            <span aria-hidden="true" className="mx-0.5 text-[#F5F3EE]/45">
               ·
             </span>{" "}
             No Sign-up{" "}
-            <span aria-hidden="true" className="mx-0.5 text-amber-300/80">
+            <span aria-hidden="true" className="mx-0.5 text-[#F5F3EE]/45">
               ·
             </span>{" "}
             5 Languages
