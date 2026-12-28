@@ -1,4 +1,4 @@
-import { object, text } from "@/lib/gemini";
+import { logGradeFailure, object, text, type Diagnostics } from "@/lib/gemini";
 import type { GradeResult } from "@/types/grade";
 import type { SpeakingGradeResult } from "@/types/speaking";
 
@@ -9,19 +9,34 @@ export function parseFeedbackLanguage(value: unknown): FeedbackLanguage {
   return value === "ja" || value === "zh" || value === "vi" || value === "id" ? value : "en";
 }
 
+async function providerCode(response: Response) {
+  const body = await response.json().catch(() => null);
+  const error = body?.error;
+  if (typeof error?.message === "string" && /user location is not supported/i.test(error.message)) {
+    return "LOCATION_UNSUPPORTED";
+  }
+  const allowed = ["INVALID_ARGUMENT", "FAILED_PRECONDITION", "PERMISSION_DENIED", "UNAUTHENTICATED",
+    "RESOURCE_EXHAUSTED", "UNAVAILABLE", "NOT_FOUND", "DEADLINE_EXCEEDED", "INTERNAL"];
+  return allowed.includes(error?.status) ? error.status as string : "UPSTREAM_HTTP_ERROR";
+}
+
 const retryDelays = [900, 1800] as const;
 
 // Grading and translation each own one bounded budget. A malformed response or
 // a missing translation slot cannot start a nested chain of provider requests.
 export async function generate<T>(
   instructions: string | (() => string), submission: object,
-  info: { route: string; model?: string; attempt?: number; stage?: string; status?: number },
+  info: Diagnostics,
   read: (data: Record<string, unknown>) => T,
   mode: "grade" | "audio" | "translate",
   responseSchema?: object,
 ) {
+  info.mode = mode;
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("Missing API key");
+  if (!key) {
+    info.code = "MISSING_API_KEY";
+    throw new Error("Missing API key");
+  }
   // Keep the configured quota pool on retries. Never switch to a different SKU implicitly.
   const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   const audio = mode === "audio";
@@ -40,7 +55,7 @@ export async function generate<T>(
         temperature: 0, topP: 0.1, topK: 1, seed: 53,
       },
     });
-    Object.assign(info, { model, attempt: attempt + 1, stage: "request", status: undefined, finishReason: undefined });
+    Object.assign(info, { model, attempt: attempt + 1, stage: "request", status: undefined, code: undefined, finishReason: undefined });
     let retryable = true;
     try {
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -50,7 +65,7 @@ export async function generate<T>(
       Object.assign(info, { status: response.status, stage: "response" });
       if (!response.ok) {
         retryable = response.status === 408 || response.status === 429 || response.status >= 500;
-        await response.body?.cancel();
+        info.code = await providerCode(response);
         throw new Error("Gemini request failed");
       }
       info.stage = "parse";
@@ -63,6 +78,9 @@ export async function generate<T>(
       info.stage = "validation";
       return read(parsed);
     } catch (error) {
+      info.code ??= info.stage === "validation" ? (mode === "translate" ? "INCOMPLETE_TRANSLATION" : "INVALID_GRADE")
+        : info.stage === "parse" ? (info.finishReason === "MAX_TOKENS" ? "OUTPUT_TRUNCATED" : "INVALID_JSON")
+        : error instanceof Error && error.name === "TimeoutError" ? "UPSTREAM_TIMEOUT" : "NETWORK_ERROR";
       // Only one repair of a valid JSON response (e.g. silent audio or untranslated slots).
       if (info.stage === "validation") {
         if (validationRetried || attempt >= retryDelays.length) throw error;
@@ -70,6 +88,7 @@ export async function generate<T>(
       }
       // Never include raw JSON parse errors or submission text in provider logs.
       if (!retryable || attempt >= retryDelays.length) throw new Error("Gemini request failed");
+      if (info.stage !== "validation") logGradeFailure(info, true);
       await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
     }
   }
@@ -128,6 +147,24 @@ export function translationMask(language: Exclude<FeedbackLanguage, "en">) {
   return { protect, restore, pickEntry };
 }
 
+// Some otherwise fluent translations retain English checklist prefixes.
+// Match labels only, leaving quoted evidence, numeric tokens and enum keys intact.
+function indonesianLabels(value: string) {
+  return value
+    .replace(/\bContent\s*(?:&|and)\s*task(?: completion)?\s*\/\s*Language(?=\s*[:：—])/gi, "Isi dan pemenuhan tugas / Bahasa")
+    .replace(/\bContent\s*(?:&|and)\s*task(?: completion)?(?=\s*[:：—])/gi, "Isi dan pemenuhan tugas")
+    .replace(/\bLanguage(?: use)?(?=\s*[:：—])/gi, "Bahasa")
+    .replace(/\bDelivery\s*\(pronunciation\)(?=\s*[:：—])/gi, "Penyampaian (pelafalan)")
+    .replace(/\bDelivery\s*\(fluency\)(?=\s*[:：—])/gi, "Penyampaian (kelancaran)")
+    .replace(/\bPronunciation(?=\s*[:：])/gi, "Pelafalan")
+    .replace(/\bFluency(?=\s*[:：])/gi, "Kelancaran")
+    .replace(/\bGrammar(?=\s*[:：])/gi, "Tata bahasa")
+    .replace(/\bTask 6(?=\s*[:：])/gi, "Tugas 6")
+    .replace(/\bMet(?=\s*[:：])/gi, "Terpenuhi")
+    .replace(/\bDeductions?(?=\s*[:：])/gi, "Pengurangan nilai")
+    .replace(/\bOff-topic(?=\s*[:：])/gi, "Di luar topik");
+}
+
 export async function translate<T extends GradeResult | SpeakingGradeResult>(
   base: T, language: Exclude<FeedbackLanguage, "en">, info: { route: string },
 ) {
@@ -177,11 +214,14 @@ verbatim in the same field and index. Output no Hangul. Leave no English sentenc
 Return all fields in order. Expected array lengths: ${lengths}. Preserve checklist symbols (✓, ✗, |)
 and meaning. Never grade, add advice, change scores, or rename keys.
 In linguistics/TOPIK context, translate "register" as style/formality level (in Japanese: "文体" or "敬語レベル", never "登録").`;
+  const labelHint = language === "id"
+    ? '\nTranslate checklist labels too: "Language:" → "Bahasa:", "Content & task:" → "Isi dan pemenuhan tugas:".'
+    : "";
   const submission = { text: JSON.stringify(fields) };
 
   let reminder = "";
   try {
-    await generate(() => instructions + reminder, submission, info, output => {
+    await generate(() => instructions + labelHint + reminder, submission, info, output => {
       for (const [name, apply] of pending) {
         if (apply(output)) pending.delete(name);
       }
@@ -191,8 +231,12 @@ In linguistics/TOPIK context, translate "register" as style/formality level (in 
       }
     }, "translate", schema);
   } catch {
-    const { model, stage, status } = info as { model?: string; stage?: string; status?: number };
-    console.error("[Translate]", JSON.stringify({ route: info.route, language, model, stage, status }));
+    logGradeFailure(info);
+  }
+  if (language === "id" && "coachingItems" in result) {
+    result.summary = indonesianLabels(result.summary);
+    for (const item of Object.values(result.criteria)) item.feedback = indonesianLabels(item.feedback);
+    for (const card of result.coachingItems) card.tip = indonesianLabels(card.tip);
   }
   return { result, complete: pending.size === 0 };
 }

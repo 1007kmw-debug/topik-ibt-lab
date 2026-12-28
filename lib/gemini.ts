@@ -38,26 +38,31 @@ export function criterion<T extends string>(
 
 const fallbackModel = "gemini-3.5-flash-lite";
 
-interface Diagnostics {
+export interface Diagnostics {
+  ingress?: string;
+  mode?: "grade" | "audio" | "translate";
+  code?: string;
   attempt?: number;
   route: string;
   stage?: string;
   model?: string;
   status?: number;
-  preview?: string;
   finishReason?: string;
 }
 
-function redact(message: string) {
-  const key = process.env.GEMINI_API_KEY;
-  return (key ? message.replaceAll(key, "[REDACTED]") : message).slice(0, 480);
+export function gradeInfo(route: string, request: Request): Diagnostics {
+  const ingress = request.headers.get("cf-ray")?.match(/-([A-Z]{3})$/)?.[1];
+  return { route, ingress };
 }
 
-function logFailure(info: Diagnostics, error: unknown) {
-  const reason = error instanceof Error ? error.message : "Unknown error";
-  const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
-  const { preview, ...details } = info;
-  console.error("[Gemini]", redact(JSON.stringify({ ...details, reason, cause })), preview ?? "");
+// Only emit controlled values. Provider messages, response previews, exception
+// strings and request bodies can contain user text, URLs or credentials.
+export function logGradeFailure(info: Diagnostics, retrying = false) {
+  const { route, ingress, mode, attempt, stage, status, code } = info;
+  console.error("[Grade]", JSON.stringify({
+    route, ingress, mode, attempt, stage, status: status ?? null,
+    code: code ?? (stage === "validation" ? "INVALID_GRADE" : "GRADING_FAILED"), retrying,
+  }));
 }
 
 export async function generate(
@@ -83,7 +88,6 @@ async function requestGemini(
   info.attempt = attempt;
   info.stage = "request";
   info.status = undefined;
-  info.preview = undefined;
   if (!process.env.GEMINI_API_KEY) throw new Error("Missing API key");
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -99,9 +103,8 @@ async function requestGemini(
   );
   info.status = response.status;
   const body = await response.text();
-  info.preview = redact(body);
   if (attempt === 1 && (response.status === 429 || response.status === 503)) {
-    logFailure(info, new Error("Retrying once with " + fallbackModel));
+    logGradeFailure(info, true);
     return requestGemini(fallbackModel, requestBody, info, 2);
   }
   if (!response.ok) throw new Error("Gemini request failed");
@@ -117,8 +120,8 @@ async function requestGemini(
   return object(parsed, "result");
 }
 
-export function gradingError(info: Diagnostics, error: unknown) {
-  logFailure(info, error);
+export function gradingError(info: Diagnostics) {
+  logGradeFailure(info);
   return Response.json({ error: "Grading is unavailable. Please try again later." },
     { status: process.env.GEMINI_API_KEY ? 502 : 503 });
 }

@@ -1,6 +1,6 @@
 import { getWritingQuestionById, WRITING_QUESTIONS } from "@/data/mockQuestion";
 import { resolveWritingModelAnswer } from "@/lib/modelAnswerBreakdown";
-import { criterion, object, text } from "@/lib/gemini";
+import { criterion, gradeInfo, gradingError, object, text } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rateLimit";
 import type { GradeResult } from "@/types/grade";
 import { generate, parseFeedbackLanguage, translate, type FeedbackLanguage } from "@/lib/grading";
@@ -451,16 +451,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const info: { route: string; stage?: string; status?: number; model?: string; attempt?: number } = { route: "grade" };
+  const info = gradeInfo("grade", request);
   try {
     const result = await gradeOnce(`${question.id}:${essay}`, feedbackLanguage, () => gradeEssay(question, essay, info), info);
     return Response.json(result);
   } catch {
-    console.error("[Grade]", JSON.stringify({ route: info.route, stage: info.stage, status: info.status }));
-    return Response.json(
-      { error: "Grading is unavailable. Please try again later." },
-      { status: process.env.GEMINI_API_KEY ? 502 : 503 },
-    );
+    return gradingError(info);
   }
 }
 

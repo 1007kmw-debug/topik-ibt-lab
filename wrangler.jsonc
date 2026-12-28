@@ -4,5 +4,10 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-26",
   "compatibility_flags": ["nodejs_compat"],
+  "placement": { "mode": "smart" },
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": false },
+    "redact_query_string": true
+  },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" }
 }

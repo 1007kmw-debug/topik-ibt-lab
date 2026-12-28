@@ -1,5 +1,5 @@
 import { getSpeakingQuestionById } from "@/data/mockSpeaking";
-import { criterion, gradingError, object, score, text, toBase64 } from "@/lib/gemini";
+import { criterion, gradeInfo, gradingError, object, score, text, toBase64 } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rateLimit";
 import type { SpeakingCoachingItem, SpeakingGradeResult } from "@/types/speaking";
 import { generate, parseFeedbackLanguage, translate, type FeedbackLanguage } from "@/lib/grading";
@@ -83,6 +83,20 @@ Weigh each issue by frequency, severity and impact on communication. Justify ded
 specific evidence, without counting the same issue twice or assigning a fixed penalty for a word.
 Map these judgments to MARU's practice scores: pronunciationClarity /65 and fluencyPauses /65
 for delivery, and contentGrammar /70 for content and language, assessed separately in its checklist.
+MARU practice anchors for Task 6 (not official per-item point allocations):
+- Beginner list (often 15–25 seconds): disconnected very short clauses, elementary vocabulary,
+  no logical links or developed reasons, predominantly informal. Target contentGrammar 15–30/70,
+  fluencyPauses 20–35/65, total 20–89. Clear isolated words alone cannot demonstrate sustained
+  delivery of a presentation. Assess the limited evidence, never invent pronunciation errors.
+- Intermediate conversation (often 25–40 seconds): simple reasons, little development and
+  mostly -아요/-어요/-해요. Target contentGrammar 35–50/70 and a Level 3–4 total of 90–129.
+  Repeated casual speech is a pervasive register problem, not an isolated lapse.
+- Advanced presentation (typically 50–80 seconds): clear stance, two or more developed reasons,
+  transitions, concrete alternative and consistent -ㅂ니다/-습니다. Target 130–200 (Levels 5–6).
+  A shorter but fully developed response can also qualify. One or two slips in an otherwise
+  formal presentation merit Grammar coaching, not the beginner or intermediate profile.
+Duration alone never determines the band. Distinguish listing points from developing them.
+Use actual audio for clarity and pauses, and the transcript for development and formality.
 Use short checklist fragments. In reasons, quote ONLY exact transcript spans for heard words.
 Never quote corrected or hypothetical words as evidence. Do not speculate about sound changes.
 Each criterion is {"met":string[],"deductions":[{"reason":string,"points":integer}]}.
@@ -217,7 +231,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Use WebM, MP4, Ogg or WAV audio." }, { status: 415 });
   }
 
-  const info = { route: "grade-speaking" };
+  const info = gradeInfo("grade-speaking", request);
   try {
     const bytes = await audio.arrayBuffer();
     const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -229,7 +243,7 @@ export async function POST(request: Request) {
     if (error instanceof NoSpeech) {
       return Response.json({ error: "No Korean speech was detected. Check your microphone and record again in Korean." }, { status: 400 });
     }
-    return gradingError(info, error);
+    return gradingError(info);
   }
 }
 
@@ -265,20 +279,43 @@ function pronunciationGuide(original: string) {
 
 function informalEnding(value: string) {
   const word = value.trim().match(/[가-힣]+(?=[.!?。！？…]*$)/u)?.[0];
-  if (!word || /^(?:올해|새해|위해|대해|통해|비해|이해|피해|분야|시야|필요|중요|주요)$/u.test(word)) return;
-  if (/(?:해|돼|거야|이야|좋아|같아|있어|없어|많아|쉬워|어려워|했어|됐어|겠어|잖아|거든|아요|어요|여요|해요|돼요|예요|에요|네요|데요|세요|워요|죠)$/u.test(word)) return word;
+  if (!word || /^(?:올해|새해|위해|대해|통해|비해|이해|피해|분야|시야|필요|중요|주요|수요|개요|동요|민요|소요|강요)$/u.test(word)) return;
+  if (/(?:해|돼|거야|이야|좋아|같아|있어|없어|많아|쉬워|어려워|했어|됐어|겠어|잖아|거든|요|죠)$/u.test(word)) return word;
+}
+
+// These are conservative MARU practice profiles. Use the speaker's own completed
+// utterances, not quoted dialogue, client-supplied seconds or a single keyword.
+function speechProfile(ownWords: string) {
+  // ASR sometimes omits periods between polite endings.
+  const sentences = ownWords.split(/[.!?。！？…\n]+|(?<=요|죠|니다)\s+/u)
+    .map(s => s.trim()).filter(s => /[가-힣]/.test(s));
+  const informal = sentences.map(informalEnding).filter((w): w is string => !!w);
+  const formal = sentences.filter(s => /(?:니다|니까)$/u.test(s)).length;
+  const dominant = informal.length >= 3 && informal.length * 3 >= sentences.length * 2
+    && formal * 4 <= sentences.length;
+  const sizes = sentences.map(s => s.split(/\s+/).length);
+  const syllables = (ownWords.match(/[가-힣]/gu) ?? []).length;
+  const links = /때문|따라서|하지만|그런데|그래서|반면|그러나|(?:으)?므로|[가-힣](?:아서|어서|해서|다면|지만|는데|면서|니까|면)\s/u;
+  const list = dominant && syllables <= 100 && !links.test(ownWords)
+    && sizes.every(size => size <= 5) && sizes.filter(size => size <= 3).length >= sizes.length * 0.75;
+  const simple = dominant && !list && syllables <= 165 && sizes.every(size => size <= 10)
+    && sizes.filter(size => size <= 6).length >= sizes.length * 0.75;
+  return { informal, dominant, list, simple };
 }
 
 function formalEnding(word: string) {
   return word.replace(/같아요?$/, "같습니다").replace(/해요?$/, "합니다")
     .replace(/있어요?$/, "있습니다").replace(/없어요?$/, "없습니다")
-    .replace(/돼요?$/, "됩니다").replace(/겠어요?$/, "겠습니다").replace(/좋아요?$/, "좋습니다");
+    .replace(/돼요?$/, "됩니다").replace(/겠어요?$/, "겠습니다").replace(/좋아요?$/, "좋습니다")
+    .replace(/많아요$/, "많습니다").replace(/이에요$/, "입니다").replace(/예요$/, "입니다")
+    .replace(/어려워요?$/, "어렵습니다").replace(/쉬워요?$/, "쉽습니다");
 }
 
 function coachingItems(raw: unknown, transcript: string) {
   const speech = excerptKey(transcript);
   const ownWords = transcript.replace(/“[^”]*”|‘[^’]*’|"[^"]*"|'[^']*'|「[^」]*」|『[^』]*』/gu, " ");
-  const ending = ownWords.split(/[.!?。！？\n]+/u).map(informalEnding).find(Boolean);
+  const profile = speechProfile(ownWords);
+  const ending = profile.informal[0];
   let registerEvidence = ending;
   const seen = new Set<string>();
   const first = new Map<SpeakingCoachingItem["area"], SpeakingCoachingItem>();
@@ -329,8 +366,9 @@ function coachingItems(raw: unknown, transcript: string) {
   for (const value of values) {
     if (value.correction) add("Grammar", value.original, value.improved, value.tip);
   }
-  if (ending && !first.has("Grammar")) {
-    add("Grammar", ending, formalEnding(ending), "Use a formal ending consistently throughout the presentation.");
+  for (const word of profile.informal) {
+    if (first.has("Grammar")) break;
+    add("Grammar", word, formalEnding(word), "Use a formal ending consistently throughout the presentation.");
   }
   for (const area of ["Pronunciation", "Grammar", "Fluency"] as const) {
     for (const value of values) {
@@ -364,7 +402,7 @@ function coachingItems(raw: unknown, transcript: string) {
     }
   }
   const cards = [...areas.flatMap(area => first.get(area) ?? []), ...extra].slice(0, 5);
-  return { cards, registerEvidence };
+  return { cards, registerEvidence, profile };
 }
 
 async function gradeAudio(question: SpeakingSet, bytes: ArrayBuffer, mime: string, seconds: number, info: { route: string }) {
@@ -382,6 +420,43 @@ Before returning JSON, check every tip and checklist item and rewrite any noncom
   return generate(instructions, audio, info, data => assembleGrade(question, data, seconds), "audio");
 }
 
+const speakingCutoffs = [20, 50, 90, 110, 130, 160] as const;
+
+function limitCriterion<T extends { score: number; feedback: string }>(
+  item: T, ceiling: number, reason: string, keepPraise = true,
+): T {
+  if (item.score <= ceiling) return item;
+  const previous = item.feedback.split(" | ").filter(line => keepPraise || line.startsWith("✗"));
+  previous.push(`✗ Deductions: ${reason} (-${item.score - ceiling} pt)`);
+  return { ...item, score: ceiling, feedback: previous.join(" | ") };
+}
+
+// A list of isolated words cannot demonstrate sustained Task 6 delivery. When the
+// combined evidence exceeds the practice band, preserve the relative audio marks
+// within the remaining points. Never raise a score or invent a pronunciation fault.
+function calibrateDelivery(
+  profile: ReturnType<typeof speechProfile>,
+  clarity: SpeakingGradeResult["criteria"]["pronunciationClarity"],
+  fluency: SpeakingGradeResult["criteria"]["fluencyPauses"],
+  contentScore: number,
+) {
+  if (!contentScore || (!profile.list && !profile.simple)) {
+    return { pronunciationClarity: clarity, fluencyPauses: fluency };
+  }
+  const nextBand = profile.list ? speakingCutoffs[2] : speakingCutoffs[4];
+  const budget = nextBand - 1 - contentScore;
+  const available = clarity.score + fluency.score;
+  const proportional = available > budget ? Math.round(fluency.score * budget / available) : fluency.score;
+  const flow = profile.list ? Math.min(fluency.score, 35, Math.max(20, proportional)) : proportional;
+  const reason = profile.list
+    ? "Task 6: isolated phrases give limited evidence of sustained delivery. Link your ideas into complete sentences."
+    : "Task 6: brief conversational points give limited evidence of sustained delivery. Develop your reasons with examples.";
+  return {
+    pronunciationClarity: limitCriterion(clarity, budget - flow, reason),
+    fluencyPauses: limitCriterion(fluency, flow, reason),
+  };
+}
+
 function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, seconds: number): SpeakingGradeResult {
   const t = english;
   const raw = data.recognizedTranscript ?? data.transcript;
@@ -394,7 +469,7 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
   const contentKey = question.id + ":" + transcript.replace(/\s+/gu, " ");
   const prior = contentGrades.get(contentKey);
   const offTopic = prior?.offTopic ?? isOffTopic(question.id, transcript, data.offTopic);
-  const { cards, registerEvidence } = coachingItems(data.coachingItems, transcript);
+  const { cards, registerEvidence, profile } = coachingItems(data.coachingItems, transcript);
   // MARU treats a clearly unrelated response as a non-attempt, while still coaching the speech.
   // Do not report delivery errors or require numeric evidence for an unscored attempt.
   const c = (offTopic || insufficientSpeech) ? {} : object(data.criteria, "criteria");
@@ -407,16 +482,17 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
     "content_grammar", t.grammar, "내용 및 문법", 70,
   );
   const nonAttempt = !offTopic && (insufficientSpeech || rawContentGrammar.score === 0);
-  // Use the minimum integer loss only when the rubric missed the violation entirely.
-  // This also applies if a later recording supplies evidence missing from a cached perfect grade.
-  const missedRegister = registerEvidence && rawContentGrammar.score === rawContentGrammar.maxScore;
-  const contentGrammar = missedRegister
-    ? { ...rawContentGrammar, score: rawContentGrammar.maxScore - 1,
-        feedback: "✗ Deductions: Language: Inconsistent register in “" + registerEvidence + "” (-1 pt)" }
-    : nonAttempt
+  const contentCeiling = profile.list ? 30 : profile.simple ? 50 : profile.dominant ? 52
+    : registerEvidence ? rawContentGrammar.maxScore - 1 : rawContentGrammar.maxScore;
+  const registerReason = profile.dominant
+    ? "Language: Predominantly conversational endings including “" + registerEvidence + "”."
+      + (profile.list ? " Ideas are listed without supporting reasons."
+        : profile.simple ? " Reasons are only briefly developed." : "")
+    : "Language: Inconsistent register in “" + registerEvidence + "”";
+  const contentGrammar = nonAttempt
     ? criterion({ score: 0, feedback: "✗ " + insufficientReason + " (-70 pt)" },
         "content_grammar", t.grammar, "내용 및 문법", 70)
-    : rawContentGrammar;
+    : limitCriterion(rawContentGrammar, contentCeiling, registerReason, false);
   const unscored = { score: 0, feedback: "✗ Off-topic: No delivery credit because the selected task was not attempted." };
   const pronunciationClarity = criterion(
     offTopic ? unscored
@@ -428,11 +504,14 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
       : nonAttempt ? { score: 0, feedback: "✗ " + insufficientReason + " (-65 pt)" }
         : speakingCheck(c.fluencyPauses, t.fluency, 65, speech),
     "fluency_pauses", t.pauses, "유창성 및 휴지", 65);
-  if (!prior || missedRegister) {
+  if (!prior || contentGrammar.score < rawContentGrammar.score) {
     contentGrades.set(contentKey, { offTopic, contentGrammar });
     if (contentGrades.size > 128) contentGrades.delete(contentGrades.keys().next().value!);
   }
-  const criteria = { pronunciationClarity, fluencyPauses, contentGrammar };
+  const criteria = {
+    ...calibrateDelivery(profile, pronunciationClarity, fluencyPauses, contentGrammar.score),
+    contentGrammar,
+  };
   const answer = data.modelAnswer && typeof data.modelAnswer === "object" && !Array.isArray(data.modelAnswer)
     ? object(data.modelAnswer, "modelAnswer") : {};
   const duration = typeof answer.estimatedSeconds === "string" ? Number(answer.estimatedSeconds) : answer.estimatedSeconds;
@@ -443,13 +522,17 @@ function assembleGrade(question: SpeakingSet, data: Record<string, unknown>, sec
     ? offTopicReason + ". No task credit was awarded. Use the delivery tips and try “" + question.titleKo + "” again."
     : nonAttempt
       ? insufficientReason + " No task credit was awarded. Try “" + question.titleKo + "” again."
-      : missedRegister
+      : profile.list
+        ? "State your position, connect each point to a reason and use formal presentation endings."
+      : profile.simple
+        ? "Use formal endings and develop each point with a concrete example and a practical solution."
+      : profile.dominant || contentGrammar.score < rawContentGrammar.score
         ? "Use a consistent formal register throughout your presentation. Review “" + registerEvidence + "”."
       : !prior && typeof data.summary === "string" && data.summary.trim() && supported(data.summary, speech)
         ? data.summary.trim() : "Review your delivery and the task checklist below, then practise the highlighted phrases.";
   const totalScore = Object.values(criteria).reduce((sum, item) => sum + item.score, 0);
   // SpeakingResultsSection.SPEAKING_LEVEL_CUTOFFS
-  const level = [20, 50, 90, 110, 130, 160].filter(cutoff => totalScore >= cutoff).length;
+  const level = speakingCutoffs.filter(cutoff => totalScore >= cutoff).length;
   const result: SpeakingGradeResult = {
     totalScore,
     maxScore: 200,

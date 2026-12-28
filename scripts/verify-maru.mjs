@@ -203,6 +203,7 @@ const categoryTranslations = {
   Register: "文体", Grammar: "文法", Spacing: "分かち書き", Syntax: "構文",
   "Task Completion": "課題遂行", "Data Accuracy": "データの正確性",
 };
+let simulatedProviderError = null;
 let fetchCount = 0;
 globalThis.fetch = async (url, options) => {
   fetchCount++;
@@ -217,6 +218,10 @@ globalThis.fetch = async (url, options) => {
   if (url === process.env.WAITLIST_WEBHOOK_URL) {
     webhooks.push(body);
     return Response.json({});
+  }
+  if (simulatedProviderError) {
+    const { status, error } = simulatedProviderError;
+    return Response.json({ error }, { status });
   }
   const prompt = body.systemInstruction.parts[0].text;
   const part = body.contents[0].parts[0];
@@ -234,6 +239,11 @@ globalThis.fetch = async (url, options) => {
       (value.match(/\{\{\d+\}\}/g) ?? []).join(" ").replaceAll("{{", "{{ ").replaceAll("}}", " }}");
     output = Object.fromEntries(Object.entries(input).map(([key, value]) =>
       [key, Array.isArray(value) ? value.map(localize) : localize(value)]));
+    if (input.tips && prompt.startsWith("Target language: Bahasa Indonesia")) {
+      output.summary = "Language: Pilih bentuk resmi. " + output.summary;
+      output.rubricFeedbacks[2] = "✓ Met: Content & task: lengkap, Language: sudah tepat | ✗ Deductions: " + output.rubricFeedbacks[2];
+      output.tips = output.tips.map(t => "Language: Gunakan bentuk resmi. " + t);
+    }
     if (input.categories) {
       output.categories = input.categories.map(category => categoryTranslations[category] ?? localize(category));
     }
@@ -653,6 +663,56 @@ for (const [name, sentence, cards, expected] of [
   }
 }
 console.log("PASS  Speaking register corrections belong to Grammar and prevent perfect scores");
+// Reproduce over-scoring with deliberately generous model responses and exact ASR-style texts.
+const beginnerList = "저는 학생이에요. 식당에 가요. 키오스크 있어요. 저는 주문해요. 빨라요. 좋아요. 할머니는 어려워요. 기계 어려워요. 직원 필요해요.";
+const simpleSpeech = "요즘 식당에 가면 키오스크가 많아요. 저는 키오스크를 자주 써요. 줄을 오래 서지 않아도 돼요. 사진을 보고 메뉴를 고를 수 있어서 좋아요. 그런데 우리 할머니는 기계를 잘 못 써요. 글씨가 너무 작아요. 그래서 주문하기 어려워요. 옆에 직원이 있으면 좋겠어요.";
+const developedInformal = "키오스크를 이용하면 주문을 직접 확인하고 결제할 수 있어서 바쁜 직장인의 대기 시간이 줄어요. 하지만 화면에 표시된 메뉴가 작고 복잡해서 기기에 익숙하지 않은 손님에게는 오히려 부담이 될 수도 있어요. 이런 문제를 줄이려면 첫 화면에 도움을 요청할 수 있는 버튼을 만들고 안내 직원을 연결하면 좋겠어요.";
+const scored = points => ({ met: [], deductions: [{ reason: "Brief remarks", points }] });
+for (const [name, transcript, seconds, low, high, contentMax] of [
+  ["novice", beginnerList, 17, 20, 89, 30],
+  ["novice-unpunctuated", beginnerList.replaceAll(".", ""), 20, 20, 89, 30],
+  ["conversational", simpleSpeech, 30, 90, 129, 50],
+  ["pervasive", developedInformal, 50, 130, 182, 52],
+  ["two-slips", speaking[0].modelAnswer + " 편해. 좋아.", 53, 199, 199, 69],
+  ["concise-formal", speaking[1].modelAnswer, 35, 200, 200, 70],
+]) {
+  const form = audio(name === "concise-formal" ? "task6-remote" : "task6-kiosk", "en", "profile-" + name);
+  form.set("durationSec", String(seconds));
+  const result = await withEvidence(record, form, {
+    recognizedTranscript: transcript, coachingItems: [], offTopic: false,
+    criteria: name === "novice" ? {
+      pronunciationClarity: scored(5), fluencyPauses: scored(10), contentGrammar: scored(15),
+    } : perfectCriteria,
+  });
+  const { totalScore, criteria } = result;
+  assert.ok(totalScore >= low && totalScore <= high, name + " got " + totalScore);
+  assert.ok(criteria.contentGrammar.score <= contentMax);
+  if (name.startsWith("novice")) {
+    assert.ok(criteria.contentGrammar.score >= 15);
+    assert.ok(criteria.fluencyPauses.score >= 20 && criteria.fluencyPauses.score <= 35);
+    assert.match(result.estimatedLevel, /^Level [12]$/);
+  }
+  if (name === "conversational") {
+    assert.ok(criteria.contentGrammar.score >= 35);
+    assert.match(result.estimatedLevel, /^Level [34]$/);
+  }
+  if (contentMax <= 52) {
+    assert.match(criteria.contentGrammar.feedback, /Predominantly conversational/);
+    assert.ok(result.coachingItems.some(c => c.area === "Grammar" && c.improved.includes("니다")));
+  }
+  for (const item of Object.values(criteria)) {
+    const losses = [...item.feedback.matchAll(/\(-(\d+) pt\)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+    assert.equal(losses, item.maxScore - item.score, name + " " + item.feedback);
+  }
+}
+const alreadyLow = await withEvidence(record, audio("task6-kiosk", "en", "no-boost"), {
+  recognizedTranscript: beginnerList + " 안 좋아요.", coachingItems: [],
+  criteria: { pronunciationClarity: scored(40), fluencyPauses: scored(45), contentGrammar: scored(54) },
+});
+assert.equal(alreadyLow.totalScore, 61);
+assert.doesNotMatch(alreadyLow.criteria.contentGrammar.feedback, /Predominantly/);
+console.log("PASS  Task 6 beginner list, intermediate conversation, pervasive register, mixed slips and concise formal speech");
+
 const wrongPrompt = await withEvidence(record, audio("task6-remote", "en", "perfect-delivery"), {
   recognizedTranscript: speech, offTopic: false,
   criteria: { pronunciationClarity: perfectDelivery, fluencyPauses: perfectDelivery, contentGrammar: perfectDelivery },
@@ -1246,6 +1306,48 @@ try {
   globalThis.setTimeout = realTimeout;
 }
 console.log("PASS  Both routes retry 408/429/5xx and malformed JSON twice with 900/1800 ms backoff, no 403 retry");
+
+// Only controlled labels and actual upstream status may reach the Worker logs.
+const logged = [];
+const savedError = console.error;
+try {
+  console.error = (...args) => logged.push(args.join(" "));
+  for (const [handler, body] of [
+    [grade, { essay: ebook.modelAnswer + " 로그 검증용입니다." }],
+    [record, audio("task6-kiosk", "en", "diagnostic-case")],
+  ]) {
+    const before = fetchCount;
+    simulatedProviderError = { status: 400, error: { status: "FAILED_PRECONDITION",
+      message: "User location is not supported for the API use. private-example " + process.env.GEMINI_API_KEY } };
+    const failure = await post(handler, body, 502);
+    assert.equal(fetchCount, before + 1);
+    assert.equal(failure.error, "Grading is unavailable. Please try again later.");
+    assert.match(logged.at(-1), /\[Grade\].*"status":400.*"code":"LOCATION_UNSUPPORTED"/);
+  }
+  simulatedProviderError = { status: 403, error: { status: "private-example", message: "private-example" } };
+  await post(record, audio("task6-kiosk", "en", "diagnostic-private"), 502);
+  assert.match(logged.at(-1), /"status":403.*"code":"UPSTREAM_HTTP_ERROR"/);
+  simulatedProviderError = null;
+  gradeFailures.push(429, 503);
+  await post(grade, { essay: ebook.modelAnswer + " 일시적인 오류 복구 확인." });
+  assert.match(logged.at(-2), /"status":429.*"retrying":true/);
+  assert.match(logged.at(-1), /"status":503.*"retrying":true/);
+  assert.doesNotMatch(logged.join(" "), /private-example|offline-test|한국독서연구소|diagnostic-case|User location/);
+} finally {
+  simulatedProviderError = null;
+  console.error = savedError;
+}
+console.log("PASS  Safe Gemini diagnostics for both routes, region rejection, retries and secret redaction");
+
+const localizedId = await post(record, audio("task6-kiosk", "id", "indonesian-labels"));
+assert.match(localizedId.criteria.contentGrammar.feedback, /Bahasa: /);
+assert.match(localizedId.criteria.contentGrammar.feedback, /Isi dan pemenuhan tugas:/);
+assert.match(localizedId.criteria.contentGrammar.feedback, /Pengurangan nilai:/);
+assert.doesNotMatch(JSON.stringify(localizedId), /\b(?:Language|Content & task|Met|Deductions):/i);
+assert.match(localizedId.coachingItems[0].tip, /마나젇씀니다/);
+assert.match(localizedId.summary, /Bahasa:/);
+assert.equal(localizedId.totalScore, 194);
+console.log("PASS  Indonesian Speaking checklist, summary and tips use localized labels");
 
 const fallbackBefore = prompts.length;
 const modelsBefore = gradeModels.length;
