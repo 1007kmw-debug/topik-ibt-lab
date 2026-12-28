@@ -75,7 +75,7 @@ export function EarlyBirdCard({
           {/* Left Column: Editorial Pricing & Value Hierarchy */}
           <div>
             <span className="inline-flex items-center rounded-full border border-[#D9A760]/30 bg-[#D9A760]/15 px-3 py-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[#E8C58E] uppercase">
-              2027 LAUNCH OFFER · SAVE 25%
+              2027 NEW YEAR EARLY-BIRD · SAVE 25%
             </span>
 
             {/* Separated Price Block */}
