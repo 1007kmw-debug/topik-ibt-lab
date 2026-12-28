@@ -150,17 +150,17 @@ export default function HomePage() {
             </span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.65] text-[#E4E2DC]/75 sm:mt-6 sm:text-[17.5px]">
+          <p className="mx-auto mt-5 max-w-[820px] text-[15.5px] leading-[1.65] text-balance text-[#E4E2DC]/75 sm:mt-6 sm:text-[17.5px]">
             Practice exam-style 2027 TOPIK Speaking &amp; IBT Writing graded on{" "}
-            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px]">
+            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px] sm:whitespace-nowrap">
               official NIIED rubrics
             </span>
-            , with feedback in{" "}
-            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px]">
+            ,<br className="hidden lg:inline" /> with feedback in{" "}
+            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px] sm:whitespace-nowrap">
               5 languages
             </span>{" "}
             and{" "}
-            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px]">
+            <span className="font-medium text-[#F5F3EE] underline decoration-[#F5F3EE]/35 decoration-[1px] underline-offset-[5px] sm:whitespace-nowrap">
               instant native corrections
             </span>
             .
