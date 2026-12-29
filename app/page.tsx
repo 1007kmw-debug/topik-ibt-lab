@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BetaReviewBanner } from "@/components/BetaReviewBanner";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 import { ExamCountdownBar } from "@/components/ExamCountdownBar";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -691,6 +692,7 @@ export default function HomePage() {
               source="landing"
               showDisclaimer={false}
             />
+            <BetaReviewBanner />
           </div>
         </section>
       </main>
