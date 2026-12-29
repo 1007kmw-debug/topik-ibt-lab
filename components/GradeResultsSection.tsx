@@ -15,6 +15,7 @@ import {
   Lock,
 } from "lucide-react";
 import type { GradeResult, GradeCriterion } from "@/types/grade";
+import { BetaReviewBanner } from "@/components/BetaReviewBanner";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 import { ExamGoalBanner } from "@/components/ExamGoalBanner";
 import {
@@ -673,9 +674,10 @@ export function GradeResultsSection({
       {/* 5. Score Gap + Official 2027 D-Day Goal Banner */}
       <ExamGoalBanner mode="writing" totalScore={result.totalScore} />
 
-      {/* 6. Dark Ink Early-Bird Card (#141413) + Disclaimer */}
+      {/* 6. Dark Ink Early-Bird Card (#141413) + Beta Review Link */}
       <div id="writing-early-bird-section" className="scroll-mt-24">
-        <EarlyBirdCard idPrefix="writing-early-bird" />
+        <EarlyBirdCard idPrefix="writing-early-bird" showDisclaimer={false} />
+        <BetaReviewBanner />
       </div>
     </section>
   );

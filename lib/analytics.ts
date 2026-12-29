@@ -19,6 +19,8 @@ const allowed = {
     "writing-early-bird", "speaking-early-bird", "early-bird"],
   isSample: [true, false],
   votedFeature: [...FEATURE_INTERESTS, "none"],
+  modeUsed: ["writing", "speaking", "both"],
+  rating: [1, 2, 3, 4, 5],
 };
 
 type Tags = Partial<{ [K in keyof typeof allowed]: (typeof allowed)[K][number] }>;

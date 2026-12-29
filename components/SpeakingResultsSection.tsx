@@ -16,6 +16,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { SpeakingCriterion, SpeakingGradeResult } from "@/types/speaking";
+import { BetaReviewBanner } from "@/components/BetaReviewBanner";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 import { ExamGoalBanner } from "@/components/ExamGoalBanner";
 import {
@@ -759,9 +760,10 @@ export function SpeakingResultsSection({
       {/* 5. Score Gap + Official 2027 D-Day Goal Banner */}
       <ExamGoalBanner mode="speaking" totalScore={result.totalScore} />
 
-      {/* 6. Shared Early-Bird Card (#141413) + Disclaimer */}
+      {/* 6. Shared Early-Bird Card (#141413) + Beta Review Link */}
       <div id="speaking-early-bird-section" className="scroll-mt-24">
-        <EarlyBirdCard idPrefix="speaking-early-bird" />
+        <EarlyBirdCard idPrefix="speaking-early-bird" showDisclaimer={false} />
+        <BetaReviewBanner />
       </div>
     </section>
   );

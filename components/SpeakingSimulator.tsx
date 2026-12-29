@@ -1596,13 +1596,10 @@ export function SpeakingSimulator({
           <EarlyBirdCard
             idPrefix="speaking-early-bird"
             source="practice-speaking-locked"
+            showDisclaimer={false}
           />
         </div>
-      ) : (
-        <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
-          AI-estimated score for practice only. Not affiliated with NIIED.
-        </footer>
-      )}
+      ) : null}
     </div>
   );
 }

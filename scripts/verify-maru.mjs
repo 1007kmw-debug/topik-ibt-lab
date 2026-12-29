@@ -1031,6 +1031,14 @@ function verifyAnalytics() {
       ["set", "isSample", "false"], ["event", "waitlist_submit"], ["set", "source", "landing"],
       ["set", "votedFeature", "1:1 Level 6 Rewrite"], ["event", "beta_feedback_submit"],
     ]);
+    calls.length = 0;
+    trackEvent("beta_feedback_submit", { modeUsed: "both", rating: 5 });
+    assert.deepEqual(calls, [
+      ["event", "beta_feedback_submit"], ["set", "modeUsed", "both"], ["set", "rating", "5"],
+    ]);
+    calls.length = 0;
+    trackEvent("beta_feedback_submit", { modeUsed: "private", rating: 9 });
+    assert.deepEqual(calls, [["event", "beta_feedback_submit"]]);
   } finally {
     delete globalThis.window;
   }

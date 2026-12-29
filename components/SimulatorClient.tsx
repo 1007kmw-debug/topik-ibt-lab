@@ -25,6 +25,7 @@ import { GradeResultsSection } from "@/components/GradeResultsSection";
 import { SpeakingSimulator } from "@/components/SpeakingSimulator";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 import { LockedPreviewOverlay } from "@/components/LockedPreviewOverlay";
+import { SiteFooter } from "@/components/SiteFooter";
 
 const INITIAL_SECONDS = 20 * 60;
 const MIN_WRITING_SUBMIT_CHARS = 50;
@@ -469,7 +470,7 @@ export function SimulatorClient({
     : undefined;
 
   return (
-    <div className="min-h-screen bg-[#F5F3EE]">
+    <div className="flex min-h-screen flex-col bg-[#F5F3EE]">
       <ExamHeader
         activeMode={activeMode}
         onChangeMode={handleChangeMode}
@@ -593,7 +594,7 @@ export function SimulatorClient({
       </div>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-[1440px] px-3 py-4 sm:px-5 sm:py-6 lg:px-6 lg:py-7">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-5 sm:py-6 lg:px-6 lg:py-7">
         {activeMode === "speaking" ? (
           <SpeakingSimulator
             activeMobileTab={activeTab}
@@ -914,16 +915,15 @@ export function SimulatorClient({
                 <EarlyBirdCard
                   idPrefix="writing-early-bird"
                   source="practice-writing-locked"
+                  showDisclaimer={false}
                 />
               </div>
-            ) : (
-              <footer className="mt-8 pb-4 text-center text-[12px] text-[#575550]">
-                AI-estimated score for practice only. Not affiliated with NIIED.
-              </footer>
-            )}
+            ) : null}
           </>
         )}
       </main>
+
+      <SiteFooter variant="practice" />
     </div>
   );
 }

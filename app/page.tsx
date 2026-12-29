@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EarlyBirdCard } from "@/components/EarlyBirdCard";
 import { ExamCountdownBar } from "@/components/ExamCountdownBar";
+import { SiteFooter } from "@/components/SiteFooter";
 
 const WAVEFORM_BARS = [
   24, 44, 68, 38, 86, 54, 96, 62, 42, 78, 52, 90, 48, 34, 22,
@@ -695,24 +696,7 @@ export default function HomePage() {
       </main>
 
       {/* Editorial Footer */}
-      <footer className="mt-auto border-t border-[#E4E2DC] bg-[#F5F3EE]">
-        <div className="mx-auto flex max-w-[1160px] flex-col items-start justify-between gap-3 px-5 py-7 sm:flex-row sm:items-center sm:px-8">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="font-brand text-[16px] font-extrabold tracking-[-0.03em] text-[#141413]"
-            >
-              MARU.
-            </Link>
-            <span className="text-[12px] text-[#575550]">
-              TOPIK Speaking &amp; IBT AI
-            </span>
-          </div>
-          <p className="text-[12px] text-[#575550]">
-            Independent AI practice platform · Not affiliated with NIIED
-          </p>
-        </div>
-      </footer>
+      <SiteFooter variant="default" />
     </div>
   );
 }
