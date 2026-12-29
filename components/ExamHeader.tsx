@@ -1,11 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ChevronDown,
   Clock,
   FileText,
-  Globe,
   Headphones,
   Mic,
   Pause,
@@ -20,13 +20,110 @@ export type FeedbackLanguage = "en" | "ja" | "zh" | "vi" | "id";
 const FEEDBACK_LANGUAGE_OPTIONS: ReadonlyArray<{
   value: FeedbackLanguage;
   label: string;
+  shortLabel: string;
+  toast: string;
 }> = [
-  { value: "en", label: "EN" },
-  { value: "ja", label: "日本語" },
-  { value: "zh", label: "中文" },
-  { value: "vi", label: "VI" },
-  { value: "id", label: "ID" },
+  {
+    value: "en",
+    label: "English",
+    shortLabel: "EN",
+    toast: "AI feedback language set to English",
+  },
+  {
+    value: "ja",
+    label: "日本語",
+    shortLabel: "JA",
+    toast: "AIフィードバック言語を日本語に設定しました",
+  },
+  {
+    value: "zh",
+    label: "中文",
+    shortLabel: "ZH",
+    toast: "AI 反馈语言已切换为中文",
+  },
+  {
+    value: "vi",
+    label: "Tiếng Việt",
+    shortLabel: "VI",
+    toast: "Đã chuyển ngôn ngữ nhận xét AI sang Tiếng Việt",
+  },
+  {
+    value: "id",
+    label: "Bahasa Indonesia",
+    shortLabel: "ID",
+    toast: "Bahasa umpan balik AI diatur ke Bahasa Indonesia",
+  },
 ];
+
+function LanguageFlag({ language }: { language: FeedbackLanguage }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full border border-black/10"
+    >
+      {language === "en" && (
+        <svg viewBox="0 0 24 24" className="h-full w-full">
+          <rect width="24" height="24" fill="#FFFFFF" />
+          <rect y="0" width="24" height="1.85" fill="#B22234" />
+          <rect y="3.7" width="24" height="1.85" fill="#B22234" />
+          <rect y="7.4" width="24" height="1.85" fill="#B22234" />
+          <rect y="11.1" width="24" height="1.85" fill="#B22234" />
+          <rect y="14.8" width="24" height="1.85" fill="#B22234" />
+          <rect y="18.5" width="24" height="1.85" fill="#B22234" />
+          <rect y="22.15" width="24" height="1.85" fill="#B22234" />
+          <rect width="12.2" height="12.95" fill="#3C3B6E" />
+          <g fill="#FFFFFF">
+            <circle cx="5.2" cy="5.2" r="0.72" />
+            <circle cx="7.9" cy="5.2" r="0.72" />
+            <circle cx="10.4" cy="5.2" r="0.72" />
+            <circle cx="3.9" cy="8.0" r="0.72" />
+            <circle cx="6.6" cy="8.0" r="0.72" />
+            <circle cx="9.3" cy="8.0" r="0.72" />
+            <circle cx="5.0" cy="10.8" r="0.72" />
+            <circle cx="7.7" cy="10.8" r="0.72" />
+            <circle cx="10.4" cy="10.8" r="0.72" />
+          </g>
+        </svg>
+      )}
+      {language === "ja" && (
+        <svg viewBox="0 0 24 24" className="h-full w-full">
+          <rect width="24" height="24" fill="#FFFFFF" />
+          <circle cx="12" cy="12" r="5.5" fill="#BC002D" />
+        </svg>
+      )}
+      {language === "zh" && (
+        <svg viewBox="0 0 24 24" className="h-full w-full">
+          <rect width="24" height="24" fill="#DE2910" />
+          <polygon
+            fill="#FFDE00"
+            points="7.6,5.2 8.4,7.5 10.8,7.5 8.9,8.9 9.6,11.2 7.6,9.8 5.6,11.2 6.3,8.9 4.4,7.5 6.8,7.5"
+          />
+          <g fill="#FFDE00">
+            <circle cx="12.3" cy="5.1" r="0.85" />
+            <circle cx="14.1" cy="7.2" r="0.85" />
+            <circle cx="14.1" cy="10.0" r="0.85" />
+            <circle cx="12.3" cy="12.1" r="0.85" />
+          </g>
+        </svg>
+      )}
+      {language === "vi" && (
+        <svg viewBox="0 0 24 24" className="h-full w-full">
+          <rect width="24" height="24" fill="#DA251D" />
+          <polygon
+            fill="#FFDE00"
+            points="12,5.6 13.5,10.1 18.2,10.1 14.4,12.9 15.8,17.4 12,14.6 8.2,17.4 9.6,12.9 5.8,10.1 10.5,10.1"
+          />
+        </svg>
+      )}
+      {language === "id" && (
+        <svg viewBox="0 0 24 24" className="h-full w-full">
+          <rect width="24" height="12" fill="#CE1126" />
+          <rect y="12" width="24" height="12" fill="#FFFFFF" />
+        </svg>
+      )}
+    </span>
+  );
+}
 
 interface ExamHeaderProps {
   activeMode: SimulatorMode;
@@ -62,9 +159,57 @@ export function ExamHeader({
 }: ExamHeaderProps) {
   const isUrgent = secondsLeft > 0 && secondsLeft < 180;
   const isExpired = secondsLeft === 0;
+  const currentOption =
+    FEEDBACK_LANGUAGE_OPTIONS.find((item) => item.value === feedbackLanguage) ??
+    FEEDBACK_LANGUAGE_OPTIONS[0];
+
+  const [toast, setToast] = useState<{
+    language: FeedbackLanguage;
+    message: string;
+    visible: boolean;
+  } | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
+  const clearTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fadeTimerRef.current !== null) window.clearTimeout(fadeTimerRef.current);
+      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
+    };
+  }, []);
+
+  const handleLanguageSelect = (
+    event: React.ChangeEvent<HTMLSelectElement>
+  ) => {
+    const nextLanguage = event.target.value as FeedbackLanguage;
+    if (nextLanguage === feedbackLanguage) return;
+    onChangeFeedbackLanguage(nextLanguage);
+
+    const nextOption = FEEDBACK_LANGUAGE_OPTIONS.find(
+      (item) => item.value === nextLanguage
+    );
+    if (!nextOption) return;
+
+    if (fadeTimerRef.current !== null) window.clearTimeout(fadeTimerRef.current);
+    if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
+
+    setToast({
+      language: nextLanguage,
+      message: nextOption.toast,
+      visible: true,
+    });
+
+    fadeTimerRef.current = window.setTimeout(() => {
+      setToast((prev) => (prev ? { ...prev, visible: false } : null));
+    }, 2200);
+    clearTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 2500);
+  };
 
   return (
-    <header className="sticky top-0 z-40 h-14 w-full border-b border-[#E4E2DC] bg-[#F5F3EE]/95 backdrop-blur-sm">
+    <>
+      <header className="sticky top-0 z-40 h-14 w-full border-b border-[#E4E2DC] bg-[#F5F3EE]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-5 lg:px-6">
         {/* Left: Logo */}
         <Link
@@ -137,19 +282,37 @@ export function ExamHeader({
 
         {/* Right: Language selector + Mode-specific controls */}
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <div className="relative flex shrink-0 items-center">
-            <Globe
+          <div
+            title="AI Feedback Language"
+            className="relative inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#E4E2DC] bg-white px-1.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-1 [&:has(:focus-visible)]:outline-[#141413] sm:px-2 sm:text-[12.5px] xl:gap-1.5 xl:px-2.5"
+          >
+            <LanguageFlag language={feedbackLanguage} />
+            <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-2.5 hidden h-3.5 w-3.5 text-[#575550] sm:block"
+              className="hidden text-[11.5px] font-medium text-[#575550] sm:inline"
+            >
+              Feedback:
+            </span>
+            <span aria-hidden="true" className="sm:hidden md:inline xl:hidden">
+              {currentOption.shortLabel}
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline md:hidden xl:inline"
+            >
+              {currentOption.label}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0 text-[#575550]"
               strokeWidth={2}
             />
             <select
-              aria-label="Feedback language"
+              aria-label="AI Feedback Language"
+              title="AI Feedback Language"
               value={feedbackLanguage}
-              onChange={(event) =>
-                onChangeFeedbackLanguage(event.target.value as FeedbackLanguage)
-              }
-              className="h-8 cursor-pointer rounded-lg border border-[#E4E2DC] bg-white pr-2 pl-2.5 text-[12px] font-medium text-[#141413] transition-colors hover:border-[#141413]/35 hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141413] sm:pr-2.5 sm:pl-7 sm:text-[12.5px]"
+              onChange={handleLanguageSelect}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             >
               {FEEDBACK_LANGUAGE_OPTIONS.map((option) => (
                 <option
@@ -239,5 +402,21 @@ export function ExamHeader({
         </div>
       </div>
     </header>
+
+    {toast && (
+      <div
+        role="status"
+        aria-live="polite"
+        className={`pointer-events-none fixed inset-x-3 bottom-5 z-50 mx-auto flex w-fit max-w-[calc(100vw-24px)] items-center gap-2 rounded-2xl border border-[#D9A760]/45 bg-[#141413]/95 px-3.5 py-2 text-[12.5px] font-medium text-[#F5F3EE] shadow-[0_14px_34px_-12px_rgba(20,20,19,0.55)] backdrop-blur-md transition-all duration-300 motion-reduce:transition-none sm:rounded-full md:top-[68px] md:bottom-auto ${
+          toast.visible
+            ? "translate-y-0 opacity-100"
+            : "translate-y-1.5 opacity-0 md:-translate-y-1.5"
+        }`}
+      >
+        <LanguageFlag language={toast.language} />
+        <span className="leading-snug">{toast.message}</span>
+      </div>
+    )}
+    </>
   );
 }
