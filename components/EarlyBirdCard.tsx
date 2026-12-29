@@ -4,11 +4,7 @@ import React, { useState } from "react";
 import { post } from "@/lib/post";
 import { Check, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
 
-const FEATURE_INTERESTS = [
-  "Writing Q54 (50 pts)",
-  "Speaking Tasks 1–6",
-  "1:1 Level 6 Rewrite",
-] as const;
+import { FEATURE_INTERESTS, trackEvent } from "@/lib/analytics";
 
 const PASS_HIGHLIGHTS = [
   "10 full TOPIK Speaking mock sets (Tasks 1–6)",
@@ -220,6 +216,10 @@ export function EarlyBirdCard({
         ...(selectedInterest ? { interest: selectedInterest } : {}),
       });
       setSubmittedEmail(trimmed);
+      trackEvent("waitlist_submit", {
+        source: source ?? idPrefix,
+        votedFeature: selectedInterest ?? "none",
+      });
     } catch (error) {
       setEmailError(error instanceof Error ? error.message : "Please try again.");
     } finally {

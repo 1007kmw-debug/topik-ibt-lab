@@ -1,5 +1,7 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
+
 import React, { useState } from "react";
 import {
   AlertCircle,
@@ -251,6 +253,7 @@ export function GradeResultsSection({
       : getFirstSentence(resolvedModelAnswer.text);
 
   const scrollToEarlyBird = () => {
+    trackEvent("lock_click", { source: "rewrite" });
     document
       .getElementById("writing-early-bird-section")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });

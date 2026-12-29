@@ -2,7 +2,7 @@ const windowMs = 600_000;
 const requests = new Map<string, number[]>();
 let nextCleanup = 0;
 
-const limits = { writing: 12, speaking: 10, waitlist: 10, tts: 30 };
+const limits = { writing: 12, speaking: 10, waitlist: 10, betaFeedback: 5, tts: 30 };
 const bursts = { writing: 4, speaking: 3 };
 
 export function rateLimit(request: Request, scope: keyof typeof limits) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
@@ -61,6 +63,12 @@ export function SimulatorClient({
 }: SimulatorClientProps) {
   // Default active tab comes from route query (?mode=speaking|writing)
   const [activeMode, setActiveMode] = useState<SimulatorMode>(initialMode);
+  const trackedMode = useRef<SimulatorMode | null>(null);
+  useEffect(() => {
+    if (trackedMode.current === activeMode) return;
+    trackedMode.current = activeMode;
+    trackEvent("practice_start", { mode: activeMode });
+  }, [activeMode]);
   const [feedbackLanguage, setFeedbackLanguage] = useState<FeedbackLanguage>("en");
 
   // Writing timer
@@ -175,6 +183,7 @@ export function SimulatorClient({
   );
 
   const handleSelectWritingSet = (nextId: string) => {
+    if (LOCKED_WRITING_IDS.has(nextId)) trackEvent("lock_click", { source: "writing_set_3" });
     if (nextId === selectedWritingId && writingLockedTeaser === null) return;
     gradeRequestIdRef.current += 1;
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -201,6 +210,7 @@ export function SimulatorClient({
   };
 
   const handleSelectQ54Teaser = () => {
+    trackEvent("lock_click", { source: "q54" });
     gradeRequestIdRef.current += 1;
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
@@ -411,6 +421,10 @@ export function SimulatorClient({
       setIsRunning(false);
       setLastGradedEssay(submittedEssay);
       setGradeResult(graded);
+      trackEvent("grade_complete", {
+        mode: "writing", isSample: submittedEssay.trim() === activeWritingQuestion.sampleEssay.trim(),
+        setId: submittedQuestionId, lang: submittedLang,
+      });
 
       window.requestAnimationFrame(() => {
         const el = document.getElementById("grade-results");

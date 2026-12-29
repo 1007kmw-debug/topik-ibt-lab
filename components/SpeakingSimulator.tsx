@@ -1,5 +1,7 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
+
 import { breakdownLabels } from "@/lib/modelAnswerBreakdown";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -373,6 +375,9 @@ export function SpeakingSimulator({
     setMicError(null);
     setPreviousScore(null);
     setResult(getLocalizedSpeakingDemo(targetQuestion, feedbackLanguage));
+    trackEvent("grade_complete", {
+      mode: "speaking", isSample: true, setId: targetQuestion.id, lang: feedbackLanguage,
+    });
     window.requestAnimationFrame(() => {
       document.getElementById("speaking-results")?.scrollIntoView({ behavior: "smooth" });
     });
@@ -397,6 +402,7 @@ export function SpeakingSimulator({
   ]);
 
   const handleSelectQuestion = (nextId: string) => {
+    if (LOCKED_SPEAKING_IDS.has(nextId)) trackEvent("lock_click", { source: "speaking_set_3" });
     if (nextId === selectedQuestionId && lockedTeaser === null) return;
     const nextQuestion =
       SPEAKING_QUESTIONS.find((q) => q.id === nextId) ?? SPEAKING_QUESTIONS[0];
@@ -434,6 +440,7 @@ export function SpeakingSimulator({
   };
 
   const handleSelectTasksTeaser = () => {
+    trackEvent("lock_click", { source: "full_mock" });
     const previewQuestion =
       SPEAKING_QUESTIONS.find((q) => q.id === "task6-early-edu") ??
       SPEAKING_QUESTIONS[SPEAKING_QUESTIONS.length - 1];
@@ -730,6 +737,9 @@ export function SpeakingSimulator({
         setPreviousScore(null);
       }
       setResult(grade);
+      trackEvent("grade_complete", {
+        mode: "speaking", isSample: false, setId: question.id, lang: feedbackLanguage,
+      });
 
       window.requestAnimationFrame(() => {
         const el = document.getElementById("speaking-results");

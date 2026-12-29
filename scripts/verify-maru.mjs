@@ -23,6 +23,8 @@ const {
 const { POST: grade } = await import("@/app/api/grade/route");
 const { POST: record } = await import("@/app/api/grade-speaking/route");
 const { POST: join } = await import("@/app/api/waitlist/route");
+const { POST: beta } = await import("@/app/api/beta-feedback/route");
+const { trackEvent } = await import("@/lib/analytics");
 const { POST: synthesize } = await import("@/app/api/tts/route");
 
 function nonempty(...values) {
@@ -950,6 +952,91 @@ assert.equal(webhooks.at(-1).source, "practice");
 await post(join, { ...entry, interest: "  1:1 Level 6 Rewrite  " });
 assert.equal(webhooks.at(-1).interest, "1:1 Level 6 Rewrite");
 console.log("PASS  Waitlist payload, sanitization, isolated 10-request limit");
+
+async function verifyBetaFeedback() {
+  const review = {
+    email: entry.email, nameOrHandle: " A ", rating: 1, modeUsed: "both",
+    feedback: "가".repeat(10), consentPublic: false,
+  };
+  const beforeBeta = fetchCount;
+  for (const field of Object.keys(review)) {
+    const error = await post(beta, { ...review, [field]: undefined }, 400);
+    assert.ok(error.error.includes(field));
+  }
+  for (const [field, values] of Object.entries({
+    email: ["invalid", "a@b..org", 42], nameOrHandle: [" ", "a".repeat(61), null],
+    rating: [0, 6, 2.5, "3"], modeUsed: ["reading", null],
+    feedback: [" 123456789 ", "가".repeat(601), false], consentPublic: ["false", 1],
+    targetLevel: [null, "a".repeat(31)], language: ["ko", null],
+  })) {
+    for (const value of values) await post(beta, { ...review, [field]: value }, 400);
+  }
+  assert.equal((await beta(new Request("https://offline.invalid", { method: "POST", body: "{" }))).status, 400);
+  assert.equal(fetchCount, beforeBeta);
+  assert.deepEqual(await post(beta, { ...review, submissionType: "other", extra: true }, 200, ip), { ok: true });
+  assert.deepEqual(webhooks.at(-1), {
+    ...review, email: entry.email.trim(), nameOrHandle: "A", submissionType: "beta_feedback",
+    submittedAt: new Date(webhooks.at(-1).submittedAt).toISOString(),
+  });
+  const fullReview = {
+    ...review, nameOrHandle: "가".repeat(60), rating: 5, modeUsed: "speaking",
+    feedback: "가".repeat(600), consentPublic: true, targetLevel: "a".repeat(30), language: "vi",
+  };
+  await post(beta, fullReview, 200, ip);
+  assert.equal(webhooks.at(-1).targetLevel, fullReview.targetLevel);
+  assert.equal(webhooks.at(-1).language, "vi");
+  for (let i = 0; i < 3; i++) await post(beta, { ...review, modeUsed: "writing", targetLevel: "" }, 200, ip);
+  await post(beta, review, 429, ip);
+  assert.equal(fetchCount, beforeBeta + 5);
+  const offlineFetch = globalThis.fetch;
+  const originalError = console.error;
+  const logs = [];
+  try {
+    console.error = (...args) => logs.push(args.join(" "));
+    globalThis.fetch = async () => new Response("private upstream detail", { status: 500 });
+    await post(beta, review, 502);
+    globalThis.fetch = async () => { throw new Error("private upstream detail"); };
+    await post(beta, review, 502);
+    delete process.env.WAITLIST_WEBHOOK_URL;
+    await post(beta, review, 503);
+  } finally {
+    process.env.WAITLIST_WEBHOOK_URL = "https://formspree.io/f/offline";
+    globalThis.fetch = offlineFetch;
+    console.error = originalError;
+  }
+  assert.equal(logs.length, 3);
+  assert.ok(!logs.some(line => /private|@|가|formspree/.test(line)));
+  console.log("PASS  Beta feedback validation, payload, separate five-request limit and safe failures");
+}
+await verifyBetaFeedback();
+
+function verifyAnalytics() {
+  trackEvent("practice_start");
+  const calls = [];
+  try {
+    globalThis.window = {};
+    trackEvent("practice_start");
+    window.clarity = () => { throw new Error("blocked"); };
+    trackEvent("lock_click");
+    window.clarity = (...args) => calls.push(args);
+    trackEvent("grade_complete", {
+      mode: "writing", isSample: false, email: entry.email, essay: "private", transcript: "private",
+      source: entry.email, setId: "private", votedFeature: "private", lang: "en",
+    });
+    trackEvent("waitlist_submit", { source: "landing", votedFeature: "1:1 Level 6 Rewrite" });
+    trackEvent("beta_feedback_submit");
+    trackEvent("private");
+    assert.deepEqual(calls, [
+      ["event", "grade_complete"], ["set", "mode", "writing"], ["set", "lang", "en"],
+      ["set", "isSample", "false"], ["event", "waitlist_submit"], ["set", "source", "landing"],
+      ["set", "votedFeature", "1:1 Level 6 Rewrite"], ["event", "beta_feedback_submit"],
+    ]);
+  } finally {
+    delete globalThis.window;
+  }
+  console.log("PASS  Analytics SSR, blocked Clarity and tag allowlist");
+}
+verifyAnalytics();
 
 assert.equal(cleanTtsText("많아졌습니다 [마나젇씀니다]"), "많아졌습니다");
 assert.equal(cleanTtsText("키오스크가 / 정말 많아졌습니다"), "키오스크가, 정말 많아졌습니다");
