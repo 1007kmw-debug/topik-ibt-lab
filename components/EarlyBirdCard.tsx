@@ -478,20 +478,9 @@ export function EarlyBirdCard({
                 </div>
 
                 {/* Tutor Cost Comparison */}
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-white/10 pt-3.5 text-[11.5px] leading-[1.5] text-[#A8A49C] sm:text-[12px]">
-                  <span className="inline-flex flex-wrap items-baseline gap-x-1">
-                    <span>1:1 TOPIK tutor (1 hr):</span>
-                    <span className="font-mono whitespace-nowrap text-[#D6D3CB] tabular-nums">
-                      $35–$50
-                    </span>
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="hidden text-white/25 sm:inline lg:hidden"
-                  >
-                    ·
-                  </span>
-                  <span className="inline-flex flex-wrap items-baseline gap-x-1 text-[#E4E2DC]">
+                <div className="space-y-1 border-t border-white/10 pt-3.5 text-[11.5px] leading-[1.5] text-[#A8A49C] sm:text-[12px]">
+                  <p>About the cost of a single 1:1 TOPIK tutor lesson</p>
+                  <p className="flex flex-wrap items-baseline gap-x-1 text-[#E4E2DC]">
                     <span className="whitespace-nowrap">
                       <span className="font-brand font-bold tracking-[-0.02em] text-[#E8C58E]">
                         MARU.
@@ -504,7 +493,7 @@ export function EarlyBirdCard({
                       </span>{" "}
                       one-time (90 days)
                     </span>
-                  </span>
+                  </p>
                 </div>
 
                 {/* Email Input + Ivory CTA */}
