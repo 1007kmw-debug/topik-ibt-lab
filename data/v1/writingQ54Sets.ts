@@ -468,4 +468,444 @@ export const WRITING_Q54_SETS = [
       ],
     },
   },
+  {
+    ...format,
+    id: "q54-senior-employment",
+    titleKo: "고령화 사회와 노인 일자리",
+    passageKo:
+      "평균 수명이 길어지면서 정년을 맞은 뒤에도 일을 계속하려는 노인이 많아지고 있다. 이에 따라 노인에게 적합한 일자리를 마련하는 일이 사회적 과제가 되고 있다. 이와 관련하여 ‘고령화 사회와 노인 일자리’에 대해 아래의 내용을 중심으로 자신의 생각을 쓰시오.",
+    questionsKo: [
+      "은퇴 후에도 일하려는 노인이 많은 이유는 무엇인가?",
+      "노인 일자리의 수를 늘리는 데만 치중하면 어떤 문제가 생기는가?",
+      "노인의 경험을 살릴 수 있는 일자리를 마련하려면 어떻게 해야 하는가?",
+    ],
+    translations: {
+      en: {
+        title: "Employment for older people in an aging society",
+        questions: [
+          "Why do many older people want to work after retirement?",
+          "What problems arise when the focus is solely on creating more jobs for older people?",
+          "How can we create jobs that draw on older people's experience?",
+        ],
+      },
+      ja: {
+        title: "高齢化社会と高齢者の就労",
+        questions: [
+          "退職後も働きたい高齢者が多いのはなぜか。",
+          "高齢者向けの仕事を増やすことだけに力を入れると、どのような問題が生じるか。",
+          "高齢者の経験を生かせる仕事をつくるにはどうすればよいか。",
+        ],
+      },
+      zh: {
+        title: "老龄化社会与老年人就业",
+        questions: [
+          "为什么许多老年人退休后仍想工作？",
+          "如果只注重增加老年人的就业岗位，会出现什么问题？",
+          "怎样才能创造让老年人发挥经验优势的工作岗位？",
+        ],
+      },
+      vi: {
+        title: "Xã hội già hóa và việc làm cho người cao tuổi",
+        questions: [
+          "Vì sao nhiều người cao tuổi vẫn muốn làm việc sau khi nghỉ hưu?",
+          "Chỉ chú trọng tăng số việc làm cho người cao tuổi sẽ gây ra vấn đề gì?",
+          "Làm thế nào để tạo việc làm giúp người cao tuổi phát huy kinh nghiệm?",
+        ],
+      },
+      id: {
+        title: "Masyarakat yang menua dan lapangan kerja bagi lansia",
+        questions: [
+          "Mengapa banyak lansia masih ingin bekerja setelah pensiun?",
+          "Apa akibatnya jika perhatian hanya tertuju pada jumlah lowongan kerja bagi lansia?",
+          "Bagaimana cara menciptakan pekerjaan yang memanfaatkan pengalaman lansia?",
+        ],
+      },
+    },
+    modelAnswer: [
+      "삼십 년 동안 재봉 일을 해 온 사람이 정년을 맞았다고 해서 하루아침에 옷을 짓는 솜씨까지 잃는 것은 아니다. 그런데도 은퇴한 뒤에는 그 솜씨를 발휘할 일자리를 구하기가 쉽지 않다. 고령화가 진행될수록 이러한 경험을 어떻게 살릴 것인지가 중요한 과제로 떠오른다.",
+      "은퇴 후에도 일하려는 노인이 많은 까닭은 무엇보다 생계를 꾸려 가야 할 기간이 길어졌기 때문이다. 연금만으로 생활비를 충당하기 어려운 이들에게는 매달 일정한 수입이 절실하다. 경제적으로 여유가 있더라도 자신이 여전히 누군가에게 필요한 존재임을 확인하고 싶어 일터를 찾는 이도 있다.",
+      "그러나 노인 일자리 사업의 성과를 참여 인원으로만 평가하면 짧은 기간에 많은 사람을 배치하기 쉬운 업무에 일자리가 쏠리게 된다. 이 경우 숙련된 기술자가 경력을 살리지 못하는 한편 정작 기술을 배울 사람이 없어 문을 닫는 가게도 생긴다.",
+      "이러한 불일치를 해소하려면 지방 자치 단체가 구직자의 경력과 동네 사업장의 수요를 함께 조사해야 한다. 가령 수선집에서 일손을 구한다면 은퇴한 재봉사가 오후에만 나와 까다로운 수선을 맡고 그 요령을 젊은 직원에게 전수하도록 주선할 수 있다.",
+      "이처럼 노인이 쌓아 온 경험에 합당한 대가를 받으며 일할 수 있을 때 노후의 소득을 보장하는 일과 지역의 기술을 이어 가는 일이 함께 가능해진다.",
+    ].join("\n"),
+    modelAnswerBreakdown: {
+      en: [
+        "The retired tailor brings the issue of unused skills into focus from the first sentence.",
+        "“한편” links two sides of the mismatch. Skilled workers go unused while shops struggle to pass on their craft.",
+        "The afternoon shift shows how one job can provide income and give younger staff practical training.",
+      ],
+      ja: [
+        "冒頭で定年を迎えた縫製職人を取り上げ、技能を生かす場がないという課題を示しています。",
+        "「한편」で、腕を振るえない職人と後継者に困る店の状況を結び付けています。",
+        "午後だけ働く例で、収入の確保と若手への技術の継承を両立できることを示しています。",
+      ],
+      zh: [
+        "开篇以退休裁缝为例，点出一身手艺无处施展的问题。",
+        "用“한편”把老师傅难以发挥专长和店铺后继无人的困境联系起来。",
+        "以每天下午到店工作为例，说明老年人如何在获得收入的同时向年轻人传授手艺。",
+      ],
+      vi: [
+        "Hình ảnh người thợ may về hưu đặt ra vấn đề tay nghề bị bỏ phí ngay từ câu đầu.",
+        "“한편” nối hai mặt của vấn đề. Thợ giỏi không có dịp dùng nghề trong khi cửa hàng thiếu người kế nghiệp.",
+        "Ví dụ về ca làm buổi chiều cho thấy người thợ vừa có thu nhập vừa có thể truyền nghề cho nhân viên trẻ.",
+      ],
+      id: [
+        "Kisah penjahit yang pensiun langsung menyoroti keterampilan yang belum termanfaatkan.",
+        "“한편” menghubungkan dua masalah. Tenaga terampil sulit menerapkan keahliannya sementara pemilik usaha kesulitan mencari penerus.",
+        "Contoh bekerja pada sore hari menunjukkan bagaimana penjahit bisa memperoleh penghasilan sekaligus melatih pegawai muda.",
+      ],
+    },
+  },
+  {
+    ...format,
+    id: "q54-social-media",
+    titleKo: "디지털 소통(SNS)과 인간관계",
+    passageKo:
+      "소셜 미디어를 통해 지인의 근황을 쉽게 접할 수 있게 되었다. 그러나 소식을 자주 주고받는다고 해서 서로를 더 잘 이해하게 되는 것은 아니다. 이와 관련하여 ‘디지털 소통(SNS)과 인간관계’에 대해 아래의 내용을 중심으로 자신의 생각을 쓰시오.",
+    questionsKo: [
+      "사람들이 소셜 미디어로 소통하는 이유는 무엇인가?",
+      "이러한 소통 방식은 인간관계에 어떤 긍정적·부정적 영향을 미치는가?",
+      "소셜 미디어를 이용하면서 가까운 사람과의 관계를 돈독히 하려면 어떻게 해야 하는가?",
+    ],
+    translations: {
+      en: {
+        title: "Digital communication on social media and personal relationships",
+        questions: [
+          "Why do people communicate through social media?",
+          "What positive and negative effects does this have on relationships?",
+          "How can people use social media to strengthen ties with those close to them?",
+        ],
+      },
+      ja: {
+        title: "SNSでの交流と人間関係",
+        questions: [
+          "人々がSNSでやり取りするのはなぜか。",
+          "こうした交流は人間関係にどのような良い影響と悪い影響を与えるか。",
+          "SNSを利用しながら身近な人との絆を深めるにはどうすればよいか。",
+        ],
+      },
+      zh: {
+        title: "社交媒体上的数字交流与人际关系",
+        questions: [
+          "人们为什么通过社交媒体交流？",
+          "这种交流方式对人际关系有哪些积极和消极的影响？",
+          "使用社交媒体时，怎样才能与身边亲近的人增进感情？",
+        ],
+      },
+      vi: {
+        title: "Giao tiếp qua mạng xã hội và các mối quan hệ",
+        questions: [
+          "Vì sao mọi người giao tiếp qua mạng xã hội?",
+          "Cách giao tiếp này ảnh hưởng tích cực và tiêu cực ra sao đến các mối quan hệ?",
+          "Làm thế nào để thắt chặt tình cảm với người thân và bạn bè khi dùng mạng xã hội?",
+        ],
+      },
+      id: {
+        title: "Komunikasi digital di media sosial dan hubungan antarpribadi",
+        questions: [
+          "Mengapa orang berkomunikasi melalui media sosial?",
+          "Apa dampak positif dan negatif cara berkomunikasi ini terhadap hubungan antarpribadi?",
+          "Bagaimana cara mempererat hubungan dengan orang terdekat saat menggunakan media sosial?",
+        ],
+      },
+    },
+    modelAnswer: [
+      "오랫동안 연락이 끊겼던 친구가 올린 사진 한 장을 계기로 다시 안부를 주고받는 일이 있다. 반대로 매일 서로의 게시물을 읽으면서도 정작 친구가 힘든 시기를 보내고 있다는 사실을 뒤늦게 알게 되기도 한다. 소셜 미디어로 이어진 관계의 두 단면이다.",
+      "사람들이 소셜 미디어를 즐겨 쓰는 까닭은 서로 시간을 맞추지 않고도 일상을 나눌 수 있기 때문이다. 밤늦게 퇴근하는 사람도 점심때 친구가 올린 글에 여유가 생긴 뒤 답을 남길 수 있다. 전화를 걸기에는 다소 어색한 사이에도 짧은 댓글로 말을 건네기가 한결 수월하다.",
+      "이처럼 가볍게 말을 걸 수 있다는 점은 멀리 떨어진 친구와 인연을 이어 가는 데 도움이 된다. 다만 화면에 드러난 모습만으로 상대의 형편을 짐작하다 보면 오히려 마음의 거리가 벌어질 수 있다. 모처럼 나들이를 다녀온 사진을 보고 잘 지내는 줄 알았는데 실은 오랜 간병 끝에 겨우 하루를 낸 것일 수도 있다.",
+      "따라서 가까운 사람의 소식을 접했을 때에는 게시물에 대한 감상을 남기는 데서 한 걸음 더 나아갈 필요가 있다. 사진 속 풍경이 멋지다는 말에 요즘은 좀 쉴 만한지 묻는 한마디를 덧붙이면 친구가 미처 꺼내지 못한 이야기를 털어놓을 기회가 생긴다.",
+      "결국 관계의 깊이를 좌우하는 것은 서로의 소식을 접하는 횟수보다 그 소식 너머의 사정에 귀를 기울이는 태도이다.",
+    ].join("\n"),
+    modelAnswerBreakdown: {
+      en: [
+        "Two contrasting friendships establish the difference between frequent contact and genuine understanding.",
+        "The caregiver's day out shows why a cheerful photo can lead to a mistaken assumption.",
+        "“한 걸음 더 나아갈” leads into a practical example of turning a comment on a photo into a caring question.",
+      ],
+      ja: [
+        "対照的な二つの例から、連絡の頻度と相手への理解の深さを区別しています。",
+        "介護の合間の外出を例に、楽しそうな写真から相手の状況を誤解する過程を描いています。",
+        "「한 걸음 더 나아갈」に続けて、写真の感想に相手を気遣う一言を添える例を示しています。",
+      ],
+      zh: [
+        "开篇对比两种交友情境，区分联系频繁与真正了解对方。",
+        "以长期照顾病人的朋友难得出游为例，说明一张开心的照片如何让人误判近况。",
+        "用“한 걸음 더 나아갈”引出具体做法，在评论照片之余多问一句，表达关心。",
+      ],
+      vi: [
+        "Hai tình huống trái ngược giúp phân biệt việc thường xuyên liên lạc với việc thực sự hiểu nhau.",
+        "Chuyến đi chơi hiếm hoi của người chăm bệnh cho thấy một bức ảnh vui vẻ có thể khiến ta hiểu lầm ra sao.",
+        "Sau “한 걸음 더 나아갈”, bài viết minh họa cách hỏi thăm bạn ngoài việc bình luận về bức ảnh.",
+      ],
+      id: [
+        "Dua situasi yang bertolak belakang memperjelas perbedaan antara sering berkabar dan saling memahami.",
+        "Foto liburan singkat seseorang yang merawat orang sakit menunjukkan bagaimana kesan ceria bisa menyesatkan.",
+        "Setelah “한 걸음 더 나아갈”, penulis memberi contoh cara menambahkan pertanyaan penuh perhatian saat mengomentari foto.",
+      ],
+    },
+  },
+  {
+    ...format,
+    id: "q54-lifelong-learning",
+    titleKo: "평생 교육의 필요성",
+    passageKo:
+      "오늘날에는 학교를 졸업한 후에도 다양한 분야의 지식과 기술을 익힐 기회가 많다. 그러나 누구나 자신에게 필요한 교육을 원하는 때에 받을 수 있는 것은 아니다. 이와 관련하여 ‘평생 교육의 필요성’에 대해 아래의 내용을 중심으로 자신의 생각을 쓰시오.",
+    questionsKo: [
+      "성인이 된 후에도 계속 배워야 하는 이유는 무엇인가?",
+      "성인이 필요한 교육을 받는 데 어떤 어려움이 있는가?",
+      "평생 교육의 효과를 높이기 위해 지역 사회와 학습자는 각각 어떤 노력을 해야 하는가?",
+    ],
+    translations: {
+      en: {
+        title: "The need for lifelong learning",
+        questions: [
+          "Why should people continue learning as adults?",
+          "What makes it difficult for adults to get the education they need?",
+          "What can local communities and learners each do to make lifelong learning more effective?",
+        ],
+      },
+      ja: {
+        title: "生涯学習の必要性",
+        questions: [
+          "大人になっても学び続ける必要があるのはなぜか。",
+          "大人が必要な教育を受ける際にどのような困難があるか。",
+          "生涯学習の効果を高めるために地域社会と学習者はそれぞれ何をすべきか。",
+        ],
+      },
+      zh: {
+        title: "终身学习的必要性",
+        questions: [
+          "为什么成年后仍需继续学习？",
+          "成年人在接受所需教育时面临哪些困难？",
+          "为提高终身学习的成效，社区和学习者各应做出哪些努力？",
+        ],
+      },
+      vi: {
+        title: "Sự cần thiết của việc học suốt đời",
+        questions: [
+          "Vì sao cần tiếp tục học khi đã trưởng thành?",
+          "Người lớn gặp khó khăn gì khi muốn học những điều mình cần?",
+          "Cộng đồng địa phương và người học cần làm gì để nâng cao hiệu quả học tập suốt đời?",
+        ],
+      },
+      id: {
+        title: "Pentingnya belajar sepanjang hayat",
+        questions: [
+          "Mengapa orang perlu terus belajar setelah dewasa?",
+          "Apa kesulitan orang dewasa dalam memperoleh pendidikan yang mereka butuhkan?",
+          "Apa yang dapat dilakukan masyarakat setempat dan peserta didik agar pembelajaran sepanjang hayat lebih efektif?",
+        ],
+      },
+    },
+    modelAnswer: [
+      "동네 하천에서 물고기가 잇따라 죽자 주민들이 구청에 수질 검사를 요청한 경우를 생각해 볼 수 있다. 막상 검사 결과를 받아 들고도 수치가 무엇을 뜻하는지 모르면 구체적인 대책을 요구하기 어렵다. 학교를 졸업한 지 오래된 이들에게도 배움이 필요한 이유를 여기에서 찾을 수 있다.",
+      "성인이 되면 학교에서 미처 다루지 못한 문제에 부딪히는 데다 이미 배운 지식만으로는 그 원인을 가려내기 어려운 경우가 많다. 하천의 오염 여부를 판단하려면 수질 기준을 알아야 할 뿐만 아니라 비가 오기 전과 후에 측정한 값을 그대로 비교해도 되는지 따져 볼 줄 알아야 한다.",
+      "문제는 정작 배울 필요를 느낀 사람이 수업을 듣기 어렵다는 점이다. 낮에 일하는 주민에게는 평일 오후에 열리는 강좌가 아무리 유익해도 소용이 없다. 시간을 내어 참석하더라도 전문 용어의 뜻을 풀이하는 데 그친다면 정작 손에 든 자료를 해석하기는 여전히 어렵다.",
+      "이에 지역 도서관은 주민들이 궁금해하는 문제를 미리 접수하여 저녁이나 주말에 소규모 수업을 열 수 있다. 주민들도 각자 모은 자료를 가져와 전문가와 함께 분석한 뒤 그 결과를 토대로 구청에 보낼 질의서를 직접 작성해 보는 것이 좋다.",
+      "배운 내용을 바탕으로 자기 동네의 문제에 목소리를 낼 수 있게 되면 배움의 성과는 이웃에게도 돌아간다. 평생 교육이 주민의 참여를 이끌어 내는 힘도 여기에 있다.",
+    ].join("\n"),
+    modelAnswerBreakdown: {
+      en: [
+        "A water quality report gives readers a specific reason to keep learning after graduation.",
+        "“뿐만 아니라” distinguishes knowing a standard from judging whether two measurements are comparable.",
+        "Drafting a letter to the district office shows how learners can put a local class to immediate use.",
+      ],
+      ja: [
+        "水質検査の報告書を例に、卒業後も学び続ける理由を具体的に示しています。",
+        "「뿐만 아니라」で、基準を知ることに加えて測定値を比較できるか判断する力も必要だと述べています。",
+        "区役所への質問書を作る場面で、地域の講座で学んだことをすぐに活用する方法を示しています。",
+      ],
+      zh: [
+        "从读懂水质检测报告的实际需要出发，说明毕业后继续学习的意义。",
+        "用“뿐만 아니라”指出，除了了解标准，还要能判断两次测量结果是否具有可比性。",
+        "以起草给区政府的问询函为例，说明居民如何把社区课堂所学立即付诸实践。",
+      ],
+      vi: [
+        "Báo cáo chất lượng nước cho thấy một lý do cụ thể để tiếp tục học sau khi tốt nghiệp.",
+        "“뿐만 아니라” cho thấy ngoài việc biết tiêu chuẩn, người học còn cần đánh giá xem hai kết quả đo có thể so sánh với nhau hay không.",
+        "Việc soạn thư gửi chính quyền quận minh họa cách áp dụng ngay kiến thức từ lớp học tại địa phương.",
+      ],
+      id: [
+        "Laporan kualitas air memberi alasan konkret untuk terus belajar setelah lulus.",
+        "“뿐만 아니라” menunjukkan bahwa selain mengetahui standar, warga perlu menilai apakah dua hasil pengukuran bisa dibandingkan.",
+        "Penyusunan surat kepada pemerintah setempat menunjukkan cara warga langsung menerapkan hasil belajar.",
+      ],
+    },
+  },
+  {
+    ...format,
+    id: "q54-cultural-diversity",
+    titleKo: "다문화 사회와 문화 다양성",
+    passageKo:
+      "다양한 문화적 배경을 지닌 사람들이 한 사회에서 살아가고 있다. 서로의 문화를 이해하기 위한 교류의 기회도 늘고 있다. 이와 관련하여 ‘다문화 사회와 문화 다양성’에 대해 아래의 내용을 중심으로 자신의 생각을 쓰시오.",
+    questionsKo: [
+      "오늘날 우리 주변에서 문화 다양성은 어떤 모습으로 나타나는가?",
+      "개인의 문화를 출신 국가만으로 판단하면 어떤 문제가 생기는가?",
+      "일상에서 문화 다양성을 존중하기 위해 어떤 노력을 할 수 있는가?",
+    ],
+    translations: {
+      en: {
+        title: "Multicultural societies and cultural diversity",
+        questions: [
+          "How does cultural diversity manifest itself around us today?",
+          "What problems arise when we judge a person's culture solely by national origin?",
+          "What can we do to respect cultural diversity in everyday life?",
+        ],
+      },
+      ja: {
+        title: "多文化社会と文化の多様性",
+        questions: [
+          "今日、身近なところで文化の多様性はどのような形で見られるか。",
+          "出身国だけで個人の文化を判断するとどのような問題が生じるか。",
+          "日常生活で文化の多様性を尊重するために何ができるか。",
+        ],
+      },
+      zh: {
+        title: "多元文化社会与文化多样性",
+        questions: [
+          "当今我们身边的文化多样性有哪些表现？",
+          "仅凭来自哪个国家来判断一个人的文化背景会产生哪些问题？",
+          "在日常生活中可以怎样尊重文化多样性？",
+        ],
+      },
+      vi: {
+        title: "Xã hội đa văn hóa và sự đa dạng văn hóa",
+        questions: [
+          "Ngày nay, sự đa dạng văn hóa thể hiện như thế nào quanh ta?",
+          "Chỉ dựa vào quốc gia xuất thân để nhận định về văn hóa của một người sẽ gây ra vấn đề gì?",
+          "Ta có thể làm gì để tôn trọng sự đa dạng văn hóa trong đời sống hằng ngày?",
+        ],
+      },
+      id: {
+        title: "Masyarakat multikultural dan keragaman budaya",
+        questions: [
+          "Bagaimana keragaman budaya terlihat di sekitar kita saat ini?",
+          "Masalah apa yang muncul jika budaya seseorang dinilai hanya dari negara asalnya?",
+          "Apa yang dapat kita lakukan untuk menghargai keragaman budaya dalam kehidupan sehari-hari?",
+        ],
+      },
+    },
+    modelAnswer: [
+      "학교에서 여러 나라의 음식을 맛보는 행사를 열면서 한 학생에게 부모의 고향 음식을 만들어 오라고 하였다. 정작 그 학생이 그 음식을 먹어 본 적조차 없다면 서로의 문화를 이해하자는 행사가 오히려 그를 난처하게 만들 수 있다.",
+      "일이나 학업을 위해 국경을 넘어 이주하는 사람이 늘면서 한 교실에서 서로 다른 문화적 배경을 지닌 학생들이 함께 공부하는 모습도 낯설지 않게 되었다. 한 가족 안에서도 부모가 자란 곳과 자녀가 나고 자란 곳이 달라 세대에 따라 익숙한 생활 방식이 다르기도 하다.",
+      "그런데 이러한 차이를 고려하지 않은 채 부모의 출신지만으로 자녀의 문화를 단정하면 개인은 한 나라를 대표해야 한다는 부담을 떠안게 된다. 다른 학생들 역시 친구 한 명의 경험을 그 나라 사람 모두의 생활 방식으로 받아들이기 쉽다. 편견을 해소하려던 자리가 도리어 편견을 굳히는 셈이다.",
+      "따라서 학교에서는 학생들이 각자 소개하고 싶은 문화를 스스로 고르게 하는 것이 바람직하다. 가령 온 가족이 즐겨 먹는 음식을 주제로 삼으면 같은 요리라도 집집마다 재료를 달리 쓰는 이유를 들을 수 있다. 친구의 설명을 듣는 학생도 어느 나라 음식인지에 앞서 그 집에서 언제부터 그 음식을 먹었는지 물어볼 수 있다.",
+      "문화 다양성을 존중하는 태도는 이처럼 한 사람이 자신의 경험을 자기 말로 설명할 수 있도록 기회를 주는 데서 비롯된다.",
+    ].join("\n"),
+    modelAnswerBreakdown: {
+      en: [
+        "The opening shows how a well-intentioned food festival could put a student on the spot.",
+        "“도리어” marks a reversal as an event meant to challenge stereotypes ends up reinforcing them.",
+        "Asking about a family recipe lets a classmate speak from experience without representing a whole country.",
+      ],
+      ja: [
+        "善意で企画した食文化の行事が生徒を困らせかねないことを冒頭で示しています。",
+        "「도리어」で、偏見をなくすはずの行事がかえって偏見を強めるという逆説を際立たせています。",
+        "家庭料理の由来を尋ねれば、国を代表せずに自分の経験を語れるという実践例を挙げています。",
+      ],
+      zh: [
+        "开篇写出一场出于好意的美食活动也可能让学生为难。",
+        "用“도리어”点出反差，本想消除偏见的活动反而可能加深偏见。",
+        "询问一道菜在家里的来历，让同学能讲自己的经历，无须代表整个国家发言。",
+      ],
+      vi: [
+        "Mở bài cho thấy một ngày hội ẩm thực xuất phát từ ý tốt vẫn có thể khiến học sinh khó xử.",
+        "“도리어” nhấn mạnh nghịch lý khi hoạt động nhằm xóa bỏ định kiến lại có thể củng cố định kiến.",
+        "Hỏi về món ăn gia đình giúp bạn học kể trải nghiệm riêng mà không phải đại diện cho cả một nước.",
+      ],
+      id: [
+        "Pembuka menunjukkan bagaimana acara kuliner yang bermaksud baik bisa membuat siswa serba salah.",
+        "“도리어” menegaskan ironi ketika acara untuk menghapus prasangka justru memperkuatnya.",
+        "Bertanya tentang riwayat masakan keluarga memberi teman kesempatan berbagi pengalaman tanpa harus mewakili seluruh negara.",
+      ],
+    },
+  },
+  {
+    ...format,
+    id: "q54-rational-consumption",
+    titleKo: "소비 문화와 합리적 소비",
+    passageKo:
+      "온라인과 오프라인에서 다양한 할인 행사가 열리고 있다. 할인 혜택을 이용하면 지출을 줄일 수 있지만 계획에 없던 물건까지 사는 경우도 있다. 이와 관련하여 ‘소비 문화와 합리적 소비’에 대해 아래의 내용을 중심으로 자신의 생각을 쓰시오.",
+    questionsKo: [
+      "소비자가 할인 행사에서 필요 이상으로 물건을 사는 이유는 무엇인가?",
+      "이러한 소비 습관은 일상생활에 어떤 문제를 일으키는가?",
+      "합리적인 소비를 위해 개인은 어떤 노력을 해야 하는가?",
+    ],
+    translations: {
+      en: {
+        title: "Consumer culture and rational spending",
+        questions: [
+          "Why do shoppers buy more than they need during sales?",
+          "What problems does this spending habit cause in daily life?",
+          "What can individuals do to make rational purchasing decisions?",
+        ],
+      },
+      ja: {
+        title: "消費文化と合理的な消費",
+        questions: [
+          "セールで必要以上に物を買ってしまうのはなぜか。",
+          "こうした消費習慣は日常生活にどのような問題をもたらすか。",
+          "合理的な消費のために個人はどのような努力をすべきか。",
+        ],
+      },
+      zh: {
+        title: "消费文化与理性消费",
+        questions: [
+          "消费者为什么会在促销时购买超出实际需要的商品？",
+          "这种消费习惯会给日常生活带来哪些问题？",
+          "个人应如何做到理性消费？",
+        ],
+      },
+      vi: {
+        title: "Văn hóa tiêu dùng và tiêu dùng hợp lý",
+        questions: [
+          "Vì sao người tiêu dùng mua quá nhu cầu trong các đợt giảm giá?",
+          "Thói quen này gây ra vấn đề gì trong cuộc sống hằng ngày?",
+          "Mỗi người cần làm gì để tiêu dùng hợp lý?",
+        ],
+      },
+      id: {
+        title: "Budaya konsumsi dan perilaku belanja rasional",
+        questions: [
+          "Mengapa konsumen membeli lebih dari yang dibutuhkan saat ada diskon?",
+          "Masalah apa yang ditimbulkan kebiasaan ini dalam kehidupan sehari-hari?",
+          "Apa yang perlu dilakukan setiap orang agar bisa berbelanja secara rasional?",
+        ],
+      },
+    },
+    modelAnswer: [
+      "운동화를 한 켤레 사러 갔다가 두 켤레나 사고도 돈을 아꼈다고 생각할 때가 있다. 두 번째 상품을 반값에 산 덕분이다. 그러나 신발장에 넣어 둔 두 번째 운동화를 한 번도 신지 않았다면 알뜰한 소비를 했다고 보기는 어렵다.",
+      "사람들이 필요 이상으로 물건을 사는 데에는 할인 혜택을 놓치면 그만큼 손해를 본다고 느끼는 심리가 작용한다. 특히 판매자가 행사 종료까지 남은 시간을 초 단위로 보여 주면 소비자는 물건의 쓰임새를 따져 보기보다 기한 안에 결제를 마치는 데 신경을 쏟게 된다.",
+      "이러한 구매가 습관으로 굳어지면 한 번에 지출하는 금액은 크지 않더라도 정작 필요한 곳에 쓸 돈이 부족해진다. 게다가 쓰지 않는 물건이 집 안에 쌓일수록 이미 가진 물건을 찾기가 어려워져 같은 물건을 또 사는 악순환에 빠지기 쉽다.",
+      "이를 막으려면 장을 보기 전에 집에 있는 물건부터 살펴보고 필요한 품목과 수량을 적어 두는 것이 좋다. 목록에 없던 물건이 눈에 띌 때에는 언제 어디서 쓸 것인지 구체적으로 떠올려 볼 필요가 있다. 마땅한 용도가 생각나지 않는다면 할인 행사가 끝나더라도 일단 구입을 미루는 편이 낫다.",
+      "결국 합리적인 소비를 했는지 판단하려면 정가에서 얼마를 깎았느냐보다 지불한 돈에 걸맞게 그 물건을 얼마나 잘 활용했느냐를 따져야 한다.",
+    ].join("\n"),
+    modelAnswerBreakdown: {
+      en: [
+        "The unworn second pair of shoes calls the apparent savings into question.",
+        "The countdown timer explains how fear of missing a discount shifts attention from usefulness to speed.",
+        "“정가에서 얼마를 깎았느냐” echoes the opening and sets up a clearer test of value based on actual use.",
+      ],
+      ja: [
+        "一度も履かなかった二足目の靴を例に、本当に節約になったのかを問いかけています。",
+        "残り時間の表示を例に、割引を逃したくない気持ちから用途より決済を急ぐ心理を説明しています。",
+        "「정가에서 얼마를 깎았느냐」で冒頭を振り返り、実際にどれだけ使ったかという判断基準を示しています。",
+      ],
+      zh: [
+        "用从未穿过的第二双鞋引导读者思考这笔交易是否真的省钱。",
+        "以促销倒计时为例，说明怕错过折扣的心理如何让人只顾赶快付款而忽略商品的用途。",
+        "结尾用“정가에서 얼마를 깎았느냐”呼应开头，提出依据实际使用情况衡量商品价值的标准。",
+      ],
+      vi: [
+        "Đôi giày thứ hai chưa từng được mang khiến người đọc tự hỏi liệu mình có thực sự tiết kiệm hay không.",
+        "Đồng hồ đếm ngược cho thấy nỗi lo bỏ lỡ ưu đãi khiến người mua vội thanh toán mà quên cân nhắc công dụng.",
+        "“정가에서 얼마를 깎았느냐” gợi lại mở bài và dẫn đến tiêu chí đánh giá dựa trên mức độ sử dụng thực tế.",
+      ],
+      id: [
+        "Sepasang sepatu kedua yang tak pernah dipakai membuat pembaca mempertanyakan besarnya penghematan.",
+        "Contoh hitung mundur memperlihatkan bagaimana rasa takut kehilangan diskon membuat pembeli terburu-buru membayar tanpa memikirkan kegunaan barang.",
+        "“정가에서 얼마를 깎았느냐” mengingatkan pembaca pada pembuka dan mengantar pada ukuran nilai berdasarkan pemakaian nyata.",
+      ],
+    },
+  },
 ] as const satisfies readonly WritingQ54Set[];
